@@ -1,4 +1,4 @@
-// Turn the Catala runtime's execution trace into a per-rule explanation.
+// Turn the Catala runtime's execution trace into a per-paragraph explanation.
 //
 // The trace is produced by the compiled model itself (Catala's --trace). Each
 // node carries the source position of the code that ran, including the
@@ -52,8 +52,15 @@
       let value = n.value;
       // Context variables with a default arrive as {"Present": [value, position]}.
       if (value && typeof value === "object" && Array.isArray(value.Present)) value = value.Present[0];
+      // Paragraphs whose rule fired: exceptions that evaluated to true, e.g.
+      // the one exclusion in § 734.3(b) that applies.
+      const fired = new Set();
+      for (const c of n.trace || []) {
+        if (c.element.kind === "exception" && c.value === true) paragraphsUnder([c], known, fired);
+      }
       const step = {
         name: e.name,
+        fired: [...fired],
         value,
         isInput: e.input === "only_input",
         // An input whose definition the caller wrote under a quoted paragraph,
@@ -91,6 +98,24 @@
     return rules;
   }
 
+  // The top-level § 734.3 scope: its own variables (the grounds in (a) and the
+  // exclusions in (b)), the § 734.4 de minimis call, and the § 734.9 FDP rules
+  // inside the "fdp" sub-scope.
+  function explainItem(trace, known) {
+    const top = explainScopeCall({ element: { name: "ItemsSubjectToEar" }, trace }, known);
+    const callOf = (name) => {
+      const v = trace.find((n) => n.element.kind === "scope_var" && n.element.name === name);
+      return v && (v.trace || []).find((c) => c.element.kind === "scope_call");
+    };
+    const fdpCall = callOf("fdp");
+    const dmCall = callOf("de_minimis");
+    return {
+      steps: top.steps.filter((s) => !s.sub),
+      rules: fdpCall ? explain(fdpCall.trace, known) : [],
+      deMinimis: dmCall ? explainScopeCall(dmCall, known) : null,
+    };
+  }
+
   // Every paragraph heading the trace mentions, for consistency checks.
   function allHeadings(trace, acc) {
     acc = acc || new Set();
@@ -103,7 +128,7 @@
     return acc;
   }
 
-  const api = { explain, allHeadings };
+  const api = { explain, explainItem, allHeadings };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TraceExplain = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

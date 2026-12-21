@@ -84,7 +84,7 @@
       { key: "classification", type: "eccn", label: "The item's ECCN", ph: "e.g. 3A090.a, 9A515.x, EAR99",
         help: "Classification is a judgment call. Give the paragraph, not just the entry, where (h) or (k) may apply: a bare 3B001 matches nothing in the (k) list." },
       { key: "located_outside_us", type: "bool", label: "The item is located outside the United States", def: true,
-        help: "The introductory text of § 734.9 limits every rule to foreign-produced items located outside the United States." },
+        help: "An item in the United States is subject to the EAR under § 734.3(a)(1). The introductory text of § 734.9 limits every FDP rule to foreign-produced items located outside the United States." },
       { key: "kind", type: "kind", label: "What kind of item it is", help: "Used by (h)(1)(i)(B)(2). Integrated circuits are also \"components\"; choose the most specific kind." },
       { key: "ns_controlled", type: "bool", label: "Its ECCN carries national security (NS) controls",
         help: "Used by (b). Stands in for a Commerce Control List lookup, which is not modelled yet." },
@@ -125,6 +125,65 @@
     ],
   };
 
+  // § 734.3 facts and § 734.4 de minimis facts.
+  const ORIGIN_FIELDS = [
+    { key: "us_origin", type: "bool", label: "The item is of U.S. origin",
+      help: "§ 734.3(a)(2): U.S.-origin items are subject to the EAR wherever they are." },
+    { key: "from_enc_items", type: "bool", label: "It was developed or produced from U.S.-origin encryption items exported under License Exception ENC, and § 740.17(a) makes it subject to the EAR",
+      help: "Note to § 734.3(a)(4). § 740.17 is not modelled, so this is your call." },
+  ];
+  const DM_FIELDS = [
+    { key: "form", type: "form", label: "The foreign-made item is",
+      help: "§ 734.3(a)(3) and § 734.4 pair commodities with U.S. commodities (and bundled software), software with software, and technology with technology. Other U.S. content is not de minimis content." },
+    { key: "total_value", type: "money", label: "Total value of the foreign-made item (US$)", ph: "e.g. 1000",
+      help: "Needed only if you list U.S. content. Supplement no. 2 to part 734 says how to value it; the model only divides." },
+  ];
+  const DM_SPECIAL = [
+    { key: "one_time_report_filed", label: "For technology: the one-time report for commingled technology has been filed", help: "§ 734.4(c)(3), (d)(3)." },
+    { key: "app_exceeds_4a003b", label: "A computer whose Adjusted Peak Performance exceeds the level in 4A003.b", help: "§ 734.4(a)(1)." },
+    { key: "destination_computer_tier3", label: "The destination is a Computer Tier 3 destination", help: "§ 734.4(a)(1). Not defined in the modelled text, so your call." },
+    { key: "app_exceeds_4a994b", label: "A computer whose Adjusted Peak Performance exceeds the level in 4A994.b", help: "§ 734.4(a)(1), for Cuba, Iran and North Korea." },
+    { key: "for_advanced_node_ic_production", label: "Equipment destined for \"development\" or \"production\" of \"advanced-node integrated circuits\" (paragraph (1) of the § 772.1 definition)", help: "§ 734.4(a)(3), with an item classified 3B993.f.1." },
+    { key: "first_exporting_country_controls_it", label: "The country it was first exported from lists this commodity on its export control list", help: "§ 734.4(a)(3) and its footnote (Japan, the Netherlands)." },
+    { key: "military_commodity", label: "A \"military commodity\" (§ 772.1)", help: "§ 734.4(a)(5), with U.S. 0A919.a.1 content." },
+    { key: "excluded_by_742_4a4_or_742_6a6", label: "Excluded from the license requirement in § 742.4(a)(4) or § 742.6(a)(6)", help: "§ 734.4(a)(8)." },
+    { key: "to_footnote5_entity", label: "Destined for an entity with a Footnote 5 designation on the Entity List", help: "§ 734.4(a)(9)." },
+    { key: "known_advanced_node_logic_or_dram_production", label: "\"Knowledge\" that it will be used in the \"production\" of logic or DRAM \"advanced-node integrated circuits\"", help: "§ 734.4(a)(9), for an end-user \"facility\" in Macau or D:5 (taken to be the destination)." },
+  ];
+  const FORM_LABELS = { Commodity: "A commodity", Software: "Software", Technology: "Technology" };
+  const ENC_LABELS = {
+    NoEncryptionAuthorization: "No ENC authorization, or not 5A002/5B002/5D002/5A004",
+    PubliclyAvailableSourceCode: "(b)(1)(i) Public 5D002 source code meeting § 742.15(b)",
+    EncAfterClassificationB3: "(b)(1)(ii) ENC after classification, § 740.17(b)(3)",
+    EncAfterClassificationB2: "(b)(1)(iii) ENC after classification, § 740.17(b)(2)",
+    EncB1: "(b)(1)(iv) ENC under § 740.17(b)(1)",
+  };
+  const EXCLUSIONS = {
+    ExclusivelyState: ["§ 734.3(b)(1)(i)", "Exclusively controlled by the State Department (ITAR, U.S. Munitions List)"],
+    ExclusivelyTreasuryOfac: ["§ 734.3(b)(1)(ii)", "Exclusively controlled by Treasury (OFAC)"],
+    ExclusivelyNrc: ["§ 734.3(b)(1)(iii)", "Exclusively controlled by the Nuclear Regulatory Commission"],
+    ExclusivelyDoe: ["§ 734.3(b)(1)(iv)", "Exclusively controlled by the Department of Energy"],
+    PatentApplicationUnderPto: ["§ 734.3(b)(1)(v)", "Technology in a patent application whose export is approved under PTO regulations"],
+    ForeignMilitarySale: ["§ 734.3(b)(1)(vi)", "Sold, leased or loaned by DoD under the Foreign Military Sales program"],
+    PrintedMatter: ["§ 734.3(b)(2)", "Printed books, music, maps and the other printed matter listed"],
+    Published: ["§ 734.3(b)(3)(i)", "Information or software that is published (§ 734.7)"],
+    FundamentalResearch: ["§ 734.3(b)(3)(ii)", "Arises during or results from fundamental research (§ 734.8)"],
+    CatalogCourse: ["§ 734.3(b)(3)(iii)", "Released by instruction in a catalog course or teaching lab"],
+    PatentInformation: ["§ 734.3(b)(3)(iv)", "In patents or open patent applications, or other patent information (§ 734.10)"],
+    NonProprietarySystemDescription: ["§ 734.3(b)(3)(v)", "Non-proprietary system descriptions"],
+    TelemetryData: ["§ 734.3(b)(3)(vi)", "Telemetry data (Note 2 to Category 9, Product Group E)"],
+    PublicEncryptionObjectCode: ["§ 734.3(b)(2) and (b)(3) Note", "Publicly available 5D002 object code whose source code meets § 742.15(b)"],
+    NotTechnology: ["§ 734.3(b)(3) Note", "Information that is not \"technology\" (§ 772.1)"],
+  };
+  const GROUNDS = {
+    InUnitedStates: ["§ 734.3(a)(1)", "it is in the United States"],
+    UsOrigin: ["§ 734.3(a)(2)", "it is of U.S. origin"],
+    NoDeMinimisLevel: ["§ 734.3(a)(3)(i)", "it has controlled U.S. content for which there is no de minimis level"],
+    AboveDeMinimis: ["§ 734.3(a)(3)(ii)", "its controlled U.S. content exceeds the de minimis levels"],
+    ForeignDirectProduct: ["§ 734.3(a)(4)", "a Foreign-Direct Product rule in § 734.9 applies"],
+    EncryptionFromEnc: ["§ 734.3(a)(4) Note", "it was made from U.S. encryption items exported under License Exception ENC"],
+  };
+
   const KIND_LABELS = {
     IntegratedCircuit: "Integrated circuit",
     Computer: "\"Computer\"",
@@ -136,8 +195,15 @@
   function blankTech() {
     return { classification: "", us_origin: true, subject_to_ear: true, requires_written_assurance: false, for_items: "" };
   }
+  function blankContent() {
+    return { classification: "", form: "Commodity", value: "", controlled: true, at_only: false,
+      integrated_circuit: false, memory_circuit: false, encryption_authorization: "NoEncryptionAuthorization" };
+  }
   function blankState() {
-    const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {} };
+    const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
+      origin: { us_origin: false, from_enc_items: false, exclusions: [] },
+      dm: { form: "Commodity", total_value: "", us_content: [] } };
+    for (const f of DM_SPECIAL) s.dm[f.key] = false;
     for (const f of FIELDS.item) s.item[f.key] = f.type === "bool" ? Boolean(f.def) : f.type === "kind" ? "OtherKind" : "";
     for (const f of FIELDS.lineage) s.lineage[f.key] = [];
     for (const f of FIELDS.transaction) s.transaction[f.key] = f.type === "bool" ? false : [];
@@ -196,6 +262,46 @@
         s.item.located_outside_us = false;
       },
     },
+    {
+      label: "De minimis: foreign machine, 30 % controlled U.S. 3A001 content, to Vietnam",
+      set(s) {
+        s.item.classification = "EAR99";
+        s.dm.total_value = "1000";
+        s.dm.us_content = [{ ...blankContent(), classification: "3A001", value: "300" }];
+        s.destination = "Vietnam";
+      },
+    },
+    {
+      label: "De minimis: same machine with 20 % U.S. content (within the 25 % rule)",
+      set(s) {
+        EXAMPLES[6].set(s);
+        s.dm.us_content[0].value = "200";
+      },
+    },
+    {
+      label: "De minimis: same 20 % machine, to Iran (only the 10 % rule applies)",
+      set(s) {
+        EXAMPLES[7].set(s);
+        s.destination = "Iran";
+      },
+    },
+    {
+      label: "No de minimis level: any U.S. 9A515.a content, to China",
+      set(s) {
+        s.item.classification = "EAR99";
+        s.dm.total_value = "1000";
+        s.dm.us_content = [{ ...blankContent(), classification: "9A515.a", value: "1" }];
+        s.destination = "China";
+      },
+    },
+    {
+      label: "Exclusion: published U.S.-origin software",
+      set(s) {
+        s.item.classification = "4D001";
+        s.origin.us_origin = true;
+        s.origin.exclusions = ["Published"];
+      },
+    },
   ];
 
   let state = blankState();
@@ -220,6 +326,13 @@
     if (f.type === "kind") {
       const opts = [...E.itemKinds].map((k) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(KIND_LABELS[k] || k)}</option>`).join("");
       return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+    }
+    if (f.type === "form") {
+      const opts = [...E.forms].map((k) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(FORM_LABELS[k] || k)}</option>`).join("");
+      return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+    }
+    if (f.type === "money") {
+      return `<div class="field"><label>${esc(f.label)}<input type="text" inputmode="decimal" data-path="${id}" value="${esc(value)}" placeholder="${esc(f.ph || "")}"></label><div class="err" data-err="${id}"></div>${help}</div>`;
     }
     if (f.type === "countries") {
       const chips = value.map((c, i) =>
@@ -251,23 +364,68 @@
       <div class="help">${inline(f.help)}</div></div>`;
   }
 
+  function contentRowsHtml(rows) {
+    const encOpts = (v) => [...E.encryptionAuthorizations].map((k) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(ENC_LABELS[k] || k)}</option>`).join("");
+    const formOpts = (v) => [...E.forms].map((k) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(k)}</option>`).join("");
+    const cb = (p, k, r, label, title) =>
+      `<label class="b"${title ? ` title="${esc(title)}"` : ""}><input type="checkbox" data-path="${p}.${k}"${r[k] ? " checked" : ""}> ${label}</label>`;
+    const body = rows.map((r, i) => {
+      const p = `dm.us_content.${i}`;
+      return `<div class="tech">
+        <label>ECCN<input type="text" data-path="${p}.classification" value="${esc(r.classification)}" placeholder="e.g. 3A001.a.1" spellcheck="false"></label>
+        <label>Kind<select data-path="${p}.form">${formOpts(r.form)}</select></label>
+        <label>Value (US$)<input type="text" inputmode="decimal" data-path="${p}.value" value="${esc(r.value)}" placeholder="e.g. 150"></label>
+        ${cb(p, "controlled", r, "Controlled", "Supplement no. 2 to part 734: would it need a license to the destination? Uncontrolled content is not counted.")}
+        ${cb(p, "at_only", r, "AT-only software", "Notes (3) to § 734.4(c)(1) and (d)(1).")}
+        ${cb(p, "integrated_circuit", r, "Integrated circuit", "§ 734.4(a)(8), (a)(9).")}
+        ${cb(p, "memory_circuit", r, "Memory circuit", "§ 734.4(a)(1).")}
+        <label>Category 5, Part 2 basis<select data-path="${p}.encryption_authorization">${encOpts(r.encryption_authorization)}</select></label>
+        <button type="button" class="link" data-remove-content="${i}">Remove</button>
+        <div class="err" data-err="${p}"></div>
+      </div>`;
+    }).join("");
+    return `<div class="field"><div class="label">Controlled U.S.-origin content in it</div>${body || '<div class="none">none</div>'}
+      <button type="button" class="add" data-add-content="1">+ Add U.S. content</button>
+      <div class="help">List each U.S.-origin commodity it incorporates, software bundled with it, or software or technology commingled into it.
+        Whether content is "controlled" and what it is worth are your calls under supplement no. 2 to part 734.
+        Classify to the paragraph where § 734.4(a) names one, e.g. 9A515.a, 0A919.a.1, 9E003.h.</div></div>`;
+  }
+
+  function exclusionsHtml(chosen) {
+    return `<div class="field"><div class="label">Exclusions in § 734.3(b) that apply</div>` +
+      Object.entries(EXCLUSIONS).filter(([k]) => E.exclusions.includes(k)).map(([k, [cite, label]]) =>
+        `<label class="excl"><input type="checkbox" data-excl="${k}"${chosen.includes(k) ? " checked" : ""}> ${esc(label)} <span class="cite">${esc(cite.replace(/^§ 734\.3/, ""))}</span></label>`).join("") +
+      `<div class="help">Each is a judgment: whether information is published, whether the ITAR controls an item exclusively, and so on.
+        An exclusion takes the item out of the EAR whatever the grounds in § 734.3(a).</div></div>`;
+  }
+
   function renderForm() {
     const s = state;
+    const specialOpen = DM_SPECIAL.some((f) => s.dm[f.key]);
     $("#fields").innerHTML = `
-      <fieldset><legend>1. The item</legend>${FIELDS.item.map((f) => fieldHtml("item", f, s.item[f.key])).join("")}</fieldset>
-      <fieldset><legend>2. Where it came from</legend>
+      <fieldset><legend>1. The item</legend>${FIELDS.item.map((f) => fieldHtml("item", f, s.item[f.key])).join("")}
+        ${ORIGIN_FIELDS.map((f) => fieldHtml("origin", f, s.origin[f.key])).join("")}</fieldset>
+      <fieldset><legend>2. U.S. content (de minimis, § 734.4)</legend>
+        ${DM_FIELDS.map((f) => fieldHtml("dm", f, s.dm[f.key])).join("")}
+        ${contentRowsHtml(s.dm.us_content)}
+        <details class="special"${specialOpen ? " open" : ""}><summary>Facts only some § 734.4 cases need</summary>
+          ${DM_SPECIAL.map((f) => fieldHtml("dm", { ...f, type: "bool" }, s.dm[f.key])).join("")}
+        </details>
+      </fieldset>
+      <fieldset><legend>3. Where it came from (Foreign-Direct Product rules, § 734.9)</legend>
         ${FIELDS.lineage.map((f) => techRowsHtml(f, s.lineage[f.key])).join("")}
         <div class="help">For each, the ECCN and three facts: whether it is of U.S. origin, whether it is subject to the EAR,
           and whether it requires a written assurance. "For" is only needed where a list says, for example, "3E001 (for 3B commodities)".</div>
       </fieldset>
-      <fieldset><legend>3. Where it is going</legend>
+      <fieldset><legend>4. Where it is going</legend>
         <div class="field"><label>Destination${countrySelect(s.destination, 'data-path="destination"')}</label>
-          <div class="help">${groupsBadge(s.destination)}. Used by (b), (c) and (d), which test the destination itself.
+          <div class="help">${groupsBadge(s.destination)}. Used by § 734.4 and by § 734.9(b), (c) and (d), which test the destination itself.
             The model knows only the countries some modelled rule names; choose "Any other country" otherwise.</div></div>
       </fieldset>
-      <fieldset><legend>4. What is known about the transaction</legend>
+      <fieldset><legend>5. What is known about the transaction (§ 734.9)</legend>
         ${FIELDS.transaction.map((f) => fieldHtml("transaction", f, s.transaction[f.key])).join("")}
-      </fieldset>`;
+      </fieldset>
+      <fieldset><legend>6. Exclusions</legend>${exclusionsHtml(s.origin.exclusions)}</fieldset>`;
   }
 
   function setPath(path, value) {
@@ -308,7 +466,30 @@
       in_supp7_part746: s.item.in_supp7_part746,
       in_supp6_part746: s.item.in_supp6_part746,
     };
-    return { input: { item, destination: s.destination, transaction: { ...s.transaction } }, errors };
+    const dollars = (path, raw) => tryParse(path, () => {
+      const t = String(raw).replace(/[$,\s]/g, "");
+      const v = Number(t);
+      if (!t || !Number.isFinite(v) || v < 0) throw new Error("Enter an amount in US dollars, e.g. 150.");
+      return v;
+    });
+    const us_content = s.dm.us_content.map((r, i) => {
+      const p = `dm.us_content.${i}`;
+      return {
+        classification: tryParse(p, () => parseEccn(r.classification)),
+        form: r.form, value: dollars(p, r.value), controlled: r.controlled, at_only: r.at_only,
+        integrated_circuit: r.integrated_circuit, memory_circuit: r.memory_circuit,
+        encryption_authorization: r.encryption_authorization,
+      };
+    });
+    let total_value = 0;
+    if (us_content.length) {
+      total_value = dollars("dm.total_value", s.dm.total_value);
+      if (total_value === 0) errors["dm.total_value"] = "The total value must be more than zero.";
+    }
+    const de_minimis = { form: s.dm.form, total_value, us_content };
+    for (const f of DM_SPECIAL) de_minimis[f.key] = s.dm[f.key];
+    const facts = { us_origin: s.origin.us_origin, from_enc_items: s.origin.from_enc_items, exclusions: s.origin.exclusions.slice() };
+    return { input: { item, destination: s.destination, transaction: { ...s.transaction }, facts, de_minimis }, errors };
   }
 
   // ---------------------------------------------------------------- result
@@ -328,14 +509,55 @@
     item_qualifies_for_direct_product: "The item qualifies for prong (i)",
     item_qualifies_for_plant: "The item qualifies for prong (ii)",
     item_qualifies_for_contains: "The item qualifies for the third prong",
+    // § 734.3
+    a1_in_united_states: "(a)(1) In the United States",
+    a2_us_origin: "(a)(2) Of U.S. origin",
+    a3_foreign_made_with_controlled_us_content: "(a)(3) Foreign-made, with controlled U.S. content of a matching kind",
+    a3_i_no_de_minimis_level: "(a)(3)(i) No de minimis level for that content",
+    a3_ii_above_de_minimis: "(a)(3)(ii) Content above the de minimis levels",
+    a4_a5_foreign_direct_product: "(a)(4), (a)(5) A Foreign-Direct Product rule applies",
+    enc_note_applies: "Note to (a)(4) Made from U.S. encryption items exported under ENC",
+    excluded: "(b) An exclusion applies",
+    // § 734.4
+    a1_high_performance_computer: "(a)(1) Computer above the APP level, with U.S. semiconductors",
+    a2_encryption_technology: "(a)(2) Encryption technology with U.S. 5E002 technology",
+    a3_advanced_node_equipment: "(a)(3) 3B993.f.1 equipment for advanced-node ICs",
+    a4_technology_9e003: "(a)(4) Technology drawn from U.S. 9E003 technology",
+    a5_military_commodity_0a919: "(a)(5) \"Military commodity\" with U.S. 0A919.a.1, to D:5",
+    a6_i_9x515_or_600_series_a_to_x: "(a)(6)(i) U.S. 9x515 or \"600 series\" .a–.x content, to D:5",
+    a6_ii_9x515_or_600_series_y: "(a)(6)(ii) U.S. 9x515 or \"600 series\" .y content, to E:1, E:2, Belarus, China or Russia",
+    a8_sme_with_us_ic: "(a)(8) Listed SME with a U.S. integrated circuit, to Macau or D:5",
+    a9_footnote5_with_us_ic: "(a)(9) Other 3B item with a U.S. integrated circuit, Footnote 5 or advanced-node end use",
+    b_category5_part2_requirements_unmet: "(b) Category 5, Part 2 content that does not meet (b)(1)",
+    no_de_minimis_level: "No de minimis level",
+    counted_content_value: "Value of the counted U.S. content",
+    us_content_share: "Share of the item's value",
+    ten_percent_rule_available: "(c) The 10 % rule is available",
+    ten_percent_rule: "(c) The 10 % rule excludes the reexport",
+    twenty_five_percent_rule_available: "(d) The 25 % rule is available (not E:1 or E:2)",
+    twenty_five_percent_rule: "(d) The 25 % rule excludes the reexport",
+    bundled_software_needs_own_assessment: "Bundled software must be assessed on its own (notes (3))",
+    dm_excluded: "The 10 % or 25 % rule excludes the reexport",
   };
+  // Variables shown elsewhere in the result, or plumbing.
+  const HIDDEN = new Set(["item", "destination", "transaction", "facts", "de_minimis_facts", "grounds",
+    "subject_to_ear", "fdp_rules", "no_de_minimis_reasons", "us_content_share", "no_level_reasons",
+    "content_in_scope", "excluded_hidden"]);
   const labelFor = (name) => STEP_LABELS[name] || (name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, " "));
 
-  function valueHtml(v) {
+  function valueHtml(v, name) {
     if (v === true) return '<span class="v yes">yes</span>';
     if (v === false) return '<span class="v no">no</span>';
+    if (name === "us_content_share" && v != null) return `<span class="v">${pct(rational(v))}</span>`;
+    if (name === "counted_content_value" && v != null) return `<span class="v">$${esc(v)}</span>`;
     return "";
   }
+  // The trace writes decimals as exact rationals, e.g. "3/10".
+  const rational = (v) => {
+    const m = /^(-?[\d.]+)\/([\d.]+)$/.exec(String(v));
+    return m ? +m[1] / +m[2] : +v;
+  };
+  const pct = (x) => (Math.round(x * 10000) / 100).toString() + " %";
 
   function chips(paragraphs) {
     return paragraphs
@@ -345,15 +567,17 @@
       .join(" ");
   }
 
-  function stepsHtml(steps, inProduct) {
+  function stepsHtml(steps, inProduct, extraShown) {
     const shown = steps.filter((s) =>
-      !s.isFunction && !["item", "destination", "transaction"].includes(s.name) &&
+      !s.isFunction && (!HIDDEN.has(s.name) || (extraShown && extraShown.has(s.name))) &&
       (!s.isInput || s.definedByCaller) && !(inProduct && s.name === "met"));
     if (inProduct) shown.sort((a, b) => Number(a.isInput) - Number(b.isInput));
     return "<ul class=\"steps\">" + shown.map((s) => {
       const sub = s.sub ? stepsHtml(s.sub.steps, true) : "";
-      const v = s.sub ? valueHtml(s.sub.steps.find((x) => x.name === "met")?.value) : valueHtml(s.value);
-      return `<li><span class="sl">${esc(labelFor(s.name))}</span> ${v} ${chips(s.paragraphs)}${sub}</li>`;
+      const v = s.sub ? valueHtml(s.sub.steps.find((x) => x.name === "met")?.value) : valueHtml(s.value, s.name);
+      // For "excluded", show only the paragraphs whose exclusion applied.
+      const paras = s.name === "excluded" ? s.fired : s.paragraphs;
+      return `<li><span class="sl">${esc(labelFor(s.name))}</span> ${v} ${chips(paras)}${sub}</li>`;
     }).join("") + "</ul>";
   }
 
@@ -379,30 +603,50 @@
     }
     const trace = JSON.parse(r.trace);
     lastResult = { input, result: r };
-    const rules = window.TraceExplain.explain(trace, KNOWN);
-    const met = rules.filter((x) => x.applies);
+    const x = window.TraceExplain.explainItem(trace, KNOWN);
+    const rules = x.rules;
+    const step = (name) => x.steps.find((st) => st.name === name);
+    const groundsHtml = r.grounds.map((g) => `<li>${esc(GROUNDS[g][1])} ${chips([GROUNDS[g][0]])}</li>`).join("");
+    const firedExcl = (step("excluded") || {}).fired || [];
     let head;
     if (r.subject_to_ear) {
-      head = `<div class="verdict yes"><h2>Subject to the EAR under § 734.9</h2>
-        <p>Rules that apply: ${met.map((x) => `<a href="#${anchorId(x.title)}" data-goto="${esc(x.title)}">${esc(x.title)}</a>`).join("; ")}.</p></div>`;
-    } else if (met.length && !input.item.located_outside_us) {
-      head = `<div class="verdict no"><h2>Not subject to the EAR under the modelled rules</h2>
-        <p>The tests of ${met.map((x) => esc(x.title.replace(/ FDP rule$/, ""))).join(", ")} are met, but the
-        ${chips(["§ 734.9 introductory text"])} limits § 734.9 to items located outside the United States.</p></div>`;
+      head = `<div class="verdict yes"><h2>Subject to the EAR</h2>
+        <p>Because, under § 734.3(a):</p><ul>${groundsHtml}</ul>
+        ${r.fdp_rules.length ? `<p>Foreign-Direct Product rules that apply: ${rules.filter((y) => y.applies).map((y) => `<a href="#${anchorId(y.title)}" data-goto="${esc(y.title)}">${esc(y.title)}</a>`).join("; ")}.</p>` : ""}</div>`;
+    } else if (r.grounds.length && r.excluded) {
+      head = `<div class="verdict no"><h2>Not subject to the EAR: excluded by § 734.3(b)</h2>
+        <p>The item would otherwise be subject to the EAR, because:</p><ul>${groundsHtml}</ul>
+        <p>But this exclusion takes it out: ${chips(firedExcl)}</p></div>`;
     } else {
       head = `<div class="verdict no"><h2>Not subject to the EAR under the modelled rules</h2>
-        <p>None of the modelled rules applies. Paragraphs (e) and (g) are not modelled yet, so this does not cover them.</p></div>`;
+        <p>No ground in § 734.3(a) is met. § 734.9(e) and (g) are not modelled yet, so this does not cover them.</p></div>`;
     }
-    const cards = rules.map((x) => `
-      <details class="rule ${x.applies ? "met" : ""}"${x.applies ? " open" : ""}>
-        <summary><span class="dot"></span>${esc(x.title)} <span class="rv">${x.applies ? "applies" : "does not apply"}</span></summary>
-        ${stepsHtml(x.steps, false)}
+    const bundled = r.bundled_software_needs_own_assessment
+      ? `<p class="note">The commodity is excluded, but bundled U.S.-origin software that is neither AT-only nor EAR99 must be assessed on its own ${chips(["§ 734.4(c)(1) Note (3)"])}.</p>` : "";
+    // "excluded" in § 734.4 means the de minimis rules exclude the reexport.
+    const dmSteps = (x.deMinimis ? x.deMinimis.steps : [])
+      .map((st) => (st.name === "excluded" ? { ...st, name: "dm_excluded" } : st));
+    const dmApplies = step("a3_foreign_made_with_controlled_us_content")?.value === true;
+    const dmCard = dmApplies ? `
+      <details class="rule ${r.grounds.some((g) => g === "NoDeMinimisLevel" || g === "AboveDeMinimis") ? "met" : ""}" open>
+        <summary><span class="dot"></span>§ 734.4 De minimis U.S. content <span class="rv">counted share ${pct(r.us_content_share)}</span></summary>
+        ${stepsHtml(dmSteps, false, new Set(["us_content_share"]))}
+      </details>`
+      : `<p class="small">No controlled U.S. content of a kind that matches the item, so § 734.3(a)(3) and § 734.4 do not come into play.</p>`;
+    const cards = rules.map((y) => `
+      <details class="rule ${y.applies ? "met" : ""}"${y.applies ? " open" : ""}>
+        <summary><span class="dot"></span>${esc(y.title)} <span class="rv">${y.applies ? "applies" : "does not apply"}</span></summary>
+        ${stepsHtml(y.steps, false)}
       </details>`).join("");
-    out.innerHTML = head + `
+    out.innerHTML = head + bundled + `
       <p class="caveat">Applied to your answers on the left, which the model takes as given. Click a § to read its text.</p>
-      <h3>How each rule came out</h3>${cards}
+      <h3>§ 734.3: grounds and exclusions</h3>
+      <div class="rule met-none">${stepsHtml(x.steps, false)}</div>
+      <h3>§ 734.4: de minimis</h3>${dmCard}
+      <h3>§ 734.9: Foreign-Direct Product rules</h3>${cards}
       <div class="quote-pop" id="quote-pop" hidden></div>
-      <p class="small">Not modelled: § 734.9(a) (definitions), (e) (Entity List footnotes) and (g) (Russia/Belarus military end user).
+      <p class="small">Not modelled: § 734.9(a) (definitions), (e) (Entity List footnotes) and (g) (Russia/Belarus military end user),
+        and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
         The model stops at "subject to the EAR"; whether a license is needed is a separate question.</p>
       <p class="small"><button type="button" class="link" id="dl-trace">Download the full execution trace (JSON)</button></p>`;
   }
@@ -475,15 +719,19 @@
     const human = paras.filter((b) => b.sync && b.sync.reviewed_by && !/Not yet reviewed by a person/.test(b.sync.reviewed_by)).length;
     $("#about").innerHTML = `
       <h2>What this is</h2>
-      <p>An executable reading of 15 CFR § 734.9, the Foreign-Direct Product rules. It answers one question:
-        given the facts you supply about a foreign-produced item, do paragraphs (b), (c), (d), (f), (h), (i), (j) or (k)
-        make it subject to the EAR, and under which rule? It stops there. It does not say whether a license is needed.</p>
+      <p>An executable reading of three sections of the Export Administration Regulations: 15 CFR § 734.3 (items
+        subject to the EAR), § 734.4 (de minimis U.S. content) and § 734.9 (the Foreign-Direct Product rules). It
+        answers one question: given the facts you supply about an item, is it "subject to the EAR", on which grounds,
+        and does an exclusion in § 734.3(b) take it out? Of § 734.9, paragraphs (b), (c), (d), (f), (h), (i), (j) and
+        (k) are modelled. It stops there. It does not say whether a license is needed.</p>
       <p>The rules are written in <a href="https://catala-lang.org/">Catala</a>, a language designed for translating
         legislation into code paragraph by paragraph. The same Catala code is compiled to JavaScript for this page, so
         everything runs in your browser. Nothing you enter leaves your computer.</p>
       <h2>What it does not decide</h2>
-      <p>Classification, "direct product" lineage, "knowledge" and Entity List status are judgment calls. They are
-        inputs you supply, never computed. The answer is only as good as they are.</p>
+      <p>Classification, "direct product" lineage, "knowledge", Entity List status, whether U.S. content is
+        "controlled" and what it is worth, and whether an exclusion applies are judgment calls. They are inputs you
+        supply, never computed. For de minimis the model only does the arithmetic. The answer is only as good as the
+        inputs.</p>
       <h2>How to help</h2>
       <p>The most useful review is of the <a href="#" data-tab-link="questions">questions for legal review</a>: each is a
         reading the model takes where the text is unclear. Next is whether the plain-English reading under each quoted
@@ -527,7 +775,8 @@
     if (!m) return false;
     try {
       const s = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-      state = Object.assign(blankState(), s);
+      const b = blankState();
+      state = Object.assign(b, s, { origin: { ...b.origin, ...(s.origin || {}) }, dm: { ...b.dm, ...(s.dm || {}) } });
       return true;
     } catch {
       return false;
@@ -564,6 +813,14 @@
 
     const form = $("#form");
     form.addEventListener("input", (e) => {
+      const ex = e.target.dataset.excl;
+      if (ex) {
+        const list = state.origin.exclusions;
+        if (e.target.checked && !list.includes(ex)) list.push(ex);
+        if (!e.target.checked) list.splice(list.indexOf(ex), 1);
+        renderResult();
+        return;
+      }
       const p = e.target.dataset.path;
       if (!p) return;
       setPath(p, e.target.type === "checkbox" ? e.target.checked : e.target.value);
@@ -586,6 +843,10 @@
         state.lineage[t.dataset.addTech].push(blankTech());
       } else if (t.dataset.removeTech) {
         state.lineage[t.dataset.removeTech].splice(+t.dataset.index, 1);
+      } else if (t.dataset.addContent) {
+        state.dm.us_content.push(blankContent());
+      } else if (t.dataset.removeContent) {
+        state.dm.us_content.splice(+t.dataset.removeContent, 1);
       } else return;
       renderForm();
       renderResult();
