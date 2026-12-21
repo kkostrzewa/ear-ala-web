@@ -110,3 +110,10 @@ details.special summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .verdict ul { margin: 4px 0 6px 18px; padding: 0; }
 .note { background: var(--warn-bg); border: 1px solid #f0d9a8; border-radius: 6px; padding: 8px 12px; font-size: 14px; }
 .rule.met-none { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 2px 12px; }
+
+/* § 738.4: Country Chart columns, grouped by reason for control */
+.columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .35rem .9rem; margin: .3rem 0; }
+.colgroup { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; }
+.colgroup .reason { flex-basis: 100%; font-size: .85em; color: #555; }
+ul.footnotes { font-size: .9em; padding-left: 1.2rem; }
+ul.footnotes li { margin: .3rem 0; }

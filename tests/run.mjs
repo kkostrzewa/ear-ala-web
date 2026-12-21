@@ -10,7 +10,7 @@ const site = new URL("../site/", import.meta.url).pathname;
 const engine = require(site + "engine.js");
 const E = engine.EarAla || globalThis.EarAla;
 const { parseEccn, formatEccn } = require(site + "eccn.js");
-const { explain, explainItem, allHeadings } = require(site + "trace.js");
+const { explain, explainItem, explainScope, allHeadings } = require(site + "trace.js");
 const lawSrc = readFileSync(site + "data/law.js", "utf8");
 const LAW = JSON.parse(lawSrc.slice(lawSrc.indexOf("=") + 1).trim().replace(/;$/, ""));
 const paragraphs = new Set(
@@ -165,6 +165,41 @@ test("every quoted paragraph has a sync entry", () => {
   const none = LAW.docs.flatMap((d) => d.blocks)
     .filter((b) => b.kind === "paragraph" && !b.sync).map((b) => b.cite);
   assert.deepEqual(none, []);
+});
+
+const chart = (over) => {
+  const r = E.chart({ classification: null, columns: [], refers_to_other_provision: false,
+    listed_in_footnote_10: false, ...over });
+  if (r.error) throw new Error("engine error: " + r.error);
+  return { ...r, trace: JSON.parse(r.trace) };
+};
+
+test("chart: the § 738.4(b)(3) sample, 2A000.a (NS 2, AT 1) to Chad", () => {
+  const r = chart({ destination: "Chad", classification: parseEccn("2A000.a"), columns: ["NS2", "AT1"] });
+  assert.equal(r.outcome, "LicenseRequired");
+  assert.deepEqual([...r.grounds].map((g) => ({ ...g })), [{ column: "NS2" }]);
+  assert.deepEqual([...r.marked_columns], ["NS2"]);
+  const m = explainScope(r.trace, paragraphs, "CountryChart").steps.find((s) => s.name === "marked_columns");
+  assert.ok(m.paragraphs.includes("§ 738.3(d)"), m.paragraphs.join(", "));
+});
+
+test("chart: footnote 7 ground and pass-through footnotes", () => {
+  const r = chart({ destination: "India", classification: parseEccn("6A003.b.4.b"), columns: ["RS2", "AT1"] });
+  assert.deepEqual([...r.grounds].map((g) => ({ ...g })), [{ footnote: 7 }]);
+  assert.deepEqual([...r.footnotes_to_check], [7]);
+});
+
+test("chart: cross-reference rows and destinations not on the chart", () => {
+  assert.equal(chart({ destination: "Cuba" }).cross_reference, "SeePart746");
+  assert.equal(chart({ destination: "NorthKorea", columns: ["NS1"] }).cross_reference, "SeeSections742_19And746_4");
+  assert.equal(chart({ destination: "OtherCountry", columns: ["NS1"] }).outcome, "NotOnChart");
+  assert.equal(chart({ destination: "Canada", columns: ["NS1"], refers_to_other_provision: true }).outcome,
+    "NoChartRequirementButSeeOtherProvision");
+});
+
+test("chart columns and every chart row come from the model", () => {
+  assert.equal(E.chartColumns.length, 16);
+  assert.ok(E.countries.includes("Chad") && E.countries.includes("Liechtenstein"));
 });
 
 test("bad input is reported, not thrown", () => {

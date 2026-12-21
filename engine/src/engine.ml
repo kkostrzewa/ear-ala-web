@@ -7,10 +7,16 @@
      excluded, fdp_rules, no_de_minimis_reasons, us_content_share,
      bundled_software_needs_own_assessment, trace } where [trace] is the
      Catala runtime's own execution trace, as a JSON string.
+   - [chart(input)]: runs S738_4.CountryChart (§ 738.4, the Commerce Country
+     Chart) on { destination, classification, columns,
+     refers_to_other_provision, listed_in_footnote_10 } and returns
+     { outcome, cross_reference, grounds, marked_columns, footnotes_to_check,
+     trace }. Each ground is { column } or { footnote }.
    - [countryGroups(name)]: the Country Groups (Supp. 1 to Part 740) the
      model puts a destination in.
    - [countries], [itemKinds], [exclusions], [forms],
-     [encryptionAuthorizations]: the constructor names the form offers.
+     [encryptionAuthorizations], [chartColumns]: the constructor names the
+     form offers.
 
    Nothing here decides anything about the regulation: it only converts
    between JS values and the generated OCaml types. *)
@@ -199,6 +205,68 @@ let evaluate (input : U.any) =
         ("error", U.inject (Js.string m)); ("trace", U.inject (Js.string trace));
       |]
 
+(* § 738.4: the Commerce Country Chart. *)
+let chart (input : U.any) =
+  reset_trace ();
+  let module C = S738_4 in
+  let result_or_error =
+    try
+      Ok
+        (C.country_chart
+           {
+             C.CountryChart_in.destination_in = country (field input "destination");
+             classification_in = classification (field input "classification");
+             columns_in =
+               to_array (fun x -> E.column_of_string (to_str x)) (field input "columns");
+             refers_to_other_provision_in = bool_f input "refers_to_other_provision";
+             listed_in_footnote_10_in = bool_f input "listed_in_footnote_10";
+           })
+    with
+    | Error (err, _, msg) ->
+      Stdlib.Error
+        (error_message err ^ match msg with Some m -> ": " ^ m | None -> "")
+    | Failure m -> Stdlib.Error m
+  in
+  let trace = Json.trace (retrieve_trace ()) in
+  let int_of (z : integer) = Js.number_of_float (Z.to_float z) in
+  let columns a = js_strings (Array.map E.column_to_string a) in
+  let ground (g : C.Ground.t) =
+    match g with
+    | C.Ground.ChartColumn c ->
+      U.obj [| ("column", U.inject (Js.string (E.column_to_string c))) |]
+    | C.Ground.ChartFootnote n -> U.obj [| ("footnote", U.inject (int_of n)) |]
+  in
+  match result_or_error with
+  | Ok r ->
+    let outcome, grounds, xref =
+      match r.C.CountryChart.outcome with
+      | C.Outcome.LicenseRequired gs -> ("LicenseRequired", gs, None)
+      | C.Outcome.NoChartRequirement -> ("NoChartRequirement", [||], None)
+      | C.Outcome.NoChartRequirementButSeeOtherProvision ->
+        ("NoChartRequirementButSeeOtherProvision", [||], None)
+      | C.Outcome.CrossReference n ->
+        ("CrossReference", [||], Some (E.no_cells_to_string n))
+      | C.Outcome.NotOnChart -> ("NotOnChart", [||], None)
+    in
+    U.obj
+      [|
+        ("outcome", U.inject (Js.string outcome));
+        ( "cross_reference",
+          match xref with
+          | Some x -> U.inject (Js.string x)
+          | None -> U.inject Js.null );
+        ("grounds", U.inject (Js.array (Array.map ground grounds)));
+        ("marked_columns", U.inject (columns r.C.CountryChart.marked_columns));
+        ( "footnotes_to_check",
+          U.inject (Js.array (Array.map int_of r.C.CountryChart.footnotes_to_check)) );
+        ("trace", U.inject (Js.string trace));
+      |]
+  | Stdlib.Error m ->
+    U.obj
+      [|
+        ("error", U.inject (Js.string m)); ("trace", U.inject (Js.string trace));
+      |]
+
 let country_groups (name : U.any) =
   let c = country name in
   E.country_group_names
@@ -213,6 +281,7 @@ let () =
     (U.obj
        [|
          ("evaluate", U.inject (Js.wrap_callback evaluate));
+         ("chart", U.inject (Js.wrap_callback chart));
          ("countryGroups", U.inject (Js.wrap_callback country_groups));
          ("countries", U.inject (js_strings E.country_names));
          ("itemKinds", U.inject (js_strings E.item_kind_names));
@@ -220,4 +289,5 @@ let () =
          ("forms", U.inject (js_strings E.form_names));
          ( "encryptionAuthorizations",
            U.inject (js_strings E.encryption_authorization_names) );
+         ("chartColumns", U.inject (js_strings E.column_names));
        |])
