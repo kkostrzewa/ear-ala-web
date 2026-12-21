@@ -1,13 +1,16 @@
 (* Browser entry point for the ear-ala Catala model.
 
    Exposes a global [EarAla] object with:
-   - [evaluate(input)]: runs S734_9.ForeignDirectProductRules on a plain JS
-     object (shape documented in site/app.js) and returns
-     { applicable_rules, subject_to_ear, trace } where [trace] is the Catala
-     runtime's own execution trace, as a JSON string.
+   - [evaluate(input)]: runs S734_3.ItemsSubjectToEar (which calls the
+     § 734.4 de minimis and § 734.9 FDP scopes) on a plain JS object (shape
+     documented in site/app.js) and returns { subject_to_ear, grounds,
+     excluded, fdp_rules, no_de_minimis_reasons, us_content_share,
+     bundled_software_needs_own_assessment, trace } where [trace] is the
+     Catala runtime's own execution trace, as a JSON string.
    - [countryGroups(name)]: the Country Groups (Supp. 1 to Part 740) the
      model puts a destination in.
-   - [countries], [itemKinds]: the constructor names the form offers.
+   - [countries], [itemKinds], [exclusions], [forms],
+     [encryptionAuthorizations]: the constructor names the form offers.
 
    Nothing here decides anything about the regulation: it only converts
    between JS values and the generated OCaml types. *)
@@ -102,6 +105,50 @@ let transaction (v : U.any) : S734_9.Transaction.t =
       countries v "known_ccl_or_supp6_7_incorporation_locations";
   }
 
+(* Dollars as a JS number -> Catala money, rounded to the cent. *)
+let money (v : U.any) : money =
+  let x = if present v then Js.float_of_number (U.coerce v) else 0. in
+  money_of_cents_integer (Z.of_float (Float.round (x *. 100.)))
+
+let scope_facts (v : U.any) : S734_3.ScopeFacts.t =
+  {
+    S734_3.ScopeFacts.us_origin = bool_f v "us_origin";
+    from_enc_items = bool_f v "from_enc_items";
+    exclusions =
+      to_array (fun x -> E.exclusion_of_string (to_str x)) (field v "exclusions");
+  }
+
+let us_content (v : U.any) : S734_4.UsOriginContent.t =
+  {
+    S734_4.UsOriginContent.classification = classification (field v "classification");
+    form = E.form_of_string (to_str (field v "form"));
+    value = money (field v "value");
+    controlled = bool_f v "controlled";
+    at_only = bool_f v "at_only";
+    integrated_circuit = bool_f v "integrated_circuit";
+    memory_circuit = bool_f v "memory_circuit";
+    encryption_authorization =
+      E.encryption_authorization_of_string (to_str (field v "encryption_authorization"));
+  }
+
+let de_minimis (v : U.any) : S734_4.DeMinimisFacts.t =
+  {
+    S734_4.DeMinimisFacts.form = E.form_of_string (to_str (field v "form"));
+    total_value = money (field v "total_value");
+    us_content = to_array us_content (field v "us_content");
+    app_exceeds_4a003b = bool_f v "app_exceeds_4a003b";
+    app_exceeds_4a994b = bool_f v "app_exceeds_4a994b";
+    destination_computer_tier3 = bool_f v "destination_computer_tier3";
+    for_advanced_node_ic_production = bool_f v "for_advanced_node_ic_production";
+    first_exporting_country_controls_it = bool_f v "first_exporting_country_controls_it";
+    military_commodity = bool_f v "military_commodity";
+    excluded_by_742_4a4_or_742_6a6 = bool_f v "excluded_by_742_4a4_or_742_6a6";
+    to_footnote5_entity = bool_f v "to_footnote5_entity";
+    known_advanced_node_logic_or_dram_production =
+      bool_f v "known_advanced_node_logic_or_dram_production";
+    one_time_report_filed = bool_f v "one_time_report_filed";
+  }
+
 let js_strings (a : string array) =
   Js.array (Array.map (fun s -> Js.string s) a)
 
@@ -110,11 +157,13 @@ let evaluate (input : U.any) =
   let result_or_error =
     try
       let r =
-        S734_9.foreign_direct_product_rules
+        S734_3.items_subject_to_ear
           {
-            S734_9.ForeignDirectProductRules_in.item_in = item (field input "item");
+            S734_3.ItemsSubjectToEar_in.item_in = item (field input "item");
             destination_in = country (field input "destination");
             transaction_in = transaction (field input "transaction");
+            facts_in = scope_facts (field input "facts");
+            de_minimis_facts_in = de_minimis (field input "de_minimis");
           }
       in
       Ok r
@@ -127,14 +176,21 @@ let evaluate (input : U.any) =
   let trace = Json.trace (retrieve_trace ()) in
   match result_or_error with
   | Ok r ->
+    let open S734_3.ItemsSubjectToEar in
     U.obj
       [|
-        ( "applicable_rules",
+        ("subject_to_ear", U.inject (Js.bool r.subject_to_ear));
+        ("grounds", U.inject (js_strings (Array.map E.ground_to_string r.grounds)));
+        ("excluded", U.inject (Js.bool r.excluded));
+        ("fdp_rules", U.inject (js_strings (Array.map E.fdp_rule_to_string r.fdp_rules)));
+        ( "no_de_minimis_reasons",
           U.inject
             (js_strings
-               (Array.map E.fdp_rule_to_string
-                  r.S734_9.ForeignDirectProductRules.applicable_rules)) );
-        ("subject_to_ear", U.inject (Js.bool r.subject_to_ear));
+               (Array.map E.no_de_minimis_level_to_string r.no_de_minimis_reasons)) );
+        ( "us_content_share",
+          U.inject (Js.number_of_float (decimal_to_float r.us_content_share)) );
+        ( "bundled_software_needs_own_assessment",
+          U.inject (Js.bool r.bundled_software_needs_own_assessment) );
         ("trace", U.inject (Js.string trace));
       |]
   | Stdlib.Error m ->
@@ -160,4 +216,8 @@ let () =
          ("countryGroups", U.inject (Js.wrap_callback country_groups));
          ("countries", U.inject (js_strings E.country_names));
          ("itemKinds", U.inject (js_strings E.item_kind_names));
+         ("exclusions", U.inject (js_strings E.exclusion_names));
+         ("forms", U.inject (js_strings E.form_names));
+         ( "encryptionAuthorizations",
+           U.inject (js_strings E.encryption_authorization_names) );
        |])

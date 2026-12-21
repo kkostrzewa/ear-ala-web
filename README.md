@@ -1,8 +1,9 @@
 # ear-ala-web
 
 Browser interface for [ear-ala](https://github.com/kkostrzewa/ear-ala): enter
-the judgment calls, see how the EAR rules in § 734.9 apply, traced to the
-verbatim regulation text.
+the judgment calls, see whether an item is subject to the EAR under § 734.3
+(including de minimis, § 734.4, and the Foreign-Direct Product rules, § 734.9),
+traced to the verbatim regulation text.
 
 > **Disclaimer.** This project is not legal advice. It is an experimental
 > model that no lawyer has reviewed, and its answers may be wrong, incomplete
@@ -22,9 +23,12 @@ someone, send them the `site/` folder (or a zip of it).
 The page has four tabs:
 
 * **Check an item.** A form for the facts and judgment calls the model takes
-  as inputs (classification, "direct product" lineage, "knowledge", the
-  destination). The result shows which § 734.9 rules apply and, for each
-  rule, every test the model evaluated, with the paragraph it comes from.
+  as inputs (classification, U.S. origin, U.S. content and its value,
+  "direct product" lineage, "knowledge", the destination, and the § 734.3(b)
+  exclusions). The result gives the § 734.3(a) grounds that make the item
+  subject to the EAR and any exclusion that takes it out, then the § 734.4 de
+  minimis tests and every § 734.9 rule, each test with the paragraph it comes
+  from.
   Click a paragraph to read its text. "Copy a link to this scenario" puts the
   whole form in a link, so a result can be sent back for discussion.
 * **Read the rules.** Every quoted paragraph, word for word from the eCFR,
@@ -46,7 +50,9 @@ ear-ala/*.catala_en, sync.toml, README  --tools/extract_law.py-->  site/data/law
 * **The model is not re-implemented here.** Catala 1.3.2 has no JavaScript
   backend, so the model is compiled to OCaml by Catala and then to JavaScript
   by js_of_ocaml. `engine/src/engine.ml` only converts form values to the
-  model's types and back.
+  model's types and back, and runs `S734_3.ItemsSubjectToEar`, which calls the
+  § 734.4 and § 734.9 scopes. Money is entered in dollars and passed to the
+  model in cents; the model does the de minimis arithmetic.
 * **The trace is Catala's own.** The OCaml is generated with `--trace`, so the
   compiled model records each definition it evaluates with its source
   position. Each position carries the headings above it in the `.catala_en`

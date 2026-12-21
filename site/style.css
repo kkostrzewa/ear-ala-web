@@ -99,3 +99,14 @@ table.meta th { text-align: left; padding: 3px 16px 3px 0; color: var(--muted); 
 .examples label { min-width: 0; max-width: 100%; }
 #example { display: block; width: 100%; max-width: 560px; margin-top: 4px; }
 @media (max-width: 900px) { #result { position: static; max-height: none; } }
+
+/* § 734.3 exclusions and § 734.4 content */
+.field label.excl { display: flex; gap: 6px; align-items: baseline; font-weight: 500; margin: 4px 0; }
+.field label.excl .cite { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.tech select { display: block; padding: 4px 6px; font: inherit; border: 1px solid #b8c0cc; border-radius: 4px; background: #fff; max-width: 260px; }
+details.special { margin: 6px 0 10px; }
+details.special summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.field input[inputmode="decimal"] { display: block; margin-top: 4px; width: 100%; max-width: 200px; padding: 6px 8px; font: inherit; border: 1px solid #b8c0cc; border-radius: 5px; }
+.verdict ul { margin: 4px 0 6px 18px; padding: 0; }
+.note { background: var(--warn-bg); border: 1px solid #f0d9a8; border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+.rule.met-none { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 2px 12px; }
