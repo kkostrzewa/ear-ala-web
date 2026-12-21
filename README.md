@@ -46,6 +46,9 @@ The page has four tabs:
 
 ## How it works
 
+`ARCHITECTURE.md` describes the build, the runtime and the relationship with
+ear-ala in more detail, with diagrams.
+
 ```
 ear-ala/ (git submodule)  --clerk build -b ocaml --trace-->  OCaml
 OCaml  --dune + js_of_ocaml-->  site/engine.js
@@ -93,6 +96,7 @@ download, with no build. Each push to `main` publishes `site/` to GitHub Pages
 ## Layout
 
 ```
+ARCHITECTURE.md          how the site is built and how it depends on ear-ala
 ear-ala/                 the model (git submodule)
 engine/src/engine.ml     JS <-> model types; exports window.EarAla
 tools/build.sh           model -> site/engine.js, site/data/law.js

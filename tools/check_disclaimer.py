@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 SENTENCE = "This project is not legal advice."
-FILES = ["README.md", "NOTICE", "site/index.html"]
+FILES = ["README.md", "NOTICE", "site/index.html", "ARCHITECTURE.md"]
 
 root = Path(__file__).resolve().parent.parent
 missing = [f for f in FILES if SENTENCE not in (root / f).read_text(encoding="utf-8")]
