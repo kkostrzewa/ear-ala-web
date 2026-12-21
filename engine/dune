@@ -1,0 +1,2 @@
+; Generated OCaml from the Catala model is copied into gen/ by tools/build.sh.
+(dirs gen src)

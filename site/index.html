@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ear-ala explorer: § 734.9 Foreign-Direct Product rules</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>ear-ala explorer</h1>
+    <p class="sub">15 CFR § 734.9, the Foreign-Direct Product rules, as an executable model</p>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="check" aria-selected="true">Check an item</button>
+    <button role="tab" data-tab="rules">Read the rules</button>
+    <button role="tab" data-tab="questions">Questions for legal review</button>
+    <button role="tab" data-tab="about">About</button>
+  </nav>
+</header>
+
+<div class="disclaimer" role="note">
+  <strong>This project is not legal advice.</strong>
+  It is an experimental model that no lawyer has reviewed yet, and its answers may be wrong,
+  incomplete or out of date. Do not rely on it to decide whether an item is subject to the EAR
+  or needs a license. Check the current regulations and consult the Bureau of Industry and
+  Security or qualified export-control counsel.
+</div>
+
+<main>
+  <section id="tab-check" class="tab" role="tabpanel">
+    <div class="check-layout">
+      <form id="form" autocomplete="off" onsubmit="return false">
+        <div class="examples">
+          <label>Start from an example
+            <select id="example"><option value="">Choose…</option></select>
+          </label>
+          <button type="button" id="reset" class="link">Clear the form</button>
+          <button type="button" id="share" class="link">Copy a link to this scenario</button>
+        </div>
+        <p class="hint">Every answer below is a judgment call or a fact you supply. The model does not
+          decide them. It only applies the text of § 734.9 to them.</p>
+        <div id="fields"></div>
+      </form>
+      <aside id="result" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="tab-rules" class="tab" role="tabpanel" hidden>
+    <div class="rules-intro">
+      <p>Each paragraph of the regulation is quoted word for word from the eCFR, followed by the
+        model's reading of it in plain English and, if you want it, the Catala code that implements it.
+        Paragraphs with a <span class="qmark">question for legal review</span> are marked.</p>
+      <label class="toggle"><input type="checkbox" id="show-code"> Show the code</label>
+    </div>
+    <div id="rules"></div>
+  </section>
+
+  <section id="tab-questions" class="tab" role="tabpanel" hidden>
+    <p>Where the text is unclear or looks inconsistent, the model takes one reading and records it
+      here. These are the points a lawyer's review would settle. Each links to its paragraph.</p>
+    <div id="questions"></div>
+  </section>
+
+  <section id="tab-about" class="tab" role="tabpanel" hidden>
+    <div id="about"></div>
+  </section>
+</main>
+
+<footer>
+  <p>This project is not legal advice. Quoted regulation text is from the eCFR and is a U.S. Government
+    work in the public domain. Code: Apache-2.0.</p>
+</footer>
+
+<script src="engine.js"></script>
+<script src="data/law.js"></script>
+<script src="eccn.js"></script>
+<script src="trace.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

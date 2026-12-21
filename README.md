@@ -8,4 +8,92 @@ verbatim regulation text.
 > model that no lawyer has reviewed, and its answers may be wrong, incomplete
 > or out of date. Do not rely on it to decide whether an item is subject to
 > the EAR or needs a license. Check the current regulations and consult the
-> Bureau of Industry and Security or qualified export-control counsel.
+> Bureau of Industry and Security or qualified export-control counsel. The
+> same disclaimer is in `NOTICE`, which redistributions must keep
+> (Apache-2.0, section 4(d)).
+
+## Using it
+
+Open `site/index.html` in a browser. That is all: there is no server and
+nothing to install, and nothing you enter leaves your computer. To hand it to
+someone, send them the `site/` folder (or a zip of it).
+
+The page has four tabs:
+
+* **Check an item.** A form for the facts and judgment calls the model takes
+  as inputs (classification, "direct product" lineage, "knowledge", the
+  destination). The result shows which § 734.9 rules apply and, for each
+  rule, every test the model evaluated, with the paragraph it comes from.
+  Click a paragraph to read its text. "Copy a link to this scenario" puts the
+  whole form in a link, so a result can be sent back for discussion.
+* **Read the rules.** Every quoted paragraph, word for word from the eCFR,
+  with the model's plain-English reading under it, its sync and review status,
+  and (optionally) the Catala code.
+* **Questions for legal review.** The list from ear-ala's README, then every
+  note recorded against a paragraph in its sync manifest.
+* **About.** Scope, what stays an input, and which model and eCFR snapshot the
+  page was built from.
+
+## How it works
+
+```
+ear-ala/ (git submodule)  --clerk build -b ocaml --trace-->  OCaml
+OCaml  --dune + js_of_ocaml-->  site/engine.js
+ear-ala/*.catala_en, sync.toml, README  --tools/extract_law.py-->  site/data/law.js
+```
+
+* **The model is not re-implemented here.** Catala 1.3.2 has no JavaScript
+  backend, so the model is compiled to OCaml by Catala and then to JavaScript
+  by js_of_ocaml. `engine/src/engine.ml` only converts form values to the
+  model's types and back.
+* **The trace is Catala's own.** The OCaml is generated with `--trace`, so the
+  compiled model records each definition it evaluates with its source
+  position. Each position carries the headings above it in the `.catala_en`
+  file, and every quoted paragraph sits under a `#### § <cite>` heading, so
+  `site/trace.js` can group the evaluation by paragraph without knowing
+  anything about the regulation.
+* **The model is pinned.** `ear-ala` is a submodule at a fixed commit. The
+  About tab shows that commit. To move to a newer model, update the submodule
+  and rebuild.
+
+## Building
+
+Needs the Catala 1.3.2 toolchain from `ear-ala/tools/setup_catala.sh`, plus,
+in the same opam switch:
+
+```bash
+opam install js_of_ocaml-compiler js_of_ocaml zarith_stubs_js
+```
+
+Then:
+
+```bash
+git submodule update --init
+git -C ear-ala pull origin main   # only to move to a newer model
+tools/build.sh                    # writes site/engine.js and site/data/law.js, runs the tests
+python3 tools/check_disclaimer.py
+```
+
+The built files are committed, so the site works straight from a clone or a
+download, with no build.
+
+## Layout
+
+```
+ear-ala/                 the model (git submodule)
+engine/src/engine.ml     JS <-> model types; exports window.EarAla
+tools/build.sh           model -> site/engine.js, site/data/law.js
+tools/gen_enums.py       string <-> constructor tables read from the generated .mli
+tools/extract_law.py     quotes, commentary, code, sync status -> site/data/law.js
+tools/check_disclaimer.py  fails if the disclaimer is missing
+site/                    the static site (open index.html)
+tests/run.mjs            smoke tests of the built engine and the trace wiring
+```
+
+`tests/run.mjs` checks the wiring, not the law. The model's own tests in
+`ear-ala/tests` check the law as the model reads it.
+
+## License
+
+Apache License 2.0; see `LICENSE` and `NOTICE`. The quoted regulation text is
+a U.S. Government work in the public domain and is not covered by the license.
