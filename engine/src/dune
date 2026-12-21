@@ -1,0 +1,7 @@
+(executable
+ (name engine)
+ (modes js)
+ ; Catala modules register themselves at load time; keep them all linked.
+ (link_flags (-linkall))
+ (js_of_ocaml (flags (:standard --opt 3)))
+ (libraries ear libcatala js_of_ocaml zarith_stubs_js))
