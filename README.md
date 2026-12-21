@@ -14,7 +14,8 @@ verbatim regulation text.
 
 ## Using it
 
-Open `site/index.html` in a browser. That is all: there is no server and
+Go to <https://kkostrzewa.github.io/ear-ala-web/>, or open
+`site/index.html` from a clone or download. That is all: there is no server and
 nothing to install, and nothing you enter leaves your computer. To hand it to
 someone, send them the `site/` folder (or a zip of it).
 
@@ -75,7 +76,8 @@ python3 tools/check_disclaimer.py
 ```
 
 The built files are committed, so the site works straight from a clone or a
-download, with no build.
+download, with no build. Each push to `main` publishes `site/` to GitHub Pages
+(`.github/workflows/pages.yml`), after the disclaimer check and smoke tests.
 
 ## Layout
 
