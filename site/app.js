@@ -64,6 +64,13 @@
   function countryName(c) {
     if (c === "OtherCountry") return "Any other country";
     if (c === "CrimeaRegionOfUkraine") return "Crimea region of Ukraine (temporarily occupied)";
+    if (c === "NorthKorea") return "North Korea";
+    if (c === "SouthKorea") return "South Korea";
+    if (c === "CongoDemocraticRepublic") return "Congo (Democratic Republic of the)";
+    if (c === "CongoRepublic") return "Congo (Republic of the)";
+    if (c === "CoteDIvoire") return "Côte d'Ivoire";
+    if (c === "Turkiye") return "Türkiye";
+    if (c === "Curacao") return "Curaçao";
     return c.replace(/([a-z])([A-Z])/g, "$1 $2");
   }
   function groupName(g) {
@@ -192,6 +199,20 @@
     OtherKind: "None of these",
   };
 
+  // Country Chart column headers, as the chart labels them (supp. no. 1 to part 738).
+  const REASONS = {
+    CB: "Chemical and biological weapons", NP: "Nuclear nonproliferation", NS: "National security",
+    MT: "Missile tech", RS: "Regional stability", FC: "Firearms convention", CC: "Crime control",
+    AT: "Anti-terrorism",
+  };
+  const columnName = (c) => c.replace(/^([A-Z]{2})(\d)$/, "$1 Column $2");
+  const CHART_FIELDS = [
+    { key: "refers_to_other_provision", label: "The ECCN's \"License Requirements\" section also refers you to another section of the EAR",
+      help: "§ 738.4(a)(1). For example, 3A090 lists NS, RS and AT columns and also refers to § 742.6(a)(6). The model does not apply the other section; it only tells you to." },
+    { key: "listed_in_footnote_10", label: "The item is in the list of ECCNs in footnote 10 to the chart (certain firearms)",
+      help: "Footnote 10 applies to Australia and the United Kingdom. Some entries depend on facts the ECCN does not carry, such as a shotgun's barrel length, so this is your call." },
+  ];
+
   function blankTech() {
     return { classification: "", us_origin: true, subject_to_ear: true, requires_written_assurance: false, for_items: "" };
   }
@@ -202,7 +223,8 @@
   function blankState() {
     const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
-      dm: { form: "Commodity", total_value: "", us_content: [] } };
+      dm: { form: "Commodity", total_value: "", us_content: [] },
+      chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false } };
     for (const f of DM_SPECIAL) s.dm[f.key] = false;
     for (const f of FIELDS.item) s.item[f.key] = f.type === "bool" ? Boolean(f.def) : f.type === "kind" ? "OtherKind" : "";
     for (const f of FIELDS.lineage) s.lineage[f.key] = [];
@@ -292,6 +314,26 @@
         s.dm.total_value = "1000";
         s.dm.us_content = [{ ...blankContent(), classification: "9A515.a", value: "1" }];
         s.destination = "China";
+      },
+    },
+    {
+      label: "Country Chart: the sample in § 738.4(b)(3), a 2A000.a item (NS 2, AT 1) exported to Chad",
+      set(s) {
+        s.item.classification = "2A000.a";
+        s.item.located_outside_us = false;
+        s.origin.us_origin = true;
+        s.destination = "Chad";
+        s.chart.columns = ["NS2", "AT1"];
+      },
+    },
+    {
+      label: "Country Chart: 6A003.b.4.b (RS 2, AT 1) exported to India, footnote 7",
+      set(s) {
+        s.item.classification = "6A003.b.4.b";
+        s.item.located_outside_us = false;
+        s.origin.us_origin = true;
+        s.destination = "India";
+        s.chart.columns = ["RS2", "AT1"];
       },
     },
     {
@@ -399,6 +441,21 @@
         An exclusion takes the item out of the EAR whatever the grounds in § 734.3(a).</div></div>`;
   }
 
+  function chartHtml(c) {
+    const byReason = {};
+    for (const col of E.chartColumns) (byReason[col.slice(0, 2)] = byReason[col.slice(0, 2)] || []).push(col);
+    const boxes = Object.entries(byReason).map(([r, cols]) =>
+      `<div class="colgroup"><span class="reason">${esc(REASONS[r] || r)}</span>` +
+      cols.map((col) => `<label class="b"><input type="checkbox" data-col="${col}"${c.columns.includes(col) ? " checked" : ""}> ${esc(col.slice(0, 2) + " " + col.slice(2))}</label>`).join("") +
+      "</div>").join("");
+    return `<div class="field"><div class="label">Country Chart column identifiers in the item's ECCN</div>
+        <div class="columns">${boxes}</div>
+        <div class="help">§ 738.4(a)(2)(i). Read them from the "License Requirements" section of the ECCN, keeping only the
+          reasons for control that cover the item's own paragraph (in the § 738.4(b)(3) sample, NP applies to 2A000.b
+          but not to 2A000.a). EAR99 items have none. The Commerce Control List is not modelled, so this is your input.</div></div>
+      ${CHART_FIELDS.map((f) => fieldHtml("chart", { ...f, type: "bool" }, c[f.key])).join("")}`;
+  }
+
   function renderForm() {
     const s = state;
     const specialOpen = DM_SPECIAL.some((f) => s.dm[f.key]);
@@ -420,12 +477,14 @@
       <fieldset><legend>4. Where it is going</legend>
         <div class="field"><label>Destination${countrySelect(s.destination, 'data-path="destination"')}</label>
           <div class="help">${groupsBadge(s.destination)}. Used by § 734.4 and by § 734.9(b), (c) and (d), which test the destination itself.
-            The model knows only the countries some modelled rule names; choose "Any other country" otherwise.</div></div>
+            Every row of the Commerce Country Chart is listed. For a territory, possession, dependency or department
+            that is not, choose its country (§ 738.3(b)); for example, the Cayman Islands is the United Kingdom.</div></div>
       </fieldset>
       <fieldset><legend>5. What is known about the transaction (§ 734.9)</legend>
         ${FIELDS.transaction.map((f) => fieldHtml("transaction", f, s.transaction[f.key])).join("")}
       </fieldset>
-      <fieldset><legend>6. Exclusions</legend>${exclusionsHtml(s.origin.exclusions)}</fieldset>`;
+      <fieldset><legend>6. Exclusions</legend>${exclusionsHtml(s.origin.exclusions)}</fieldset>
+      <fieldset><legend>7. License requirement under the Commerce Country Chart (§ 738.4)</legend>${chartHtml(s.chart)}</fieldset>`;
   }
 
   function setPath(path, value) {
@@ -489,7 +548,10 @@
     const de_minimis = { form: s.dm.form, total_value, us_content };
     for (const f of DM_SPECIAL) de_minimis[f.key] = s.dm[f.key];
     const facts = { us_origin: s.origin.us_origin, from_enc_items: s.origin.from_enc_items, exclusions: s.origin.exclusions.slice() };
-    return { input: { item, destination: s.destination, transaction: { ...s.transaction }, facts, de_minimis }, errors };
+    const chart = { destination: s.destination, classification: item.classification,
+      columns: s.chart.columns.slice(), refers_to_other_provision: s.chart.refers_to_other_provision,
+      listed_in_footnote_10: s.chart.listed_in_footnote_10 };
+    return { input: { item, destination: s.destination, transaction: { ...s.transaction }, facts, de_minimis }, chart, errors };
   }
 
   // ---------------------------------------------------------------- result
@@ -538,6 +600,10 @@
     twenty_five_percent_rule: "(d) The 25 % rule excludes the reexport",
     bundled_software_needs_own_assessment: "Bundled software must be assessed on its own (notes (3))",
     dm_excluded: "The 10 % or 25 % rule excludes the reexport",
+    // § 738.4
+    marked_columns: "Columns with an \"X\" for the destination",
+    footnote_7_applies: "Footnote 7 (India, RS Column 2) applies",
+    footnote_10_applies: "Footnote 10 (Australia, United Kingdom) applies",
   };
   // Variables shown elsewhere in the result, or plumbing.
   const HIDDEN = new Set(["item", "destination", "transaction", "facts", "de_minimis_facts", "grounds",
@@ -584,7 +650,7 @@
   let lastResult = null;
 
   function renderResult() {
-    const { input, errors } = buildInput();
+    const { input, chart, errors } = buildInput();
     document.querySelectorAll("[data-err]").forEach((el) => (el.textContent = ""));
     for (const [p, m] of Object.entries(errors)) {
       const el = document.querySelector(`[data-err="${CSS.escape(p)}"]`);
@@ -602,7 +668,8 @@
       return;
     }
     const trace = JSON.parse(r.trace);
-    lastResult = { input, result: r };
+    const cr = E.chart(chart);
+    lastResult = { input, result: r, chartInput: chart, chart: cr };
     const x = window.TraceExplain.explainItem(trace, KNOWN);
     const rules = x.rules;
     const step = (name) => x.steps.find((st) => st.name === name);
@@ -639,6 +706,8 @@
         ${stepsHtml(y.steps, false)}
       </details>`).join("");
     out.innerHTML = head + bundled + `
+      <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
+      <h3>Why it is or is not subject to the EAR</h3>` + `
       <p class="caveat">Applied to your answers on the left, which the model takes as given. Click a § to read its text.</p>
       <h3>§ 734.3: grounds and exclusions</h3>
       <div class="rule met-none">${stepsHtml(x.steps, false)}</div>
@@ -647,8 +716,62 @@
       <div class="quote-pop" id="quote-pop" hidden></div>
       <p class="small">Not modelled: § 734.9(a) (definitions), (e) (Entity List footnotes) and (g) (Russia/Belarus military end user),
         and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
-        The model stops at "subject to the EAR"; whether a license is needed is a separate question.</p>
+        For licensing, only the Commerce Country Chart (§ 738.4) is modelled: not License Exceptions (part 740), the General
+        Prohibitions (part 736), the Commerce Control List (part 774), or the sections the chart's footnotes point to.</p>
       <p class="small"><button type="button" class="link" id="dl-trace">Download the full execution trace (JSON)</button></p>`;
+  }
+
+  // A footnote's text, as quoted in the generated chart module ("7 Note that ...").
+  function footnoteText(n) {
+    for (const d of LAW.docs) for (const b of d.blocks) for (const t of b.notes || []) {
+      const m = /^(\d+) ([\s\S]*)$/.exec(t);
+      if (m && +m[1] === n && /Country Chart/.test(d.title)) return m[2];
+    }
+    return null;
+  }
+  const footnoteHeading = (n) => `§ Supp. 1 to Part 738, footnote ${n}`;
+
+  function chartResultHtml(input, cr, subject) {
+    if (cr.error) return `<div class="verdict error"><h2>The chart could not be read</h2><p>${esc(cr.error)}</p></div>`;
+    const dest = input.destination === "OtherCountry" ? "this destination" : esc(countryName(input.destination));
+    const P = (...h) => chips(h);
+    let box;
+    if (cr.outcome === "LicenseRequired") {
+      const items = cr.grounds.map((g) => g.column
+        ? `<li>an "X" in ${esc(columnName(g.column))} for ${dest} ${P("§ 738.3(d)", "§ 738.4(a)(2)(ii)(A)")}</li>`
+        : `<li>footnote ${g.footnote} to the chart ${P(footnoteHeading(g.footnote))}</li>`).join("");
+      box = `<div class="verdict yes"><h2>The chart requires a license, unless a License Exception applies</h2>
+        <p>Each of these must be overcome by a License Exception (part 740, not modelled):</p><ul>${items}</ul></div>`;
+    } else if (cr.outcome === "CrossReference") {
+      const where = cr.cross_reference === "SeePart746" ? "part 746" : "§§ 742.19 and 746.4";
+      box = `<div class="verdict pending"><h2>The chart does not answer this for ${dest}</h2>
+        <p>Its row has no cells, only a reference: "See ${esc(where)} of the EAR to determine whether a license is required". That part is not modelled.</p></div>`;
+    } else if (cr.outcome === "NotOnChart") {
+      box = `<div class="verdict pending"><h2>${dest.charAt(0).toUpperCase() + dest.slice(1)} is not a row of the chart</h2>
+        <p>A territory, possession, dependency or department takes the row of its country ${P("§ 738.3(b)")}. Choose that country as the destination.</p></div>`;
+    } else if (!input.columns.length) {
+      box = `<div class="verdict pending"><h2>No column identifiers entered</h2>
+        <p>Tick the item's Country Chart columns in section 7 to read the chart. An EAR99 item has none, and the chart does not apply to it.</p></div>`;
+    } else {
+      const other = cr.outcome === "NoChartRequirementButSeeOtherProvision";
+      box = `<div class="verdict no"><h2>No "X" for these columns and ${dest}</h2>
+        <p>The chart does not require a license ${P("§ 738.4(a)(2)(ii)(B)")}. That is not the same as "no license required":
+          the text adds "Provided that General Prohibitions Four through Ten do not apply" (part 736, not modelled)${other
+            ? `, and the ECCN refers you to another section of the EAR, which you must check ${P("§ 738.4(a)(1)")}` : ""}.</p></div>`;
+    }
+    const notes = cr.footnotes_to_check.filter((n) => !cr.grounds.some((g) => g.footnote === n));
+    const notesHtml = notes.length ? `<p>Footnotes on the row for ${dest}, which the model does not apply:</p><ul class="footnotes">` +
+      notes.map((n) => {
+        const t = footnoteText(n);
+        return `<li><strong>${n}</strong> ${t ? esc(t) : ""}${PARAS.has(footnoteHeading(n)) ? " " + P(footnoteHeading(n)) : ""}</li>`;
+      }).join("") + "</ul>" : "";
+    const steps = window.TraceExplain.explainScope(JSON.parse(cr.trace), KNOWN, "CountryChart").steps
+      .filter((st) => ["marked_columns", "footnote_7_applies", "footnote_10_applies"].includes(st.name));
+    const marked = cr.marked_columns.length ? cr.marked_columns.map(columnName).join(", ") : "none";
+    return (subject ? "" : `<p class="small">The item is not subject to the EAR under the modelled rules above; the chart matters only for items that are.</p>`) +
+      box + notesHtml +
+      `<details class="rule"><summary><span class="dot"></span>How the model read the chart <span class="rv">marked: ${esc(marked)}</span></summary>
+        ${stepsHtml(steps, false, new Set(["marked_columns"]))}</details>`;
   }
 
   function showQuote(heading, anchorEl) {
@@ -719,17 +842,19 @@
     const human = paras.filter((b) => b.sync && b.sync.reviewed_by && !/Not yet reviewed by a person/.test(b.sync.reviewed_by)).length;
     $("#about").innerHTML = `
       <h2>What this is</h2>
-      <p>An executable reading of three sections of the Export Administration Regulations: 15 CFR § 734.3 (items
-        subject to the EAR), § 734.4 (de minimis U.S. content) and § 734.9 (the Foreign-Direct Product rules). It
-        answers one question: given the facts you supply about an item, is it "subject to the EAR", on which grounds,
-        and does an exclusion in § 734.3(b) take it out? Of § 734.9, paragraphs (b), (c), (d), (f), (h), (i), (j) and
-        (k) are modelled. It stops there. It does not say whether a license is needed.</p>
+      <p>An executable reading of parts of the Export Administration Regulations: 15 CFR § 734.3 (items
+        subject to the EAR), § 734.4 (de minimis U.S. content), § 734.9 (the Foreign-Direct Product rules), and
+        §§ 738.3 and 738.4 with the Commerce Country Chart. It answers two questions: given the facts you supply about
+        an item, is it "subject to the EAR", on which grounds, and does an exclusion in § 734.3(b) take it out? And,
+        given the item's Country Chart columns, does the chart require a license to the destination? Of § 734.9,
+        paragraphs (b), (c), (d), (f), (h), (i), (j) and (k) are modelled. The model does not say whether a license is
+        needed in the end: License Exceptions and the General Prohibitions are not modelled.</p>
       <p>The rules are written in <a href="https://catala-lang.org/">Catala</a>, a language designed for translating
         legislation into code paragraph by paragraph. The same Catala code is compiled to JavaScript for this page, so
         everything runs in your browser. Nothing you enter leaves your computer.</p>
       <h2>What it does not decide</h2>
-      <p>Classification, "direct product" lineage, "knowledge", Entity List status, whether U.S. content is
-        "controlled" and what it is worth, and whether an exclusion applies are judgment calls. They are inputs you
+      <p>Classification and the Country Chart columns it gives, "direct product" lineage, "knowledge", Entity List
+        status, whether U.S. content is "controlled" and what it is worth, and whether an exclusion applies are judgment calls. They are inputs you
         supply, never computed. For de minimis the model only does the arithmetic. The answer is only as good as the
         inputs.</p>
       <h2>How to help</h2>
@@ -776,7 +901,8 @@
     try {
       const s = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
       const b = blankState();
-      state = Object.assign(b, s, { origin: { ...b.origin, ...(s.origin || {}) }, dm: { ...b.dm, ...(s.dm || {}) } });
+      state = Object.assign(b, s, { origin: { ...b.origin, ...(s.origin || {}) }, dm: { ...b.dm, ...(s.dm || {}) },
+        chart: { ...b.chart, ...(s.chart || {}) } });
       return true;
     } catch {
       return false;
@@ -813,6 +939,16 @@
 
     const form = $("#form");
     form.addEventListener("input", (e) => {
+      const col = e.target.dataset.col;
+      if (col) {
+        const list = state.chart.columns;
+        if (e.target.checked && !list.includes(col)) list.push(col);
+        if (!e.target.checked) list.splice(list.indexOf(col), 1);
+        // Keep the chart's column order, so results list grounds in that order.
+        list.sort((a, b) => E.chartColumns.indexOf(a) - E.chartColumns.indexOf(b));
+        renderResult();
+        return;
+      }
       const ex = e.target.dataset.excl;
       if (ex) {
         const list = state.origin.exclusions;
@@ -857,7 +993,8 @@
       if (!t) return;
       if (t.id === "pop-close") { $("#quote-pop").hidden = true; return; }
       if (t.id === "dl-trace" && lastResult) {
-        const blob = new Blob([JSON.stringify({ input: lastResult.input, trace: JSON.parse(lastResult.result.trace) }, null, 1)], { type: "application/json" });
+        const blob = new Blob([JSON.stringify({ input: lastResult.input, trace: JSON.parse(lastResult.result.trace),
+          chart_input: lastResult.chartInput, chart_trace: JSON.parse(lastResult.chart.trace) }, null, 1)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = "ear-ala-trace.json";

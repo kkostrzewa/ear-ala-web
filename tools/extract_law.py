@@ -28,6 +28,8 @@ ROOTS = [
     "ear/part_734/s734_3.catala_en",
     "ear/part_734/s734_4.catala_en",
     "ear/part_734/s734_9.catala_en",
+    "ear/part_738/s738_4.catala_en",
+    "ear/part_738/supp1_738_country_chart.catala_en",
     "ear/part_772/s772_1.catala_en",
 ]
 

@@ -128,7 +128,12 @@
     return acc;
   }
 
-  const api = { explain, explainItem, allHeadings };
+  // A scope run on its own (not as a sub-scope), e.g. § 738.4's CountryChart.
+  function explainScope(trace, known, name) {
+    return explainScopeCall({ element: { name }, trace }, known);
+  }
+
+  const api = { explain, explainItem, explainScope, allHeadings };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TraceExplain = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
