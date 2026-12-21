@@ -1,0 +1,4 @@
+[submodule "ear-ala"]
+	path = ear-ala
+	url = https://github.com/kkostrzewa/ear-ala.git
+	branch = main

@@ -1,0 +1,23 @@
+ear-ala-web
+Copyright 2026 the ear-ala contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+DISCLAIMER: This project is not legal advice. It is a browser interface to an
+experimental model of parts of the U.S. Export Administration Regulations
+(15 CFR Parts 730-774) that no lawyer has reviewed. Its answers may be wrong,
+incomplete or out of date. Do not rely on it to decide whether an item is
+subject to the EAR or needs a license. Check the current regulations and
+consult the Bureau of Industry and Security or qualified export-control
+counsel.
+
+The regulation text quoted on the site (site/data/law.js, copied from the
+ear-ala model) is a work of the U.S. Government, in the public domain in the
+United States, and is not covered by this license.
+
+site/engine.js is compiled from the ear-ala model and also contains code from:
+  - the Catala runtime and dates_calc (Apache-2.0)
+  - the OCaml standard library and the js_of_ocaml runtime
+    (LGPL-2.1-or-later WITH OCaml-LGPL-linking-exception)
+  - Zarith (LGPL-2.0-only WITH OCaml-LGPL-linking-exception)
+  - zarith_stubs_js (MIT)
