@@ -2,7 +2,8 @@
 
 Browser interface for [ear-ala](https://github.com/kkostrzewa/ear-ala): enter
 the judgment calls, see whether an item is subject to the EAR under § 734.3
-(including de minimis, § 734.4, and the Foreign-Direct Product rules, § 734.9)
+(including de minimis, § 734.4, the Foreign-Direct Product rules, § 734.9, and
+the exclusions in §§ 734.7, 734.8 and 734.10)
 and whether the Commerce Country Chart (§ 738.4) requires a license to the
 destination, traced to the verbatim regulation text.
 
@@ -26,16 +27,19 @@ The page has four tabs:
 * **Check an item.** A form for the facts and judgment calls the model takes
   as inputs (classification, U.S. origin, U.S. content and its value,
   "direct product" lineage, "knowledge", the destination, the § 734.3(b)
-  exclusions, and the item's Country Chart column identifiers). The result
+  exclusions and the facts behind them, and the item's Country Chart column
+  identifiers). The result
   gives the § 734.3(a) grounds that make the item subject to the EAR and any
   exclusion that takes it out, then what the Commerce Country Chart says for
   the destination (§ 738.4: each "X" or footnote that requires a license, or
   why the chart does not answer), then the § 734.4 de minimis tests and every
   § 734.9 rule, each test with the paragraph it comes from. "No X" is not "no
-  license required": License Exceptions and the General Prohibitions are not
-  modelled.
+  license required": the page does not run the General Prohibitions,
+  License Exceptions or the license requirements in part 742, which ear-ala
+  models only in part.
   Click a paragraph to read its text. "Copy a link to this scenario" puts the
-  whole form in a link, so a result can be sent back for discussion.
+  whole form in a link, so a result can be sent back for discussion. If a newer
+  form asks for facts that an old link does not hold, the page says so.
 * **Read the rules.** Every quoted paragraph, word for word from the eCFR,
   with the model's plain-English reading under it, its sync and review status,
   and (optionally) the Catala code.

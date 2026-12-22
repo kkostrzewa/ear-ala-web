@@ -14,7 +14,8 @@
      trace }. Each ground is { column } or { footnote }.
    - [countryGroups(name)]: the Country Groups (Supp. 1 to Part 740) the
      model puts a destination in.
-   - [countries], [itemKinds], [exclusions], [forms],
+   - [countries], [itemKinds], [exclusions], [submissionRecipients],
+     [prepublicationReviews], [patentDocuments], [forms],
      [encryptionAuthorizations], [chartColumns]: the constructor names the
      form offers.
 
@@ -109,6 +110,7 @@ let transaction (v : U.any) : S734_9.Transaction.t =
     known_government_parties = countries v "known_government_parties";
     known_ccl_or_supp6_7_incorporation_locations =
       countries v "known_ccl_or_supp6_7_incorporation_locations";
+    informed_by_bis_subject_to_ear = bool_f v "informed_by_bis_subject_to_ear";
   }
 
 (* Dollars as a JS number -> Catala money, rounded to the cent. *)
@@ -116,12 +118,54 @@ let money (v : U.any) : money =
   let x = if present v then Js.float_of_number (U.coerce v) else 0. in
   money_of_cents_integer (Z.of_float (Float.round (x *. 100.)))
 
+(* The facts §§ 734.7, 734.8 and 734.10 need for the exclusions in
+   § 734.3(b)(3)(i), (ii) and (iv). *)
+let published (v : U.any) : S734_3.PublishedFacts.t =
+  {
+    S734_3.PublishedFacts.unclassified = bool_f v "unclassified";
+    made_public_without_restriction = bool_f v "made_public_without_restriction";
+    submitted_to = E.submission_recipient_of_string (to_str (field v "submitted_to"));
+    submitted_for_publication = bool_f v "submitted_for_publication";
+    firearm_files_posted_online = bool_f v "firearm_files_posted_online";
+  }
+
+let fundamental_research (v : U.any) : S734_3.FundamentalResearchFacts.t =
+  {
+    S734_3.FundamentalResearchFacts.arises_from_fundamental_research =
+      bool_f v "arises_from_fundamental_research";
+    free_to_publish_apart_from_review = bool_f v "free_to_publish_apart_from_review";
+    prepublication_review =
+      E.prepublication_review_of_string (to_str (field v "prepublication_review"));
+  }
+
+let patents (v : U.any) : S734_3.PatentFacts.t =
+  {
+    S734_3.PatentFacts.contained_in =
+      to_array (fun x -> E.patent_document_of_string (to_str x)) (field v "contained_in");
+    invention_secrecy_order = bool_f v "invention_secrecy_order";
+  }
+
+let standards (v : U.any) : S734_3.StandardsFacts.t =
+  {
+    S734_3.StandardsFacts.released_for_standards_related_activity =
+      bool_f v "released_for_standards_related_activity";
+    anti_terrorism_only = bool_f v "anti_terrorism_only";
+    cryptographic_paragraph_conditions = bool_f v "cryptographic_paragraph_conditions";
+    for_9a515_a_4 = bool_f v "for_9a515_a_4";
+    standard_published = bool_f v "standard_published";
+    intent_standard_published = bool_f v "intent_standard_published";
+  }
+
 let scope_facts (v : U.any) : S734_3.ScopeFacts.t =
   {
     S734_3.ScopeFacts.us_origin = bool_f v "us_origin";
     from_enc_items = bool_f v "from_enc_items";
     exclusions =
       to_array (fun x -> E.exclusion_of_string (to_str x)) (field v "exclusions");
+    published = published (field v "published");
+    fundamental_research = fundamental_research (field v "fundamental_research");
+    patents = patents (field v "patents");
+    standards = standards (field v "standards");
   }
 
 let us_content (v : U.any) : S734_4.UsOriginContent.t =
@@ -286,6 +330,9 @@ let () =
          ("countries", U.inject (js_strings E.country_names));
          ("itemKinds", U.inject (js_strings E.item_kind_names));
          ("exclusions", U.inject (js_strings E.exclusion_names));
+         ("submissionRecipients", U.inject (js_strings E.submission_recipient_names));
+         ("prepublicationReviews", U.inject (js_strings E.prepublication_review_names));
+         ("patentDocuments", U.inject (js_strings E.patent_document_names));
          ("forms", U.inject (js_strings E.form_names));
          ( "encryptionAuthorizations",
            U.inject (js_strings E.encryption_authorization_names) );

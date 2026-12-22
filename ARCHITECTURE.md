@@ -175,7 +175,7 @@ sequenceDiagram
 
 | File | Role |
 |---|---|
-| `engine.js` | The model, compiled. Exposes `EarAla.evaluate`, `EarAla.chart`, `EarAla.countryGroups` and the constructor lists the form offers (`countries`, `itemKinds`, `exclusions`, `forms`, `encryptionAuthorizations`, `chartColumns`). |
+| `engine.js` | The model, compiled. Exposes `EarAla.evaluate`, `EarAla.chart`, `EarAla.countryGroups` and the constructor lists the form offers (`countries`, `itemKinds`, `exclusions`, `submissionRecipients`, `prepublicationReviews`, `patentDocuments`, `forms`, `encryptionAuthorizations`, `chartColumns`). |
 | `data/law.js` | `window.EAR_LAW`: `model_commit`, `model_commit_date`, `snapshot_date`, `docs` (per file: headings and paragraph blocks with `cite`, `quote`, `notes`, `code`, `sync`) and `readme_questions`. |
 | `status.js` | The sync status strip. Fetches `sync-status.json` from ear-ala's `status` branch (raw.githubusercontent.com, which allows cross-origin reads) and words it. Anything missing, unreadable or over 15 days old is shown as unknown. It compares the file's `model_commit` with `law.js`: a different commit is said on the page, and a different eCFR date makes the state unknown, because the result is then about other quotes. |
 | `eccn.js` | Parses ECCNs as typed ("3B001.c.1", "EAR99") into the paragraph-path shape the model uses (letters a–z as 1–26), and back. Syntax only: it says nothing about what an ECCN controls. |
@@ -247,8 +247,8 @@ commit, so the committed site always matches the commit it names.
 ## Extending the page to new parts of the model
 
 The page covers the scopes `engine.ml` calls. When ear-ala adds a new
-top-level scope (for example License Exceptions or the General
-Prohibitions), the page needs, in this repository:
+top-level scope (for example License Exceptions), or the page is to run one it
+does not run yet (such as the General Prohibitions), the page needs, in this repository:
 
 1. a new export in `engine/src/engine.ml` converting its inputs and outputs;
 2. any new enumerations added to `ENUMS` in `tools/gen_enums.py`;

@@ -64,6 +64,8 @@
   function countryName(c) {
     if (c === "OtherCountry") return "Any other country";
     if (c === "CrimeaRegionOfUkraine") return "Crimea region of Ukraine (temporarily occupied)";
+    if (c === "DnrRegionOfUkraine") return "DNR region of Ukraine (so-called Donetsk People's Republic)";
+    if (c === "LnrRegionOfUkraine") return "LNR region of Ukraine (so-called Luhansk People's Republic)";
     if (c === "NorthKorea") return "North Korea";
     if (c === "SouthKorea") return "South Korea";
     if (c === "CongoDemocraticRepublic") return "Congo (Democratic Republic of the)";
@@ -74,7 +76,7 @@
     return c.replace(/([a-z])([A-Z])/g, "$1 $2");
   }
   function groupName(g) {
-    return g.replace(/^([DE])(\d)$/, "$1:$2");
+    return g.replace(/^([A-E])(\d)$/, "$1:$2");
   }
   const anchorId = (heading) => "p-" + heading.replace(/[^A-Za-z0-9]+/g, "-");
 
@@ -129,6 +131,8 @@
         help: "Used by (j)(3)." },
       { key: "known_ccl_or_supp6_7_incorporation_locations", type: "countries", label: "Where a CCL or supplement no. 6 or 7 \"part\", \"component\" or \"equipment\" the item is known to go into (or help develop or produce) is produced or destined",
         help: "Used by (f)(2)." },
+      { key: "informed_by_bis_subject_to_ear", type: "bool", label: "BIS has informed the person that the item is subject to the EAR under § 734.9",
+        help: "§ 734.9(a)(3): by specific notice, or by amending the EAR. A ground of its own, for an item outside the United States. The absence of a notice excuses nothing." },
     ],
   };
 
@@ -173,21 +177,70 @@
     PatentApplicationUnderPto: ["§ 734.3(b)(1)(v)", "Technology in a patent application whose export is approved under PTO regulations"],
     ForeignMilitarySale: ["§ 734.3(b)(1)(vi)", "Sold, leased or loaned by DoD under the Foreign Military Sales program"],
     PrintedMatter: ["§ 734.3(b)(2)", "Printed books, music, maps and the other printed matter listed"],
-    Published: ["§ 734.3(b)(3)(i)", "Information or software that is published (§ 734.7)"],
-    FundamentalResearch: ["§ 734.3(b)(3)(ii)", "Arises during or results from fundamental research (§ 734.8)"],
     CatalogCourse: ["§ 734.3(b)(3)(iii)", "Released by instruction in a catalog course or teaching lab"],
-    PatentInformation: ["§ 734.3(b)(3)(iv)", "In patents or open patent applications, or other patent information (§ 734.10)"],
     NonProprietarySystemDescription: ["§ 734.3(b)(3)(v)", "Non-proprietary system descriptions"],
     TelemetryData: ["§ 734.3(b)(3)(vi)", "Telemetry data (Note 2 to Category 9, Product Group E)"],
     PublicEncryptionObjectCode: ["§ 734.3(b)(2) and (b)(3) Note", "Publicly available 5D002 object code whose source code meets § 742.15(b)"],
     NotTechnology: ["§ 734.3(b)(3) Note", "Information that is not \"technology\" (§ 772.1)"],
+  };
+  // The exclusions the model works out itself, from the facts §§ 734.7, 734.8
+  // and 734.10 need. Labels and defaults only: the model decides.
+  const FACT_GROUPS = [
+    { key: "published", title: "Published, § 734.7 (exclusion (b)(3)(i))", fields: [
+      { key: "unclassified", type: "bool", def: true, label: "The \"technology\" or \"software\" is unclassified", help: "§ 734.7(a). Not classified for national security purposes." },
+      { key: "made_public_without_restriction", type: "bool", label: "It has been made available to the public without restrictions upon its further dissemination",
+        help: "§ 734.7(a). A judgment; (a)(1) to (a)(4) give examples: subscriptions, open libraries, unlimited distribution at a conference, posting on public Internet sites." },
+      { key: "submitted_to", type: "choice", names: "submissionRecipients", label: "Or: it was submitted to", help: "§ 734.7(a)(5)." },
+      { key: "submitted_for_publication", type: "bool", label: "It was submitted with the intention that it be made publicly available if accepted for publication or presentation", help: "§ 734.7(a)(5). Counts only with a recipient above." },
+      { key: "firearm_files_posted_online", type: "bool", label: "It is \"software\" or \"technology\" for producing a firearm, or a firearm frame or receiver, controlled under 0A501, 0A506, 0A507 or 0A509, posted on the internet in a format ready for a machine tool or additive manufacturing equipment",
+        help: "§ 734.7(c): it then remains subject to the EAR. The ECCNs are the firearm's, not the file's." },
+    ] },
+    { key: "fundamental_research", title: "Fundamental research, § 734.8 (exclusion (b)(3)(ii))", fields: [
+      { key: "arises_from_fundamental_research", type: "bool", label: "It arises during, or results from, fundamental research", help: "§ 734.8(a), applying the definition in (c) and the notes. A judgment." },
+      { key: "free_to_publish_apart_from_review", type: "bool", label: "The researchers are free to publish it without restriction, apart from any prepublication review", help: "§ 734.8(b)." },
+      { key: "prepublication_review", type: "choice", names: "prepublicationReviews", label: "Prepublication review", help: "§ 734.8(b)(1) to (3) and Note 2. Once a review is over and its restrictions are gone, choose \"None\"." },
+    ] },
+    { key: "patents", title: "Patents, § 734.10(a) (exclusion (b)(3)(iv))", fields: [
+      { key: "contained_in", type: "checks", names: "patentDocuments", label: "The \"technology\" is contained in", help: "§ 734.10(a)(1) to (4)." },
+      { key: "invention_secrecy_order", type: "bool", label: "It is covered by an invention secrecy order", help: "§ 734.3(b)(3)(iv)." },
+    ] },
+    { key: "standards", title: "Standards-related activity, § 734.10(b) (exclusion (b)(3)(iv))", fields: [
+      { key: "released_for_standards_related_activity", type: "bool", label: "It is released for a \"standards-related activity\"", help: "§ 734.10(b). A judgment. The exclusion also needs one condition from (b)(1) and one from (b)(2)." },
+      { key: "anti_terrorism_only", type: "bool", label: "It is controlled on the CCL for anti-terrorism reasons only", help: "§ 734.10(b)(1)(ii). The model reads (b)(1)(i), EAR99, from the item's classification." },
+      { key: "cryptographic_paragraph_conditions", type: "bool", label: "It is specifically for the \"development\", \"production\" or \"use\" of cryptographic functionality, and for the equipment or software (b)(1)(iii) names", help: "§ 734.10(b)(1)(iii). The model also checks the ECCN paragraph." },
+      { key: "for_9a515_a_4", type: "bool", label: "It is \"technology\" for 9A515.a.4", help: "§ 734.10(b)(1)(iv). The model also checks the ECCN paragraph." },
+      { key: "standard_published", type: "bool", label: "The activity is for a \"published\" standard", help: "§ 734.10(b)(2)(i)." },
+      { key: "intent_standard_published", type: "bool", label: "The activity occurs with the intent that the resulting standard will be \"published\"", help: "§ 734.10(b)(2)(ii)." },
+    ] },
+  ];
+  const CHOICE_LABELS = {
+    NotSubmitted: "Not submitted to any of these",
+    CoAuthorsEditorsOrReviewers: "(a)(5)(i) Co-authors, or editors or reviewers of journals, magazines, newspapers or trade publications",
+    FundamentalResearchers: "(a)(5)(ii) Researchers conducting fundamental research",
+    OpenConferenceOrganizers: "(a)(5)(iii) Organizers of open conferences or other open gatherings",
+    NoReview: "None",
+    PatentRightsOnly: "(b)(1) Solely to protect patent rights, with no more than a temporary delay",
+    SponsorProprietaryOnly: "(b)(2) By a sponsor, solely to protect proprietary information it furnished",
+    FederalAgencyOrFfrdc: "(b)(3) Within a Federal agency's or FFRDC's own system, for its scientists and engineers",
+    VoluntaryUsgReviewComplied: "Note 2: voluntary U.S. government review, and released consistently with it",
+    OtherReview: "Any other review",
+    PatentOrOpenApplication: "(a)(1) A patent, or an open (published) patent application",
+    ForeignOriginApplicationForExecution: "(a)(2) A patent or application prepared wholly from foreign-origin technology, sent to the foreign inventor to be executed and returned for U.S. filing",
+    ApplicationAuthorizedForForeignFiling: "(a)(3) An application (or amendment, modification, supplement or division) authorized for foreign filing under 37 CFR part 5",
+    ApplicationForInventorSignature: "(a)(4) An application sent abroad before, or within six months after, the U.S. filing to obtain an inventor's signature",
+  };
+  // Exclusions that older links ticked directly, and where their facts are now.
+  const RETIRED = {
+    Published: "Published (§ 734.7)",
+    FundamentalResearch: "Fundamental research (§ 734.8)",
+    PatentInformation: "Patent information (§ 734.10)",
   };
   const GROUNDS = {
     InUnitedStates: ["§ 734.3(a)(1)", "it is in the United States"],
     UsOrigin: ["§ 734.3(a)(2)", "it is of U.S. origin"],
     NoDeMinimisLevel: ["§ 734.3(a)(3)(i)", "it has controlled U.S. content for which there is no de minimis level"],
     AboveDeMinimis: ["§ 734.3(a)(3)(ii)", "its controlled U.S. content exceeds the de minimis levels"],
-    ForeignDirectProduct: ["§ 734.3(a)(4)", "a Foreign-Direct Product rule in § 734.9 applies"],
+    ForeignDirectProduct: ["§ 734.3(a)(4)", "§ 734.9 applies (a Foreign-Direct Product rule, or a notice from BIS)"],
     EncryptionFromEnc: ["§ 734.3(a)(4) Note", "it was made from U.S. encryption items exported under License Exception ENC"],
   };
 
@@ -208,7 +261,7 @@
   const columnName = (c) => c.replace(/^([A-Z]{2})(\d)$/, "$1 Column $2");
   const CHART_FIELDS = [
     { key: "refers_to_other_provision", label: "The ECCN's \"License Requirements\" section also refers you to another section of the EAR",
-      help: "§ 738.4(a)(1). For example, 3A090 lists NS, RS and AT columns and also refers to § 742.6(a)(6). The model does not apply the other section; it only tells you to." },
+      help: "§ 738.4(a)(1). For example, 3A090 lists NS, RS and AT columns and also refers to § 742.6(a)(6). This page does not apply the other section; it only tells you to." },
     { key: "listed_in_footnote_10", label: "The item is in the list of ECCNs in footnote 10 to the chart (certain firearms)",
       help: "Footnote 10 applies to Australia and the United Kingdom. Some entries depend on facts the ECCN does not carry, such as a shotgun's barrel length, so this is your call." },
   ];
@@ -223,8 +276,13 @@
   function blankState() {
     const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
+      info: {}, retired: [],
       dm: { form: "Commodity", total_value: "", us_content: [] },
       chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false } };
+    for (const g of FACT_GROUPS) {
+      s.info[g.key] = {};
+      for (const f of g.fields) s.info[g.key][f.key] = f.type === "bool" ? Boolean(f.def) : f.type === "checks" ? [] : E[f.names][0];
+    }
     for (const f of DM_SPECIAL) s.dm[f.key] = false;
     for (const f of FIELDS.item) s.item[f.key] = f.type === "bool" ? Boolean(f.def) : f.type === "kind" ? "OtherKind" : "";
     for (const f of FIELDS.lineage) s.lineage[f.key] = [];
@@ -341,7 +399,7 @@
       set(s) {
         s.item.classification = "4D001";
         s.origin.us_origin = true;
-        s.origin.exclusions = ["Published"];
+        s.info.published.made_public_without_restriction = true;
       },
     },
   ];
@@ -356,7 +414,7 @@
 
   function groupsBadge(c) {
     const gs = [...E.countryGroups(c)].map(groupName);
-    return gs.length ? `<span class="groups">Country Groups ${gs.join(", ")}</span>` : `<span class="groups">in none of D:1–D:5, E:1, E:2</span>`;
+    return gs.length ? `<span class="groups">Country Groups ${gs.join(", ")}</span>` : `<span class="groups">in no Country Group</span>`;
   }
 
   function fieldHtml(path, f, value) {
@@ -372,6 +430,14 @@
     if (f.type === "form") {
       const opts = [...E.forms].map((k) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(FORM_LABELS[k] || k)}</option>`).join("");
       return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+    }
+    if (f.type === "choice") {
+      const opts = [...E[f.names]].map((k) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(CHOICE_LABELS[k] || k)}</option>`).join("");
+      return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+    }
+    if (f.type === "checks") {
+      return `<div class="field"><div class="label">${esc(f.label)}</div>` + [...E[f.names]].map((k) =>
+        `<label class="excl"><input type="checkbox" data-list="${id}" value="${k}"${value.includes(k) ? " checked" : ""}> ${esc(CHOICE_LABELS[k] || k)}</label>`).join("") + `${help}</div>`;
     }
     if (f.type === "money") {
       return `<div class="field"><label>${esc(f.label)}<input type="text" inputmode="decimal" data-path="${id}" value="${esc(value)}" placeholder="${esc(f.ph || "")}"></label><div class="err" data-err="${id}"></div>${help}</div>`;
@@ -434,11 +500,22 @@
   }
 
   function exclusionsHtml(chosen) {
-    return `<div class="field"><div class="label">Exclusions in § 734.3(b) that apply</div>` +
+    return `<div class="field"><div class="label">Other exclusions in § 734.3(b) that apply</div>` +
       Object.entries(EXCLUSIONS).filter(([k]) => E.exclusions.includes(k)).map(([k, [cite, label]]) =>
         `<label class="excl"><input type="checkbox" data-excl="${k}"${chosen.includes(k) ? " checked" : ""}> ${esc(label)} <span class="cite">${esc(cite.replace(/^§ 734\.3/, ""))}</span></label>`).join("") +
-      `<div class="help">Each is a judgment: whether information is published, whether the ITAR controls an item exclusively, and so on.
+      `<div class="help">Each is a judgment, such as whether the ITAR controls an item exclusively.
         An exclusion takes the item out of the EAR whatever the grounds in § 734.3(a).</div></div>`;
+  }
+
+  // The fact groups. A group is open if an answer in it differs from the default.
+  function factGroupsHtml(info) {
+    const blank = blankState().info;
+    return `<div class="help">For published information, fundamental research, patents and standards, answer the facts
+        below: the model then works out whether the exclusion applies.</div>` + FACT_GROUPS.map((g) => {
+      const open = JSON.stringify(info[g.key]) !== JSON.stringify(blank[g.key]);
+      return `<details class="special"${open ? " open" : ""}><summary>${esc(g.title)}</summary>
+        ${g.fields.map((f) => fieldHtml("info." + g.key, f, info[g.key][f.key])).join("")}</details>`;
+    }).join("");
   }
 
   function chartHtml(c) {
@@ -459,6 +536,8 @@
   function renderForm() {
     const s = state;
     const specialOpen = DM_SPECIAL.some((f) => s.dm[f.key]);
+    // Groups the user has opened stay open when the form is drawn again.
+    const wasOpen = new Set([...document.querySelectorAll("#fields details[open] > summary")].map((x) => x.textContent));
     $("#fields").innerHTML = `
       <fieldset><legend>1. The item</legend>${FIELDS.item.map((f) => fieldHtml("item", f, s.item[f.key])).join("")}
         ${ORIGIN_FIELDS.map((f) => fieldHtml("origin", f, s.origin[f.key])).join("")}</fieldset>
@@ -478,13 +557,15 @@
         <div class="field"><label>Destination${countrySelect(s.destination, 'data-path="destination"')}</label>
           <div class="help">${groupsBadge(s.destination)}. Used by § 734.4 and by § 734.9(b), (c) and (d), which test the destination itself.
             Every row of the Commerce Country Chart is listed. For a territory, possession, dependency or department
-            that is not, choose its country (§ 738.3(b)); for example, the Cayman Islands is the United Kingdom.</div></div>
+            that is not, choose its country (§ 738.3(b)); for example, the Cayman Islands is the United Kingdom.
+            A few places with no row, such as Hong Kong, are listed on their own because a provision names them.</div></div>
       </fieldset>
       <fieldset><legend>5. What is known about the transaction (§ 734.9)</legend>
         ${FIELDS.transaction.map((f) => fieldHtml("transaction", f, s.transaction[f.key])).join("")}
       </fieldset>
-      <fieldset><legend>6. Exclusions</legend>${exclusionsHtml(s.origin.exclusions)}</fieldset>
+      <fieldset><legend>6. Exclusions</legend>${factGroupsHtml(s.info)}${exclusionsHtml(s.origin.exclusions)}</fieldset>
       <fieldset><legend>7. License requirement under the Commerce Country Chart (§ 738.4)</legend>${chartHtml(s.chart)}</fieldset>`;
+    document.querySelectorAll("#fields details > summary").forEach((x) => { if (wasOpen.has(x.textContent)) x.parentElement.open = true; });
   }
 
   function setPath(path, value) {
@@ -547,7 +628,8 @@
     }
     const de_minimis = { form: s.dm.form, total_value, us_content };
     for (const f of DM_SPECIAL) de_minimis[f.key] = s.dm[f.key];
-    const facts = { us_origin: s.origin.us_origin, from_enc_items: s.origin.from_enc_items, exclusions: s.origin.exclusions.slice() };
+    const facts = { us_origin: s.origin.us_origin, from_enc_items: s.origin.from_enc_items, exclusions: s.origin.exclusions.slice(),
+      ...s.info };
     const chart = { destination: s.destination, classification: item.classification,
       columns: s.chart.columns.slice(), refers_to_other_provision: s.chart.refers_to_other_provision,
       listed_in_footnote_10: s.chart.listed_in_footnote_10 };
@@ -580,6 +662,18 @@
     a4_a5_foreign_direct_product: "(a)(4), (a)(5) A Foreign-Direct Product rule applies",
     enc_note_applies: "Note to (a)(4) Made from U.S. encryption items exported under ENC",
     excluded: "(b) An exclusion applies",
+    published: "Published (§ 734.7)",
+    a5_submitted: "Submitted for publication or presentation (§ 734.7(a)(5))",
+    s734_7_b_remains_subject: "Encryption software that remains subject to the EAR (§ 734.7(b))",
+    s734_7_c_remains_subject: "Firearm files that remain subject to the EAR (§ 734.7(c))",
+    fundamental_research: "Fundamental research, intended to be published (§ 734.8(a))",
+    intended_to_be_published: "Intended to be published (§ 734.8(b))",
+    patent_information: "Contained in a listed patent document (§ 734.10(a))",
+    standards_related_activity: "Released for a standards-related activity, conditions met (§ 734.10(b))",
+    b1_eligible_item: "A condition in § 734.10(b)(1) is met",
+    b2_published_standard: "A condition in § 734.10(b)(2) is met",
+    // § 734.9(a)(3)
+    informed_by_bis: "BIS has informed the person",
     // § 734.4
     a1_high_performance_computer: "(a)(1) Computer above the APP level, with U.S. semiconductors",
     a2_encryption_technology: "(a)(2) Encryption technology with U.S. 5E002 technology",
@@ -671,7 +765,9 @@
     const cr = E.chart(chart);
     lastResult = { input, result: r, chartInput: chart, chart: cr };
     const x = window.TraceExplain.explainItem(trace, KNOWN);
-    const rules = x.rules;
+    // § 734.9(a)(3) is a test of the § 734.9 scope itself, not a rule with a scope of its own.
+    const rules = [...x.rules, { title: "§ 734.9(a)(3)", label: "§ 734.9(a)(3) Informed by BIS",
+      applies: r.fdp_rules.includes("IsInformed"), steps: x.fdpSteps.filter((st) => st.name === "informed_by_bis") }];
     const step = (name) => x.steps.find((st) => st.name === name);
     const groundsHtml = r.grounds.map((g) => `<li>${esc(GROUNDS[g][1])} ${chips([GROUNDS[g][0]])}</li>`).join("");
     const firedExcl = (step("excluded") || {}).fired || [];
@@ -679,7 +775,7 @@
     if (r.subject_to_ear) {
       head = `<div class="verdict yes"><h2>Subject to the EAR</h2>
         <p>Because, under § 734.3(a):</p><ul>${groundsHtml}</ul>
-        ${r.fdp_rules.length ? `<p>Foreign-Direct Product rules that apply: ${rules.filter((y) => y.applies).map((y) => `<a href="#${anchorId(y.title)}" data-goto="${esc(y.title)}">${esc(y.title)}</a>`).join("; ")}.</p>` : ""}</div>`;
+        ${r.fdp_rules.length ? `<p>Under § 734.9, these apply: ${rules.filter((y) => y.applies).map((y) => `<a href="#${anchorId(y.title)}" data-goto="${esc(y.title)}">${esc(y.label || y.title)}</a>`).join("; ")}.</p>` : ""}</div>`;
     } else if (r.grounds.length && r.excluded) {
       head = `<div class="verdict no"><h2>Not subject to the EAR: excluded by § 734.3(b)</h2>
         <p>The item would otherwise be subject to the EAR, because:</p><ul>${groundsHtml}</ul>
@@ -702,10 +798,10 @@
       : `<p class="small">No controlled U.S. content of a kind that matches the item, so § 734.3(a)(3) and § 734.4 do not come into play.</p>`;
     const cards = rules.map((y) => `
       <details class="rule ${y.applies ? "met" : ""}"${y.applies ? " open" : ""}>
-        <summary><span class="dot"></span>${esc(y.title)} <span class="rv">${y.applies ? "applies" : "does not apply"}</span></summary>
+        <summary><span class="dot"></span>${esc(y.label || y.title)} <span class="rv">${y.applies ? "applies" : "does not apply"}</span></summary>
         ${stepsHtml(y.steps, false)}
       </details>`).join("");
-    out.innerHTML = head + bundled + `
+    out.innerHTML = retiredHtml() + head + bundled + `
       <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
       <h3>Why it is or is not subject to the EAR</h3>` + `
       <p class="caveat">Applied to your answers on the left, which the model takes as given. Click a § to read its text.</p>
@@ -714,11 +810,24 @@
       <h3>§ 734.4: de minimis</h3>${dmCard}
       <h3>§ 734.9: Foreign-Direct Product rules</h3>${cards}
       <div class="quote-pop" id="quote-pop" hidden></div>
-      <p class="small">Not modelled: § 734.9(a) (definitions), (e) (Entity List footnotes) and (g) (Russia/Belarus military end user),
+      <p class="small">Not modelled: § 734.9(e) (Entity List footnotes) and (g) (Russia/Belarus military end user),
         and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
-        For licensing, only the Commerce Country Chart (§ 738.4) is modelled: not License Exceptions (part 740), the General
-        Prohibitions (part 736), the Commerce Control List (part 774), or the sections the chart's footnotes point to.</p>
+        For licensing, this page runs only the Commerce Country Chart (§ 738.4). It does not run the General Prohibitions
+        (part 736), the license requirements in §§ 742.4(a) and 742.6(a) or the License Exceptions (part 740), which ear-ala
+        models in part, or the Commerce Control List (part 774), which it does not model. So no result here means that no
+        license is required.</p>
       <p class="small"><button type="button" class="link" id="dl-trace">Download the full execution trace (JSON)</button></p>`;
+  }
+
+  // An older link ticked an exclusion that the model now works out from facts.
+  // The answer below does not count it, so say so until the user has dealt with it.
+  function retiredHtml() {
+    if (!state.retired.length) return "";
+    return `<div class="verdict pending" role="alert"><h2>This link needs new answers</h2>
+      <p>It was made with an older version of the form and ticked: <strong>${state.retired.map((k) => esc(RETIRED[k])).join("; ")}</strong>.
+        The model now works this out from facts, which the link does not hold, so <strong>the result below does not count it</strong>.
+        Answer the questions in section 6 of the form.</p>
+      <p><button type="button" class="link" id="retired-done">I have answered them</button></p></div>`;
   }
 
   // A footnote's text, as quoted in the generated chart module ("7 Note that ...").
@@ -741,11 +850,15 @@
         ? `<li>an "X" in ${esc(columnName(g.column))} for ${dest} ${P("§ 738.3(d)", "§ 738.4(a)(2)(ii)(A)")}</li>`
         : `<li>footnote ${g.footnote} to the chart ${P(footnoteHeading(g.footnote))}</li>`).join("");
       box = `<div class="verdict yes"><h2>The chart requires a license, unless a License Exception applies</h2>
-        <p>Each of these must be overcome by a License Exception (part 740, not modelled):</p><ul>${items}</ul></div>`;
+        <p>Each of these must be overcome by a License Exception (part 740, which this page does not check):</p><ul>${items}</ul></div>`;
     } else if (cr.outcome === "CrossReference") {
       const where = cr.cross_reference === "SeePart746" ? "part 746" : "§§ 742.19 and 746.4";
       box = `<div class="verdict pending"><h2>The chart does not answer this for ${dest}</h2>
         <p>Its row has no cells, only a reference: "See ${esc(where)} of the EAR to determine whether a license is required". That part is not modelled.</p></div>`;
+    } else if (cr.outcome === "NotOnChart" && input.destination !== "OtherCountry") {
+      box = `<div class="verdict pending"><h2>The chart does not answer this for ${dest}</h2>
+        <p>It has no row for this destination, and the model does not decide whether another row applies ${P("§ 738.3(b)")}.
+          That is not the same as "no license required".</p></div>`;
     } else if (cr.outcome === "NotOnChart") {
       box = `<div class="verdict pending"><h2>${dest.charAt(0).toUpperCase() + dest.slice(1)} is not a row of the chart</h2>
         <p>A territory, possession, dependency or department takes the row of its country ${P("§ 738.3(b)")}. Choose that country as the destination.</p></div>`;
@@ -760,7 +873,7 @@
             ? `, and the ECCN refers you to another section of the EAR, which you must check ${P("§ 738.4(a)(1)")}` : ""}.</p></div>`;
     }
     const notes = cr.footnotes_to_check.filter((n) => !cr.grounds.some((g) => g.footnote === n));
-    const notesHtml = notes.length ? `<p>Footnotes on the row for ${dest}, which the model does not apply:</p><ul class="footnotes">` +
+    const notesHtml = notes.length ? `<p>Footnotes on the row for ${dest}, which this page does not apply:</p><ul class="footnotes">` +
       notes.map((n) => {
         const t = footnoteText(n);
         return `<li><strong>${n}</strong> ${t ? esc(t) : ""}${PARAS.has(footnoteHeading(n)) ? " " + P(footnoteHeading(n)) : ""}</li>`;
@@ -769,7 +882,8 @@
       .filter((st) => ["marked_columns", "footnote_7_applies", "footnote_10_applies"].includes(st.name));
     const marked = cr.marked_columns.length ? cr.marked_columns.map(columnName).join(", ") : "none";
     return (subject ? "" : `<p class="small">The item is not subject to the EAR under the modelled rules above; the chart matters only for items that are.</p>`) +
-      box + notesHtml +
+      box + `<p class="small">Outside the chart, § 738.3(a)(1) lists ECCNs that need a license for all destinations. This page
+        does not check the item against that list ${P("§ 738.3(a)(1)")}.</p>` + notesHtml +
       `<details class="rule"><summary><span class="dot"></span>How the model read the chart <span class="rv">marked: ${esc(marked)}</span></summary>
         ${stepsHtml(steps, false, new Set(["marked_columns"]))}</details>`;
   }
@@ -843,18 +957,20 @@
     $("#about").innerHTML = `
       <h2>What this is</h2>
       <p>An executable reading of parts of the Export Administration Regulations: 15 CFR § 734.3 (items
-        subject to the EAR), § 734.4 (de minimis U.S. content), § 734.9 (the Foreign-Direct Product rules), and
+        subject to the EAR), §§ 734.7, 734.8 and 734.10 (published information, fundamental research, patents and
+        standards), § 734.4 (de minimis U.S. content), § 734.9 (the Foreign-Direct Product rules), and
         §§ 738.3 and 738.4 with the Commerce Country Chart. It answers two questions: given the facts you supply about
         an item, is it "subject to the EAR", on which grounds, and does an exclusion in § 734.3(b) take it out? And,
         given the item's Country Chart columns, does the chart require a license to the destination? Of § 734.9,
-        paragraphs (b), (c), (d), (f), (h), (i), (j) and (k) are modelled. The model does not say whether a license is
-        needed in the end: License Exceptions and the General Prohibitions are not modelled.</p>
+        paragraphs (a)(3), (b), (c), (d), (f), (h), (i), (j) and (k) are modelled. The page does not say whether a license is
+        needed in the end: it does not run the General Prohibitions, License Exceptions or the license requirements in
+        part 742, which ear-ala models only in part.</p>
       <p>The rules are written in <a href="https://catala-lang.org/">Catala</a>, a language designed for translating
         legislation into code paragraph by paragraph. The same Catala code is compiled to JavaScript for this page, so
         everything runs in your browser. Nothing you enter leaves your computer.</p>
       <h2>What it does not decide</h2>
       <p>Classification and the Country Chart columns it gives, "direct product" lineage, "knowledge", Entity List
-        status, whether U.S. content is "controlled" and what it is worth, and whether an exclusion applies are judgment calls. They are inputs you
+        status, whether U.S. content is "controlled" and what it is worth, and the facts behind an exclusion are judgment calls. They are inputs you
         supply, never computed. For de minimis the model only does the arithmetic. The answer is only as good as the
         inputs.</p>
       <h2>How to help</h2>
@@ -901,8 +1017,13 @@
     try {
       const s = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
       const b = blankState();
-      state = Object.assign(b, s, { origin: { ...b.origin, ...(s.origin || {}) }, dm: { ...b.dm, ...(s.dm || {}) },
-        chart: { ...b.chart, ...(s.chart || {}) } });
+      const next = { ...b, ...s, origin: { ...b.origin, ...(s.origin || {}) }, dm: { ...b.dm, ...(s.dm || {}) },
+        chart: { ...b.chart, ...(s.chart || {}) }, transaction: { ...b.transaction, ...(s.transaction || {}) } };
+      next.info = Object.fromEntries(FACT_GROUPS.map((g) => [g.key, { ...b.info[g.key], ...((s.info || {})[g.key] || {}) }]));
+      const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
+      next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);
+      next.origin.exclusions = next.origin.exclusions.filter((k) => !isRetired(k));
+      state = next;
       return true;
     } catch {
       return false;
@@ -957,6 +1078,13 @@
         renderResult();
         return;
       }
+      if (e.target.dataset.list) {
+        const list = getPath(e.target.dataset.list);
+        if (e.target.checked && !list.includes(e.target.value)) list.push(e.target.value);
+        if (!e.target.checked) list.splice(list.indexOf(e.target.value), 1);
+        renderResult();
+        return;
+      }
       const p = e.target.dataset.path;
       if (!p) return;
       setPath(p, e.target.type === "checkbox" ? e.target.checked : e.target.value);
@@ -989,9 +1117,10 @@
     });
 
     document.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace");
+      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace, #retired-done");
       if (!t) return;
       if (t.id === "pop-close") { $("#quote-pop").hidden = true; return; }
+      if (t.id === "retired-done") { state.retired = []; renderResult(); return; }
       if (t.id === "dl-trace" && lastResult) {
         const blob = new Blob([JSON.stringify({ input: lastResult.input, trace: JSON.parse(lastResult.result.trace),
           chart_input: lastResult.chartInput, chart_trace: JSON.parse(lastResult.chart.trace) }, null, 1)], { type: "application/json" });

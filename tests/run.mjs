@@ -35,6 +35,7 @@ const nothingKnown = {
   party_headquarters: [], known_supercomputer_use_locations: [],
   known_supercomputer_part_locations: [], known_cat3to9_incorporation_locations: [],
   known_government_parties: [], known_ccl_or_supp6_7_incorporation_locations: [],
+  informed_by_bis_subject_to_ear: false,
 };
 const usTech = (eccn) => ({
   classification: parseEccn(eccn), us_origin: true, subject_to_ear: true,
@@ -46,7 +47,17 @@ const item = (eccn, over = {}) => ({
   contains_produced_by_foreign_plant_from: [], for_items: [], kind: "OtherKind",
   in_supp7_part746: false, in_supp6_part746: false, ...over,
 });
-const facts = (over = {}) => ({ us_origin: false, from_enc_items: false, exclusions: [], ...over });
+const noInfo = {
+  published: { unclassified: true, made_public_without_restriction: false, submitted_to: "NotSubmitted",
+    submitted_for_publication: false, firearm_files_posted_online: false },
+  fundamental_research: { arises_from_fundamental_research: false, free_to_publish_apart_from_review: false,
+    prepublication_review: "NoReview" },
+  patents: { contained_in: [], invention_secrecy_order: false },
+  standards: { released_for_standards_related_activity: false, anti_terrorism_only: false,
+    cryptographic_paragraph_conditions: false, for_9a515_a_4: false, standard_published: false,
+    intent_standard_published: false },
+};
+const facts = (over = {}) => ({ us_origin: false, from_enc_items: false, exclusions: [], ...noInfo, ...over });
 const dm = (over = {}) => ({
   form: "Commodity", total_value: 1000, us_content: [], app_exceeds_4a003b: false,
   app_exceeds_4a994b: false, destination_computer_tier3: false,
@@ -140,15 +151,52 @@ test("no de minimis level: U.S. 9A515.a content to China", () => {
 
 test("exclusion: published U.S.-origin software, and the fired paragraph is traced", () => {
   const r = run({ destination: "OtherCountry", transaction: nothingKnown, item: item("4D001"),
-    facts: facts({ us_origin: true, exclusions: ["Published"] }) });
+    facts: facts({ us_origin: true, published: { ...noInfo.published, made_public_without_restriction: true } }) });
   assert.equal(r.subject_to_ear, false);
   assert.equal(r.excluded, true);
   const ex = explainItem(r.trace, paragraphs).steps.find((s) => s.name === "excluded");
   assert.deepEqual(ex.fired, ["§ 734.3(b)(3)(i)"]);
 });
 
+test("the facts of §§ 734.7, 734.8 and 734.10 each reach the model", () => {
+  const excludedBy = (over, eccn = "4D001") => {
+    const r = run({ destination: "OtherCountry", transaction: nothingKnown, item: item(eccn), facts: facts({ us_origin: true, ...over }) });
+    return explainItem(r.trace, paragraphs).steps.find((s) => s.name === "excluded").fired;
+  };
+  const p = (o) => ({ published: { ...noInfo.published, ...o } });
+  assert.deepEqual(excludedBy({}), []);
+  assert.deepEqual(excludedBy(p({ submitted_to: "OpenConferenceOrganizers", submitted_for_publication: true })), ["§ 734.3(b)(3)(i)"]);
+  assert.deepEqual(excludedBy(p({ made_public_without_restriction: true, unclassified: false })), []);
+  assert.deepEqual(excludedBy(p({ made_public_without_restriction: true, firearm_files_posted_online: true })), []);
+  const research = { arises_from_fundamental_research: true, free_to_publish_apart_from_review: true };
+  assert.deepEqual(excludedBy({ fundamental_research: { ...research, prepublication_review: "PatentRightsOnly" } }), ["§ 734.3(b)(3)(ii)"]);
+  assert.deepEqual(excludedBy({ fundamental_research: { ...research, prepublication_review: "OtherReview" } }), []);
+  const patent = { contained_in: ["PatentOrOpenApplication"], invention_secrecy_order: false };
+  assert.deepEqual(excludedBy({ patents: patent }), ["§ 734.3(b)(3)(iv)"]);
+  assert.deepEqual(excludedBy({ patents: { ...patent, invention_secrecy_order: true } }), []);
+  const std = (o) => ({ standards: { ...noInfo.standards, released_for_standards_related_activity: true, ...o } });
+  assert.deepEqual(excludedBy(std({ anti_terrorism_only: true, standard_published: true })), ["§ 734.3(b)(3)(iv)"]);
+  assert.deepEqual(excludedBy(std({ cryptographic_paragraph_conditions: true, intent_standard_published: true }), "5E002"), ["§ 734.3(b)(3)(iv)"]);
+  assert.deepEqual(excludedBy(std({ for_9a515_a_4: true, standard_published: true }), "9E515.a"), ["§ 734.3(b)(3)(iv)"]);
+});
+
+test("a BIS notice is a ground of its own, traced to § 734.9(a)(3)", () => {
+  const r = run({ destination: "OtherCountry", transaction: { ...nothingKnown, informed_by_bis_subject_to_ear: true }, item: item("EAR99") });
+  assert.deepEqual([...r.fdp_rules], ["IsInformed"]);
+  assert.deepEqual([...r.grounds], ["ForeignDirectProduct"]);
+  const s = explainItem(r.trace, paragraphs).fdpSteps.find((x) => x.name === "informed_by_bis");
+  assert.equal(s.value, true);
+  assert.deepEqual(s.paragraphs, ["§ 734.9(a)(3)"]);
+});
+
 test("enumerations the form offers come from the model", () => {
-  assert.ok(E.exclusions.includes("Published"));
+  assert.ok(E.exclusions.includes("CatalogCourse"));
+  // Older links may hold these; app.js asks for the new facts instead (RETIRED).
+  for (const x of ["Published", "FundamentalResearch", "PatentInformation"]) assert.ok(!E.exclusions.includes(x), x);
+  // The form's defaults are the first of each.
+  assert.equal(E.submissionRecipients[0], "NotSubmitted");
+  assert.equal(E.prepublicationReviews[0], "NoReview");
+  assert.equal(E.patentDocuments.length, 4);
   assert.deepEqual([...E.forms], ["Commodity", "Software", "Technology"]);
   assert.ok(E.encryptionAuthorizations.includes("EncB1"));
 });
