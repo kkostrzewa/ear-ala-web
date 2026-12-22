@@ -317,9 +317,41 @@ test("General Prohibitions: every form field is one the engine reads, and the re
 
 test("General Prohibitions: blanks are reported until answered, and \"no\" is an answer", () => {
   const f = GP.blankFacts();
-  assert.equal(GP.blanks(f).length, GP.GROUPS.length);
+  const every = { ns: [], rs: [] };
+  for (const g of GP.GROUPS) for (const x of g.fields) every[x.to].push(x.key);
+  assert.equal(GP.blanks(f, every).groups.length, GP.GROUPS.length);
+  assert.equal(GP.blanks(f, every).others, 0);
+  assert.deepEqual(GP.blanks(f, { ns: [], rs: [] }), { groups: [], others: every.ns.length + every.rs.length });
   for (const g of GP.GROUPS) for (const x of g.fields) f[g.key][x.key] = x.type === "tri" ? "no" : x.type === "places" ? ["China"] : "China";
-  assert.deepEqual(GP.blanks(f), []);
+  assert.deepEqual(GP.blanks(f, every), { groups: [], others: 0 });
+});
+
+const matter = (over) => {
+  const { classification = "3A090.a", ...rest } = over;
+  const r = E.factsThatMatter({ classification: parseEccn(classification), destination: "Germany", activity: "Export", deemed: "no", ...rest });
+  return { ns: [...r.ns], rs: [...r.rs] };
+};
+
+test("General Prohibitions: which blanks can matter is the model's answer, for the ECCN as entered", () => {
+  assert.deepEqual(matter({ classification: "2A000.a" }), { ns: ["ns_entry_references_a_5"], rs: ["rs_entry_references_a_10", "rs_entry_references_a_15"] });
+  const etcher = { destination: "China", activity: "Reexport" };
+  assert.ok(matter({ ...etcher, classification: "3B001.c" }).rs.includes("entity_location"));
+  assert.ok(!matter({ ...etcher, classification: "3B001" }).rs.includes("entity_location"));
+  // A blank "deemed" is not "no": the facts of both cases are listed.
+  const e = { classification: "3E001", deemed: "yes" };
+  assert.ok(matter(e).rs.includes("employed_as_of_2024_09_06"));
+  assert.ok(!matter({ ...e, deemed: "no" }).rs.includes("employed_as_of_2024_09_06"));
+  assert.ok(matter({ ...e, deemed: "" }).rs.includes("employed_as_of_2024_09_06"));
+  assert.throws(() => matter({ deemed: "perhaps" }));
+});
+
+test("General Prohibitions: every fact the model can name is a field of the form", () => {
+  const src = readFileSync(new URL("../engine/src/engine.ml", import.meta.url), "utf8");
+  for (const [to, fn] of [["ns", "ns_fact_field"], ["rs", "rs_fact_field"]]) {
+    const body = new RegExp(`let ${fn} [\\s\\S]*?\\n\\n`).exec(src)[0];
+    const named = [...body.matchAll(/-> "(\w+)"/g)].map((m) => m[1]).sort();
+    assert.deepEqual(named, GP.GROUPS.flatMap((g) => g.fields.filter((f) => f.to === to).map((f) => f.key)).sort());
+  }
 });
 
 test("General Prohibitions: answers from a damaged link are dropped, good ones kept", () => {

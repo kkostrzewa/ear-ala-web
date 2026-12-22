@@ -589,7 +589,8 @@
       ${fieldHtml("gp", { key: "deemed", type: "tri", label: "It is a deemed export or a deemed reexport",
         help: "§§ 734.13(b), 734.14(b). The destination is then the foreign person's most recent country of citizenship or permanent residency." }, gp.deemed)}
       <div class="help">General Prohibition One also reads the license requirements of §§ 742.4(a) and 742.6(a). Answer the groups
-        below that fit the item. A blank counts as "no", which can hide a license requirement, so the result lists the blanks.</div>` +
+        below that fit the item. A blank counts as "no", which can hide a license requirement, so the result lists the blanks that
+        can matter for the item.</div>` +
       GP.GROUPS.map((g) => {
         const open = JSON.stringify(gp.facts[g.key]) !== JSON.stringify(blank[g.key]);
         return `<details class="special"${open ? " open" : ""}><summary>${esc(g.title)}</summary>
@@ -926,10 +927,17 @@
       ...(input.item.for_items.length ? [] : ["<strong>what the item is \"for\"</strong> (section 1)"]),
       ...(s.chart.columns.length ? [] : ["Country Chart columns (section 7; an EAR99 item has none)"]),
       ...(s.gp.deemed ? [] : ["deemed export or reexport"]),
-      ...GP.blanks(s.gp.facts).map((g) => `${esc(g.title)}: ${g.blank} of ${g.of}`),
     ];
-    const blankHtml = blank.length ? `<div class="note" id="gp-blanks"><strong>Blank answers count as "no", which can hide a license requirement.</strong>
-      Check that none of these matters for the item:<ul>${blank.map((b) => `<li>${b}</li>`).join("")}</ul></div>` : "";
+    // Which facts can matter is the model's answer, for the ECCN as entered.
+    const facts = GP.blanks(s.gp.facts, E.factsThatMatter({ classification: input.item.classification,
+      destination: input.destination, activity: s.gp.activity, deemed: s.gp.deemed }));
+    blank.push(...facts.groups.map((g) => `${esc(g.title)}:<ul>${g.labels.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`));
+    const othersHtml = facts.others ? `<p>For the ECCN exactly as you entered it, this destination and this kind of transaction, the other
+      blank questions in section 8 (${facts.others}) change nothing in §§ 742.4(a) and 742.6(a) as modelled. If the item is in a more specific
+      paragraph of the ECCN, enter that paragraph: other questions can then matter. This does not mean that no license is required.</p>` : "";
+    const blankHtml = blank.length || facts.others ? `<div class="note" id="gp-blanks">${blank.length
+      ? `<strong>Blank answers count as "no", which can hide a license requirement.</strong>
+        These can matter here:<ul>${blank.map((b) => `<li>${b}</li>`).join("")}</ul>` : ""}${othersHtml}</div>` : "";
 
     const open = [];
     if (hk.length) open.push(`These would also require a license if Hong Kong is to be treated as China, which the model does not decide:${reqs(hk)}`);

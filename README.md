@@ -39,7 +39,8 @@ The page has four tabs:
   license required": General Prohibitions Four to Ten are not modelled, and
   the page does not run License Exceptions, which ear-ala models only in part.
   A blank answer counts as "no", which can hide a license requirement, so the
-  result lists the blanks.
+  result lists the blanks that can matter for the item. Which ones can is the
+  model's answer (`S736_2.FactsThatMatter`), for the ECCN exactly as entered.
   Click a paragraph to read its text. "Copy a link to this scenario" puts the
   whole form in a link, so a result can be sent back for discussion. If a newer
   form asks for facts that an old link does not hold, the page says so.
