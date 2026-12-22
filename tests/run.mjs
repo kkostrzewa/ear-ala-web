@@ -277,6 +277,16 @@ test("General Prohibitions: what the item is for reaches the model", () => {
   assert.equal(r.prohibitions[0], "Applies");
 });
 
+test("General Prohibitions: Three applies on a requirement of part 742, and is otherwise not modelled", () => {
+  const over = { destination: "China", activity: "Reexport", facts: facts(),
+    item: item("9A515", { direct_product_of: [usTech("9E515")] }) };
+  const r = gpRun({ ...over, columns: ["NS1", "RS1"] });
+  assert.deepEqual([...r.fdp_rules], ["NineX515"]);
+  assert.deepEqual([...r.ns_requirements, ...r.rs_requirements], ["NsColumn1", "RsColumn1"]);
+  assert.equal(r.prohibitions[2], "Applies");
+  assert.equal(gpRun(over).prohibitions[2], "NotModelled");
+});
+
 test("General Prohibitions: Hong Kong is left open", () => {
   const r = gpRun({ destination: "HongKong", item: item("3A090.a", { located_outside_us: false }) });
   assert.equal(r.prohibitions[0], "NotModelled");
@@ -420,6 +430,7 @@ test("sync: every state has its own symbol and word, the disclaimer, and no over
     const line = Sync.lineHtml(v);
     seen.add(/<span class="st">.*?<\/span> (.*?)<\/span>/.exec(line)[1]);
     assert.ok(line.includes("This project is not legal advice."));
+    assert.ok(line.includes("No person has reviewed the code."));
     assert.doesNotMatch(line + v.version + Sync.detailsHtml(v), /verified|current|up to date/i);
   }
   assert.equal(seen.size, 3);
