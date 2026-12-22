@@ -70,7 +70,7 @@ flowchart TD
   sub["ear-ala/ (submodule)"]
   subgraph s1["1. Catala to OCaml"]
     clerk["clerk build -b ocaml --trace<br/>(output in a temp dir; submodule stays clean)"]
-    gen["engine/gen/<br/>libcatala + ear modules<br/>(Test_helpers removed)"]
+    gen["engine/gen/<br/>libcatala + ear modules<br/>(Test_helpers removed,<br/>large integers made exact by tools/fix_integers.py)"]
     enums["tools/gen_enums.py<br/>reads the generated .mli files"]
     tables["engine/gen/ear/Enum_tables.ml<br/>string to constructor tables"]
     clerk --> gen --> enums --> tables
@@ -99,6 +99,10 @@ flowchart TD
    `clerk build -b ocaml --trace` compiles the model to OCaml. `--trace`
    compiles in Catala's execution trace: every definition the model evaluates
    is recorded with its source position and the headings above it.
+   `tools/fix_integers.py` then rewrites integers beyond 32 bits, which Catala
+   writes as native OCaml integers and JavaScript would truncate, as exact ones
+   ($25,000,000 is 2500000000 cents). The model is right as it stands, so this
+   is done here and not in ear-ala.
 2. **Enumeration tables.** `tools/gen_enums.py` reads the generated `.mli`
    files and writes `Enum_tables.ml`, which maps constructor names (countries,
    Country Groups, item kinds, FDP rules, chart columns, …) to strings and
@@ -108,7 +112,8 @@ flowchart TD
    OCaml. It converts plain JS objects to the model's input types, calls the
    scopes and converts the outputs back. dune and js_of_ocaml compile it,
    with the generated model and `zarith_stubs_js` for arbitrary-precision
-   numbers, into `site/engine.js`.
+   numbers, into `site/engine.js`. js_of_ocaml runs with `--Werror`, so an
+   integer that is still too large stops the build.
 4. **Text and status.** `tools/extract_law.py` reads the `.catala_en` files
    listed in its `ROOTS`, each Part's `sync.toml`, ear-ala's README ("Questions
    for legal review") and `VERSION.md`, and writes `site/data/law.js`. It copies

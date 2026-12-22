@@ -3,5 +3,7 @@
  (modes js)
  ; Catala modules register themselves at load time; keep them all linked.
  (link_flags (-linkall))
- (js_of_ocaml (flags (:standard --opt 3)))
+ ; --Werror: a number too large for JavaScript must stop the build, not be
+ ; truncated (see tools/fix_integers.py).
+ (js_of_ocaml (flags (:standard --opt 3 --Werror -w no-deprecated-joo-global-object)))
  (libraries ear libcatala js_of_ocaml zarith_stubs_js))
