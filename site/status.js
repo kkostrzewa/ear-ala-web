@@ -10,6 +10,8 @@
   // The file is refreshed weekly: this old means that two runs were missed.
   const MAX_AGE_DAYS = 15;
   const DISCLAIMER = "This project is not legal advice.";
+  // Shown in every state: "in sync" is about the quotes, not the code.
+  const NOT_REVIEWED = "No person has reviewed the code.";
   const SCOPE_NOTE = "Covers only the text the model quotes, not the Commerce Control List (Part 774). " +
     "No person has reviewed the code against the regulation. " + DISCLAIMER;
   const LABELS = { in_sync: ["=", "In sync"], drifted: ["≠", "Out of date"], unknown: ["?", "Unknown"] };
@@ -115,7 +117,7 @@
 
   function lineHtml(v) {
     const [symbol, label] = LABELS[v.state];
-    return `<span class="st"><span aria-hidden="true">${symbol}</span> ${label}:</span> ${esc(v.text)} <strong>${DISCLAIMER}</strong>`;
+    return `<span class="st"><span aria-hidden="true">${symbol}</span> ${label}:</span> ${esc(v.text)} <strong>${NOT_REVIEWED} ${DISCLAIMER}</strong>`;
   }
   function detailsHtml(v) {
     return (v.rows.length ? `<table class="meta">${v.rows.map(([k, x]) =>
