@@ -100,7 +100,7 @@
 
   // The top-level § 734.3 scope: its own variables (the grounds in (a) and the
   // exclusions in (b)), the § 734.4 de minimis call, and the § 734.9 FDP rules
-  // inside the "fdp" sub-scope.
+  // inside the "fdp" sub-scope, with that scope's own variables ("fdpSteps").
   function explainItem(trace, known) {
     const top = explainScopeCall({ element: { name: "ItemsSubjectToEar" }, trace }, known);
     const callOf = (name) => {
@@ -112,6 +112,7 @@
     return {
       steps: top.steps.filter((s) => !s.sub),
       rules: fdpCall ? explain(fdpCall.trace, known) : [],
+      fdpSteps: fdpCall ? explainScopeCall(fdpCall, known).steps.filter((s) => !s.sub) : [],
       deMinimis: dmCall ? explainScopeCall(dmCall, known) : null,
     };
   }
