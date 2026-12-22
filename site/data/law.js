@@ -5231,6 +5231,2698 @@ window.EAR_LAW = {
    ]
   },
   {
+   "file": "ear/part_734/s734_13.catala_en",
+   "title": "§ 734.13 Export",
+   "blocks": [
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 734.13 Export",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 734.14 Reexport",
+     "notes": [
+      "Source: eCFR, 15 CFR 734.14, as of 2026-12-15. See `VERSION.md`.",
+      "Included in `s734_13.catala_en`, whose module holds the code for §§ 734.13\nto 734.16."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(a)",
+     "heading": "§ 734.14(a)",
+     "quote": "(a) Except as set forth in §§ 734.18 and 734.20, Reexport means:",
+     "notes": [
+      "§§ 734.18 and 734.20 are applied in `activity` (`s734_13.catala_en`). Every\nparagraph of § 734.20 is about a release, so it is never an exception to\n(a)(1) or (a)(3).\nEvery alternative below requires the item, \"technology\" or source code to be\nsubject to the EAR (the input `item_subject_to_ear`)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 8,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f4e4c31b17556f62",
+      "code_reviewed_against": "sha256:f4e4c31b17556f62",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "§§ 734.18 and 734.20 applied in activity; § 734.20 only to (a)(2), as its paragraphs are all about releases. Every prong requires item_subject_to_ear.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(a)(1)",
+     "heading": "§ 734.14(a)(1)",
+     "quote": "(1) An actual shipment or transmission of an item subject to the EAR from one foreign country to another foreign country, including the sending or taking of an item to or from such countries in any manner;",
+     "notes": [
+      "A movement from one foreign country to a different one. A movement that\nstarts and ends in the same foreign country is not \"to another foreign\ncountry\", whatever it transits."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule reexport_a1 under condition\n    item_subject_to_ear and\n    event with pattern Event.Movement content m and\n      (match m.origin with pattern\n       -- UnitedStates: false\n       -- Abroad content o:\n            (match m.final_destination with pattern\n             -- UnitedStates: false\n             -- Abroad content d: o != d))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 18,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:b1f9013299767666",
+      "code_reviewed_against": "sha256:b1f9013299767666",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Movement from one foreign country to a different one; same country start and end is not a reexport whatever the transit.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(a)(2)",
+     "heading": "§ 734.14(a)(2)",
+     "quote": "(2) Releasing or otherwise transferring “technology” or source code subject to the EAR to a foreign person of a country other than the foreign country where the release or transfer takes place (a deemed reexport);",
+     "notes": [
+      "A release abroad, to a foreign person whose most recent country of\ncitizenship or permanent residency (`recipient_country`) is not the country\nwhere the release takes place. \"A foreign person of a country\" is read as\nthat country, the one (b) names as the destination (README question 85)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule reexport_a2 under condition\n    item_subject_to_ear and\n    event with pattern Event.Release content r and\n      (r.recipient_foreign_person and\n       not (r.released = ReleasedContent.ObjectCode) and\n       (match r.location with pattern\n        -- UnitedStates: false\n        -- Abroad content l: l != r.recipient_country))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 40,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:9796cd24534b42ce",
+      "code_reviewed_against": "sha256:9796cd24534b42ce",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Release abroad to a foreign person whose recipient_country differs from the country of release; 'a foreign person of a country' read as that country (README question 85). Object code excluded, as it is not named.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(a)(3)",
+     "heading": "§ 734.14(a)(3)",
+     "quote": "(3) Transferring by a person outside the United States of registration, control, or ownership of:",
+     "notes": [
+      "The transferor is abroad. `reexport_a3` lists the recipient countries that\nmake the transfer a reexport under (i) or (ii)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  definition reexport_a3 equals\n    match event with pattern\n    -- SpacecraftTransfer content s:\n         (match s.transferor with pattern\n          -- UnitedStates: []\n          -- Abroad content t:\n               if not item_subject_to_ear then []\n               else if s.logistics_assembly_or_servicing\n               then list of c among s.recipient_countries such that c != t\n               else list of c among s.recipient_countries such that G.in_d5 of c)\n    -- anything: []"
+      }
+     ],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 62,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:a6fda2d9c0ed3b10",
+      "code_reviewed_against": "sha256:a6fda2d9c0ed3b10",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Transferor abroad; subject to the EAR. (i): recipient countries other than the transferor's; (ii): those in D:5.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(a)(3)(i)",
+     "heading": "§ 734.14(a)(3)(i)",
+     "quote": "(i) A spacecraft subject to the EAR that is not eligible for reexport under License Exception STA (i.e., spacecraft that provide space-based logistics, assembly or servicing of any spacecraft) to a person in or a national of any other country; or",
+     "notes": [
+      "As § 734.13(a)(3)(i). \"Any other country\" is read as any country other than\nthe one the transferor is in (README question 86). Coded under (a)(3)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 84,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6981915b07c48a90",
+      "code_reviewed_against": "sha256:6981915b07c48a90",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "As 734.13(a)(3)(i). 'Any other country' read as other than the transferor's country (README question 86).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(a)(3)(ii)",
+     "heading": "§ 734.14(a)(3)(ii)",
+     "quote": "(ii) Any other spacecraft subject to the EAR to a person in or a national of a Country Group D:5 country.",
+     "notes": [
+      "Any country the recipient is in or a national of that is in Country Group\nD:5, including the transferor's own. Coded under (a)(3)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 91,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:44f122fe97610828",
+      "code_reviewed_against": "sha256:44f122fe97610828",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "D:5 countries, the transferor's own included. Coded under (a)(3).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(b)",
+     "heading": "§ 734.14(b)",
+     "quote": "(b) Any release outside of the United States of “technology” or source code subject to the EAR to a foreign person of another country is a deemed reexport to the foreign person's most recent country of citizenship or permanent residency, except as described in § 734.20.",
+     "notes": [
+      "The destination is `recipient_country`, as for § 734.13(b). Coded in\n`destinations` (`s734_13.catala_en`). § 734.20 is in `s734_20.catala_en`; it is\nreturned in `exceptions_to_check` when the user has not given its facts."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 98,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:1c97c0cfac65c420",
+      "code_reviewed_against": "sha256:1c97c0cfac65c420",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Destination: recipient_country, as 734.13(b). § 734.20 applied in activity; returned in exceptions_to_check when its facts are not given.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.14(c)",
+     "heading": "§ 734.14(c)",
+     "quote": "(c) The reexport of an item subject to the EAR that will transit through a country or countries to a destination identified in the EAR is deemed to be a reexport to that destination.",
+     "notes": [
+      "As § 734.13(c): the destination is the final destination. Coded in\n`destinations` (`s734_13.catala_en`)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_14.catala_en",
+     "line": 106,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:39808fcec012fd77",
+      "code_reviewed_against": "sha256:39808fcec012fd77",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "As 734.13(c): the final destination (README question 87).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 734.15 Release",
+     "notes": [
+      "Source: eCFR, 15 CFR 734.15, as of 2026-12-15. See `VERSION.md`.",
+      "Included in `s734_13.catala_en`, whose module holds the code for §§ 734.13\nto 734.16."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_15.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.15(a)",
+     "heading": "§ 734.15(a)",
+     "quote": "(a) Except as set forth in §§ 734.18 and 734.19, “technology” and “software” are “released” through:",
+     "notes": [
+      "Whether an act is a release is the user's judgment, made in describing the\nevent as a `Release` (`s734_13.catala_en`). By § 734.18(c), the ability to\naccess \"technology\" or \"software\" only in an encrypted form that meets\n§ 734.18(a)(5) is not a release, so it should not be entered as one. § 734.19\nis modelled in `S734_19`; it adds a requirement and takes nothing out of\n\"release\"."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_15.catala_en",
+     "line": 8,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4691a6a22e25de6d",
+      "code_reviewed_against": "sha256:4691a6a22e25de6d",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Whether an act is a release is the user's judgment (the Release event). Access only in the encrypted form of § 734.18(a)(5) is not a release (§ 734.18(c)). § 734.19 is modelled in S734_19.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.15(a)(1)",
+     "heading": "§ 734.15(a)(1)",
+     "quote": "(1) Visual or other inspection by a foreign person of items that reveals “technology” or source code subject to the EAR to a foreign person; or",
+     "notes": [
+      "Part of the release judgment above. No code."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_15.catala_en",
+     "line": 19,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:638d4acbfbe87e90",
+      "code_reviewed_against": "sha256:638d4acbfbe87e90",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Part of the release judgment.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.15(a)(2)",
+     "heading": "§ 734.15(a)(2)",
+     "quote": "(2) Oral or written exchanges with a foreign person of “technology” or source code in the United States or abroad.",
+     "notes": [
+      "Part of the release judgment above. No code."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_15.catala_en",
+     "line": 25,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:eab36e867de28a88",
+      "code_reviewed_against": "sha256:eab36e867de28a88",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Part of the release judgment.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.15(b)",
+     "heading": "§ 734.15(b)",
+     "quote": "(b) Any act causing the “release” of “technology” or “software,” through use of “access information” or otherwise, to yourself or another person requires an authorization to the same extent an authorization would be required to export or reexport such “technology” or “software” to that person.",
+     "notes": [
+      "Not coded. It says when a release needs an authorization (as much as an\nexport or reexport to that person would), not what a release is. A release\nto oneself through \"access information\" is still described as a `Release`;\nwhether the authorization is required follows from the activity and\ndestination computed for it. This paragraph has no \"knowledge\" condition;\n§ 734.19(a), on transferring \"access information\", has one (README question\n94)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_15.catala_en",
+     "line": 31,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f58fc25b28ad1bda",
+      "code_reviewed_against": "sha256:f58fc25b28ad1bda",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "States when a release needs an authorization, not what a release is. No 'knowledge' condition, unlike § 734.19(a) (README question 94).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 734.16 Transfer (in-country)",
+     "notes": [
+      "Source: eCFR, 15 CFR 734.16, as of 2026-12-15. See `VERSION.md`.",
+      "Included in `s734_13.catala_en`, whose module holds the code for §§ 734.13\nto 734.16."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_16.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.16",
+     "heading": "§ 734.16",
+     "quote": "Except as set forth in § 734.18(a)(3), a Transfer (in-country) is a change in end use or end user of an item within the same foreign country. Transfer (in-country) is synonymous with In-country transfer.",
+     "notes": [
+      "A change in end use or end user in a foreign country (the event\n`EndUseOrUserChange`) is a transfer (in-country), in that country. Whether\nthere was such a change is the user's judgment. § 734.18(a)(3)\n(`s734_18.catala_en`) is applied in `activity`. Unlike the\ndefinitions of reexport, this one does not say \"subject to the EAR\", so\n`item_subject_to_ear` is not consulted."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule transfer_in_country under condition\n    event with pattern Event.EndUseOrUserChange\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_16.catala_en",
+     "line": 8,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:c501581ca103da20",
+      "code_reviewed_against": "sha256:c501581ca103da20",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "EndUseOrUserChange in a foreign country is a transfer (in-country) there. Does not say 'subject to the EAR', so item_subject_to_ear is not consulted. The § 734.18(a)(3) exception is applied in activity.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 734.17 Export of encryption source code and object code software",
+     "notes": [
+      "Source: eCFR, 15 CFR 734.17, as of 2026-12-15. See `VERSION.md`.",
+      "Included in `s734_13.catala_en`, whose module holds the types and the code\nthat combines §§ 734.13 to 734.18."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(a)",
+     "heading": "§ 734.17(a)",
+     "quote": "(a) For purposes of the EAR, the Export of encryption source code and object code “software” means:",
+     "notes": [
+      "Whether \"software\" is encryption source code or object code is the user's\njudgment, applying § 772.1. (a) is read as covering all encryption source code\nand object code, because only (b) is limited to \"software\" controlled for \"EI\"\nreasons under ECCN 5D002 (README question 89).",
+      "Read literally, \"means\" replaces the definition in § 734.13(a) for this\n\"software\", and a release of encryption source code to a foreign person in the\nUnited States, which (1) and (2) do not mention, would not be an export.\nDecided with the user on 2026-12-21: the model does not draw that conclusion.\nSuch a release stays an `Export` under § 734.13(a)(2), and `Section734_17` is\nreturned in `exceptions_to_check` (README question 88)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 8,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:06ed6cfb93c57c72",
+      "code_reviewed_against": "sha256:06ed6cfb93c57c72",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Read as covering all encryption source code and object code (README question 89). 'Means' could displace § 734.13(a)(2), so that a release of encryption source code in the United States is no export; decided with the maintainer on 2026-12-21 (issue #106) that it stays an Export with Section734_17 in exceptions_to_check (README question 88).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(a)(1)",
+     "heading": "§ 734.17(a)(1)",
+     "quote": "(1) An actual shipment, transfer, or transmission out of the United States (see also paragraph (b) of this section); or",
+     "notes": [
+      "The same event as § 734.13(a)(1), a `Movement` out of the United States, with\nthe same result. No code."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 24,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4a6e6e31bde71dc6",
+      "code_reviewed_against": "sha256:4a6e6e31bde71dc6",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Same event and result as § 734.13(a)(1).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(a)(2)",
+     "heading": "§ 734.17(a)(2)",
+     "quote": "(2) A transfer of such “software” in the United States to an embassy or affiliate of a foreign country.",
+     "notes": [
+      "The event `EmbassyTransfer`. \"Such\" software is encryption source code or\nobject code. Whether the recipient is an embassy or \"affiliate\" of a foreign\ncountry is the user's judgment, made in choosing the event. The text names no\ndestination; the model uses the country whose embassy or affiliate it is\n(README question 91)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule embassy_transfer under condition\n    event with pattern Event.EmbassyTransfer content t and\n      t.encryption_software\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 31,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:e28d3c0506b70e6a",
+      "code_reviewed_against": "sha256:e28d3c0506b70e6a",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Event EmbassyTransfer. No destination in the text; the embassy's or affiliate's country is used (decided with the maintainer on 2026-12-21; README question 91).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(b)",
+     "heading": "§ 734.17(b)",
+     "quote": "(b) The export of encryption source code and object code “software” controlled for “EI” reasons under ECCN 5D002 on the Commerce Control List (see supplement no. 1 to part 774 of the EAR) includes:",
+     "notes": [
+      "Whether the \"software\" is controlled for \"EI\" reasons under ECCN 5D002 is the\ninput `ei_controlled_5d002`. \"Includes\" is read as adding to (a), not\nreplacing it."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 49,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f2bf0e4f9331f48c",
+      "code_reviewed_against": "sha256:f2bf0e4f9331f48c",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "EI control under 5D002 is an input (ei_controlled_5d002). 'Includes' read as adding to (a).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(b)(1)",
+     "heading": "§ 734.17(b)(1)",
+     "quote": "(1) Downloading, or causing the downloading of, such “software” to locations (including electronic bulletin boards, Internet file transfer protocol, and World Wide Web sites) outside the U.S., or",
+     "notes": [
+      "Entered as a `Movement` out of the United States: downloading to a location\nabroad is a transmission there. No code."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 57,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ab12d3dd76a8df8e",
+      "code_reviewed_against": "sha256:ab12d3dd76a8df8e",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Downloading to a location abroad is entered as a Movement.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(b)(2)",
+     "heading": "§ 734.17(b)(2)",
+     "quote": "(2) Making such “software” available for transfer outside the United States, over wire, cable, radio, electromagnetic, photo optical, photoelectric or other comparable communications facilities accessible to persons outside the United States, including transfers from electronic bulletin boards, internet file transfer protocol and World Wide websites, unless the person making the “software” available takes precautions adequate to prevent unauthorized transfer of such code. See § 742.15(b) of the EAR for additional requirements pursuant to which exports or reexports of encryption source code “software” are considered to be publicly available consistent with the provisions of § 734.3(b)(3). Publicly available encryption source code “software” and corresponding object code are not subject to the EAR, when the encryption source code “software” meets the additional requirements in § 742.15(b) of the EAR.",
+     "notes": [
+      "The event `MakingAvailable`, for \"software\" in the United States (README\nquestion 89). Whether precautions are \"adequate to prevent unauthorized\ntransfer\" is the input `adequate_precautions`; for the products (c) names, the\nmeasures in (c)(1) to (3) are required as well (README question 90). The text\nnames no destination (`destination_not_stated`, README question 91).",
+      "The last two sentences are about whether the item is subject to the EAR\n(§§ 734.3(b)(3), 742.15(b)), not whether there is an export. As for\n§ 734.13(a)(1), `item_subject_to_ear` is not consulted."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule making_available under condition\n    event with pattern Event.MakingAvailable content a and\n      (a.ei_controlled_5d002 and\n       a.accessible_outside_us and\n       not (a.adequate_precautions and\n            (not a.internet_transfer_of_740_17_b2_product or\n             (precaution_c1 and precaution_c2 and precaution_c3))))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 64,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:5a7e6bcacfcca680",
+      "code_reviewed_against": "sha256:5a7e6bcacfcca680",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Event MakingAvailable, read as about software in the United States (README question 89). Adequate precautions are an input. No destination in the text: destinations is empty and destination_not_stated holds (decided with the maintainer on 2026-12-21; README question 91). The last two sentences concern jurisdiction and are not coded.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(c)",
+     "heading": "§ 734.17(c)",
+     "quote": "(c) Subject to the General Prohibitions described in part 736 of the EAR, such precautions for Internet transfers of products eligible for export under § 740.17(b)(2) of the EAR (encryption “software” products, certain encryption source code and general purpose encryption toolkits) shall include such measures as:",
+     "notes": [
+      "Whether this is an Internet transfer of a product eligible for export under\n§ 740.17(b)(2) is an input; § 740.17 is not modelled. \"Shall include such\nmeasures as\" is read as requiring all three measures below, in addition to\nprecautions that are adequate (README question 90). Coded under (b)(2)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 90,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:d9cd8e0ff9ddb53e",
+      "code_reviewed_against": "sha256:d9cd8e0ff9ddb53e",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "'Shall include such measures as' read as requiring all three measures, besides adequate precautions (README question 90). Whether it is an Internet transfer of a § 740.17(b)(2) product is an input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(c)(1)",
+     "heading": "§ 734.17(c)(1)",
+     "quote": "(1) The access control system, either through automated means or human intervention, checks the address of every system outside of the U.S., Australia, Canada, or the United Kingdom requesting or receiving a transfer and verifies such systems do not have a domain name or internet address of a foreign government end-user (e.g., “.gov,” “.gouv,” “.mil” or similar addresses);",
+     "notes": [
+      "An input: whether the access control system makes this check."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule precaution_c1 under condition\n    event with pattern Event.MakingAvailable content a and\n      a.measures.address_check\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 99,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6de5bc7d59ce4ba4",
+      "code_reviewed_against": "sha256:6de5bc7d59ce4ba4",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input measures.address_check.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(c)(2)",
+     "heading": "§ 734.17(c)(2)",
+     "quote": "(2) The access control system provides every requesting or receiving party with notice that the transfer includes or would include cryptographic “software” subject to export controls under the Export Administration Regulations, and anyone receiving such a transfer cannot export the “software” without a license or other authorization; and",
+     "notes": [
+      "An input: whether the access control system gives this notice."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule precaution_c2 under condition\n    event with pattern Event.MakingAvailable content a and\n      a.measures.notice\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 113,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:a4b501c4ba3321a2",
+      "code_reviewed_against": "sha256:a4b501c4ba3321a2",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input measures.notice.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.17(c)(3)",
+     "heading": "§ 734.17(c)(3)",
+     "quote": "(3) Every party requesting or receiving a transfer of such “software” must acknowledge affirmatively that the “software” is not intended for use by a government end user, as defined in part 772 of the EAR, and he or she understands the cryptographic “software” is subject to export controls under the Export Administration Regulations and anyone receiving the transfer cannot export the “software” without a license or other authorization. BIS will consider acknowledgments in electronic form provided they are adequate to assure legal undertakings similar to written acknowledgments.",
+     "notes": [
+      "An input: whether every party must make this acknowledgment, in a form that is\nadequate."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule precaution_c3 under condition\n    event with pattern Event.MakingAvailable content a and\n      a.measures.acknowledgment\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_17.catala_en",
+     "line": 127,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ea4e61e7973961f8",
+      "code_reviewed_against": "sha256:ea4e61e7973961f8",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input measures.acknowledgment.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 734.18 Activities that are not exports, reexports, or transfers",
+     "notes": [
+      "Source: eCFR, 15 CFR 734.18, as of 2026-12-15. See `VERSION.md`.",
+      "Included in `s734_13.catala_en`, whose module holds the types and the code\nthat combines §§ 734.13 to 734.18."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)",
+     "heading": "§ 734.18(a)",
+     "quote": "(a) Activities that are not exports, reexports, or transfers. The following activities are not exports, reexports, or transfers:",
+     "notes": [
+      "Decided with the user on 2026-12-21: an event one of these paragraphs describes\nis `NoActivity`, whatever definition in §§ 734.13 to 734.17 it meets.\n§ 734.17 does not itself make an exception for § 734.18; the model applies\n§ 734.18 to it too (README question 92). `not_an_activity_under` lists the\nparagraphs that apply, among those that need facts of their own: (1), (3) and\n(5). An event (2) or (4) describes meets no definition to begin with, so they\nare not listed. The list also takes the paragraphs of § 734.20\n(`s734_20.catala_en`)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  definition not_an_activity_under equals\n    (if launch_into_space\n     then [NonActivity.Section734_18_a_1] else []) ++\n    (if transfer_among_non_foreign_persons\n     then [NonActivity.Section734_18_a_3] else []) ++\n    (if protected_sending_or_storage\n     then [NonActivity.Section734_18_a_5] else []) ++\n    (if authorized_release\n     then [NonActivity.Section734_20_a] else []) ++\n    (if release_to_a5_national\n     then [NonActivity.Section734_20_b] else []) ++\n    (if release_to_other_national\n     then [NonActivity.Section734_20_c] else [])"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 8,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:93c68f1ab452668d",
+      "code_reviewed_against": "sha256:93c68f1ab452668d",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Gives NoActivity, applied to § 734.17 as well, which makes no exception for it (decided with the maintainer on 2026-12-21; README question 92). (2) and (4) are not listed in not_an_activity_under, as they meet no definition anyway.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(1)",
+     "heading": "§ 734.18(a)(1)",
+     "quote": "(1) Launching a spacecraft, launch vehicle, payload, or other item into space.",
+     "notes": [
+      "The event `LaunchIntoSpace`. It covers the launch only: sending the item to a\nlaunch site abroad is a `Movement`, and may be an export or reexport."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule launch_into_space under condition\n    event with pattern Event.LaunchIntoSpace\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 38,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:67afae7dd51abbd4",
+      "code_reviewed_against": "sha256:67afae7dd51abbd4",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Event LaunchIntoSpace; the launch only, not shipment to the launch site.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(2)",
+     "heading": "§ 734.18(a)(2)",
+     "quote": "(2) Transmitting or otherwise transferring “technology” or “software” to a person in the United States who is not a foreign person from another person in the United States.",
+     "notes": [
+      "No code. Such a transfer meets no definition: a `Movement` within the United\nStates is not out of it, and § 734.13(a)(2) needs a foreign person."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 52,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7654a02e4eed3a2b",
+      "code_reviewed_against": "sha256:7654a02e4eed3a2b",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Meets no definition; no code.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(3)",
+     "heading": "§ 734.18(a)(3)",
+     "quote": "(3) Transmitting or otherwise making a transfer (in-country) within the same foreign country of “technology” or “software” between or among only persons who are not “foreign persons,” so long as the transmission or transfer does not result in a release to a foreign person or to a person prohibited from receiving the “technology” or “software.”",
+     "notes": [
+      "The facts are inputs of `EndUseOrUserChange`: that it concerns \"technology\" or\n\"software\", that no \"foreign person\" is among the persons it is between or\namong, and whether it results in a release to a foreign person or a person\nprohibited from receiving it. \"Within the same foreign country\" is part of\nthe event."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule transfer_among_non_foreign_persons under condition\n    event with pattern Event.EndUseOrUserChange content c and\n      (c.technology_or_software and\n       c.no_foreign_person_involved and\n       not c.releases_to_foreign_or_prohibited_person)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 59,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7cc63ccdeecc7a8a",
+      "code_reviewed_against": "sha256:7cc63ccdeecc7a8a",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Facts are inputs of EndUseOrUserChange.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(4)",
+     "heading": "§ 734.18(a)(4)",
+     "quote": "(4) Shipping, moving, or transferring items between or among the United States, the District of Columbia, the Commonwealth of Puerto Rico, or the Commonwealth of the Northern Mariana Islands or any territory, dependency, or possession of the United States as listed in Schedule C, Classification Codes and Descriptions for U.S. Export Statistics, issued by the Bureau of the Census.",
+     "notes": [
+      "No code. `Place.UnitedStates` includes all of these places, so a `Movement`\nbetween them is within the United States and meets no definition."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 79,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:578fa95f38665c2a",
+      "code_reviewed_against": "sha256:578fa95f38665c2a",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Place.UnitedStates includes the territories; no code.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(5)",
+     "heading": "§ 734.18(a)(5)",
+     "quote": "(5) Sending, taking, or storing “technology” or “software” that is:",
+     "notes": [
+      "All of (i) to (iv) must hold. Applied to a `Movement` of \"technology\" or\n\"software\" and to the two events of § 734.17 (README question 92). It is not\napplied to `EndUseOrUserChange`: a change of end use or end user is not by\nitself \"sending, taking, or storing\". Storing alone is no event here, because\nit meets no definition; where the data is stored matters under (iv).",
+      "If the means of decryption are given to someone later, § 734.19(a) (`S734_19`)\napplies to that."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  definition protection equals\n    match event with pattern\n    -- Movement content m:\n         (match m.item with pattern\n          -- Commodity: unprotected\n          -- TechnologyOrSoftware content p: p)\n    -- EmbassyTransfer content t: t.protection\n    -- MakingAvailable content a: a.protection\n    -- anything: unprotected\n\n  rule protected_sending_or_storage under condition\n    a5_unclassified and a5_end_to_end and a5_cryptography and\n    a5_not_stored_in_d5\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 86,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:bb0b38c9c8879405",
+      "code_reviewed_against": "sha256:bb0b38c9c8879405",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Applied to Movement, EmbassyTransfer and MakingAvailable, not to EndUseOrUserChange (README question 92).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(5)(i)",
+     "heading": "§ 734.18(a)(5)(i)",
+     "quote": "(i) Unclassified;",
+     "notes": [
+      "An input."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule a5_unclassified under condition protection.unclassified\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 117,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4cee176f365f1a77",
+      "code_reviewed_against": "sha256:4cee176f365f1a77",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(5)(ii)",
+     "heading": "§ 734.18(a)(5)(ii)",
+     "quote": "(ii) Secured using 'end-to-end encryption;'",
+     "notes": [
+      "Defined in (b). Its two parts are inputs."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule a5_end_to_end under condition\n    protection.never_unencrypted_in_between and\n    not protection.decryption_means_given_to_third_party\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 129,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:3e38cd63ab40be5c",
+      "code_reviewed_against": "sha256:3e38cd63ab40be5c",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Two inputs, from the definition in (b).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(5)(iii)",
+     "heading": "§ 734.18(a)(5)(iii)",
+     "quote": "(iii) Secured using cryptographic modules (hardware or “software”) compliant with Federal Information Processing Standards Publication 140-2 (FIPS 140-2) or its successors, supplemented by “software” implementation, cryptographic key management and other procedures and controls that are in accordance with guidance provided in current U.S. National Institute for Standards and Technology publications, or other equally or more effective cryptographic means; and",
+     "notes": [
+      "Two alternatives, each an input: modules compliant with FIPS 140-2 or its\nsuccessors, supplemented as described in accordance with NIST guidance; or\nother equally or more effective cryptographic means. \"Or other\" is read as an\nalternative to the modules and the procedures together (README question 93)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule a5_cryptography under condition\n    protection.fips_140_modules_and_nist_procedures or\n    protection.equally_effective_means\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 143,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:8c7abf9304e65eb9",
+      "code_reviewed_against": "sha256:8c7abf9304e65eb9",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Two alternative inputs. 'Or other' read as an alternative to the FIPS modules and the procedures together (README question 93).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(5)(iv)",
+     "heading": "§ 734.18(a)(5)(iv)",
+     "quote": "(iv) Not intentionally stored in a country listed in Country Group D:5 (see supplement no. 1 to part 740 of the EAR).",
+     "notes": [
+      "The user lists the countries where the data is intentionally stored\n(`intentionally_stored_in`); the model looks each up in Country Group D:5. It\ndoes not infer storage from the final destination, even when that is a D:5\ncountry: whether the recipient's copy is \"intentionally stored\" there is the\nuser's judgment (README question 93)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule a5_not_stored_in_d5 under condition\n    not (exists c among protection.intentionally_stored_in such that\n      G.in_d5 of c)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 160,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:c678804af4dd6c27",
+      "code_reviewed_against": "sha256:c678804af4dd6c27",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Countries of intentional storage are an input; D:5 is looked up. Storage is not inferred from the final destination (README question 93).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(a)(5)(iv) Note 1",
+     "heading": "§ 734.18(a)(5)(iv) Note 1",
+     "quote": "Data in-transit via the internet is not deemed to be stored.",
+     "notes": [
+      "So the `transit` countries of a `Movement` are not consulted, and the user\nleaves them out of `intentionally_stored_in`."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 178,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:96803ae73b86d5a8",
+      "code_reviewed_against": "sha256:96803ae73b86d5a8",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Transit countries are not consulted.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(b)",
+     "heading": "§ 734.18(b)",
+     "quote": "(b) Definitions. For purposes of this section, End-to-end encryption means (i) the provision of cryptographic protection of data such that the data is not in unencrypted form between an originator (or the originator's in-country security boundary) and an intended recipient (or the recipient's in-country security boundary), and (ii) the means of decryption are not provided to any third party. The originator and the recipient may be the same person.",
+     "notes": [
+      "(i) is the input `never_unencrypted_in_between` and (ii) the input\n`decryption_means_given_to_third_party`. Coded under (a)(5)(ii)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 185,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:57102c908da3a4ce",
+      "code_reviewed_against": "sha256:57102c908da3a4ce",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "(i) and (ii) are inputs.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.18(c)",
+     "heading": "§ 734.18(c)",
+     "quote": "(c) Ability to access “technology” or “software” in encrypted form. The ability to access “technology” or “software” in encrypted form that satisfies the criteria set forth in paragraph (a)(5) of this section does not constitute the release or export of such “technology” or “software.”",
+     "notes": [
+      "For a `Release`, no code: the user does not enter access to data only in this\nencrypted form as a release. For `MakingAvailable`, (a)(5) is applied, so\nmaking \"software\" accessible only in this form is not an export."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_18.catala_en",
+     "line": 192,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:48e09ba7f13aee81",
+      "code_reviewed_against": "sha256:48e09ba7f13aee81",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Not entered as a Release. Applied to MakingAvailable through (a)(5) (README question 92).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 734.20 Activities that are not deemed reexports",
+     "notes": [
+      "Source: eCFR, 15 CFR 734.20, as of 2026-12-15. See `VERSION.md`.",
+      "Included in `s734_13.catala_en`, whose module holds the types and the code\nthat combines §§ 734.13 to 734.18 and 734.20."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20 introductory text",
+     "heading": "§ 734.20 introductory text",
+     "quote": "The following activities are not deemed reexports (see “deemed reexport” definition in § 734.14(b)):",
+     "notes": [
+      "Applied only to an event that meets § 734.14(a)(2), a deemed reexport\n(`reexport_a2`). A paragraph that holds makes the event `NoActivity` (decided\nwith the user on 2026-12-21).",
+      "A release in the United States is a deemed export (§ 734.13(a)(2)), not a\ndeemed reexport, so nothing here changes it, although (b)(4) and (c)(3) say\n\"or within the United States\" (README question 96).",
+      "`release_facts` holds the facts, if the user gave them and the event is a\ndeemed reexport; `release_location` the country of the release."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  definition release_facts equals\n    match event with pattern\n    -- Release content r:\n         (match r.deemed_reexport_facts with pattern\n          -- NotGiven: []\n          -- Given content f: if reexport_a2 then [f] else [])\n    -- anything: []\n\n  definition release_location equals\n    match event with pattern\n    -- Release content r:\n         (match r.location with pattern\n          -- UnitedStates: []\n          -- Abroad content l: [l])\n    -- anything: []"
+      }
+     ],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 8,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:e9ea8aefa76fdb6f",
+      "code_reviewed_against": "sha256:e9ea8aefa76fdb6f",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Applied only to a deemed reexport; a release in the United States stays a deemed export although (b)(4) and (c)(3) mention one (README question 96). Met: NoActivity. Facts not given: Section734_20 in exceptions_to_check. Decided with the maintainer on 2026-12-21 (issue #107).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(a)",
+     "heading": "§ 734.20(a)",
+     "quote": "(a) Authorized Release of “technology” or source code. Release of “technology” or source code by an entity outside the United States to a foreign person of a country other than the foreign country where the release takes place if:",
+     "notes": [
+      "Both (1) and (2), and the releasing entity is outside the United States (an\ninput). That the person is a foreign person of another country than the one of\nthe release is § 734.14(a)(2)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule authorized_release under condition\n    exists f among release_facts such that\n      (f.entity_outside_us and\n       f.entity_authorized_to_receive and\n       f.knows_export_to_recipient_country_authorized)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 42,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:98a14f04e14d0eac",
+      "code_reviewed_against": "sha256:98a14f04e14d0eac",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "(1) and (2); the entity being outside the United States is an input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(a)(1)",
+     "heading": "§ 734.20(a)(1)",
+     "quote": "(1) The entity is authorized to receive the “technology” or source code at issue, whether by a license, license exception, or situation where no license is required under the EAR for such “technology” or source code; and",
+     "notes": [
+      "An input (`entity_authorized_to_receive`): whether a license, a license\nexception or no license requirement covers the entity is not computed. Coded\nunder (a)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 60,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7f94407cd687aa3a",
+      "code_reviewed_against": "sha256:7f94407cd687aa3a",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input entity_authorized_to_receive; license requirements are not computed.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(a)(2)",
+     "heading": "§ 734.20(a)(2)",
+     "quote": "(2) The entity has “knowledge” that the foreign national's most recent country of citizenship or permanent residency is that of a country to which export from the United States of the “technology” or source code at issue would be authorized by the EAR either under a license exception or in situations where no license under the EAR would be required.",
+     "notes": [
+      "One input (`knows_export_to_recipient_country_authorized`), a judgment: it\njoins the entity's \"knowledge\" with whether an export to that country would\nneed a license, which the model cannot decide. Coded under (a)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 68,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ec51081a988bb298",
+      "code_reviewed_against": "sha256:ec51081a988bb298",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "One input for the entity's 'knowledge' and whether the export would be authorized.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(b)",
+     "heading": "§ 734.20(b)",
+     "quote": "(b) Release to Country Group A:5 nationals. Without limiting the scope of paragraph (a), release of “technology” or source code by an entity outside the United States to a foreign person of a country other than the foreign country where the release takes place if:",
+     "notes": [
+      "All of (1) to (4)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule release_to_a5_national under condition\n    bona_fide_permanent_not_proscribed and\n    exists f among release_facts such that\n      (f.entity_outside_us and\n       f.entity_authorized_to_receive and\n       f.entirely_within_location and\n       number of f.nationalities > 0 and\n       (for all n among f.nationalities we have G.in_a5 of n) and\n       (exists l among release_location such that G.in_a5 of l))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 76,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:8e585eba75b9337f",
+      "code_reviewed_against": "sha256:8e585eba75b9337f",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "(1) to (4).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(b)(1)",
+     "heading": "§ 734.20(b)(1)",
+     "quote": "(1) The entity is authorized to receive the “technology” or source code at issue, whether by a license, license exception, or through situations where no license is required under the EAR;",
+     "notes": [
+      "The same input as (a)(1). Coded under (b)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 96,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:e7e8c2ba682d3eb1",
+      "code_reviewed_against": "sha256:e7e8c2ba682d3eb1",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "As (a)(1).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(b)(2)",
+     "heading": "§ 734.20(b)(2)",
+     "quote": "(2) The foreign person is a bona fide 'permanent and regular employee' of the entity and is not a proscribed person (see § 772.1 for definition of proscribed person);",
+     "notes": [
+      "Whether the employment is *bona fide* and whether the person is a proscribed\nperson (§ 772.1) are inputs; 'permanent and regular employee' is computed under\n(d)(2). Also used for (c)(2)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule bona_fide_permanent_not_proscribed under condition\n    permanent_and_regular_employee and\n    exists f among release_facts such that\n      (f.bona_fide_employee and not f.proscribed_person)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 102,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:927cebf8701e42a9",
+      "code_reviewed_against": "sha256:927cebf8701e42a9",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Bona fide employment and proscribed person are inputs.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(b)(3)",
+     "heading": "§ 734.20(b)(3)",
+     "quote": "(3) Such employee is a national exclusively of a country in Country Group A:5; and",
+     "notes": [
+      "The user lists every country the person is a national of; each must be in\nCountry Group A:5. \"Exclusively of a country\" is read as having no nationality\noutside A:5, so a national of two A:5 countries qualifies (decided with the\nuser on 2026-12-21; README question 97). An empty list does not. Coded under\n(b)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 119,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:924d42aa943502bd",
+      "code_reviewed_against": "sha256:924d42aa943502bd",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "'Exclusively of a country' read as no nationality outside A:5 (decided with the maintainer on 2026-12-21; README question 97).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(b)(4)",
+     "heading": "§ 734.20(b)(4)",
+     "quote": "(4) The release of “technology” or source code takes place entirely within the physical territory of any such country, or within the United States.",
+     "notes": [
+      "The place of release is in an A:5 country, not necessarily the person's own:\n\"any such country\" is read as any country in A:5 (README question 100). That\nthe release is \"entirely\" there is an input. For \"within the United States\",\nsee the introductory text. Coded under (b)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 129,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:1b37c32d56a3c8a3",
+      "code_reviewed_against": "sha256:1b37c32d56a3c8a3",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "'Any such country' read as any A:5 country (README question 100). 'Entirely' is an input. For the United States see README question 96.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)",
+     "heading": "§ 734.20(c)",
+     "quote": "(c) Release to other than Country Group A:5 nationals. Without limiting the scope of paragraph (a), release of “technology” or source code by an entity outside the United States to a foreign person of a country other than the foreign country where the release takes place if:",
+     "notes": [
+      "All of (1) to (5). The heading says \"other than Country Group A:5 nationals\",\nbut the text does not exclude them, and neither does the model (README question\n99)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule release_to_other_national under condition\n    bona_fide_permanent_not_proscribed and\n    exists f among release_facts such that\n      (f.entity_outside_us and\n       f.entity_authorized_to_receive and\n       f.entirely_within_location and\n       (exists l among release_location such that\n         exists c among f.entity_countries such that c = l) and\n       f.effective_diversion_procedures and\n       (f.host_government_security_clearance or\n        situation_c5_ii or\n        f.uk_itar_126_18 or\n        f.canada_itar_126_18 or\n        f.australia_itar_3_7b or\n        f.netherlands_itar_3_7c))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 138,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:41ba2062036d1ba0",
+      "code_reviewed_against": "sha256:41ba2062036d1ba0",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "(1) to (5). A:5 nationals are not excluded, despite the heading (README question 99).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(1)",
+     "heading": "§ 734.20(c)(1)",
+     "quote": "(1) The entity is authorized to receive the “technology” or source code at issue, whether by a license, license exception, or situations where no license is required under the EAR;",
+     "notes": [
+      "The same input as (a)(1). Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 166,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:e85a3b65ddd4c3c1",
+      "code_reviewed_against": "sha256:e85a3b65ddd4c3c1",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "As (a)(1).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(2)",
+     "heading": "§ 734.20(c)(2)",
+     "quote": "(2) The foreign person is a bona fide 'permanent and regular employee' of the entity and is not a proscribed person (see § 772.1 for definition of proscribed person);",
+     "notes": [
+      "As (b)(2), where it is coded."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 172,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:927cebf8701e42a9",
+      "code_reviewed_against": "sha256:927cebf8701e42a9",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "As (b)(2).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(3)",
+     "heading": "§ 734.20(c)(3)",
+     "quote": "(3) The release takes place entirely within the physical territory of the country where the entity is located, conducts official business, or operates, or within the United States;",
+     "notes": [
+      "The user lists the countries where the entity is located, conducts official\nbusiness, or operates (`entity_countries`); the country of release must be one\nof them. That the release is \"entirely\" there is an input. For \"within the\nUnited States\", see the introductory text. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 178,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:a729459188e2a7e4",
+      "code_reviewed_against": "sha256:a729459188e2a7e4",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Country of release among the input entity_countries. For the United States see README question 96.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(4)",
+     "heading": "§ 734.20(c)(4)",
+     "quote": "(4) The entity has effective procedures to prevent diversion to destinations, entities, end users, and end uses contrary to the EAR; and",
+     "notes": [
+      "An input, a judgment. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 187,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:47a22d799eb0e70f",
+      "code_reviewed_against": "sha256:47a22d799eb0e70f",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input effective_diversion_procedures.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)",
+     "heading": "§ 734.20(c)(5)",
+     "quote": "(5) Any one of the following six (i.e., paragraphs (c)(5)(i), (ii), (iii), (iv), (v), or (vi) of this section) situations is applicable:",
+     "notes": [
+      "Any one of (i) to (vi) is enough. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 193,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:0042c4a53924ae56",
+      "code_reviewed_against": "sha256:0042c4a53924ae56",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Any one of (i) to (vi).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(i)",
+     "heading": "§ 734.20(c)(5)(i)",
+     "quote": "(i) The foreign person has a security clearance approved by the host nation government of the entity outside the United States;",
+     "notes": [
+      "An input. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 199,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:738aeaf7bc32db8d",
+      "code_reviewed_against": "sha256:738aeaf7bc32db8d",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(ii)",
+     "heading": "§ 734.20(c)(5)(ii)",
+     "quote": "(ii) The entity outside the United States:",
+     "notes": [
+      "All of (A) to (E)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule situation_c5_ii under condition\n    exists f among release_facts such that\n      (f.screening.screening_process_and_nda and\n       f.screening.screens_for_substantive_contacts and\n       (not f.screening.has_substantive_contacts or\n        f.screening.bis_determined_otherwise) and\n       f.screening.security_plan_with_screening_procedures and\n       f.screening.keeps_records and\n       f.screening.makes_plans_and_records_available)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 205,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:77e0da00ae14939f",
+      "code_reviewed_against": "sha256:77e0da00ae14939f",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "(A) to (E).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(ii)(A)",
+     "heading": "§ 734.20(c)(5)(ii)(A)",
+     "quote": "(A) Has in place a process to screen the foreign person employee and to have the employee execute a non-disclosure agreement that provides assurances that the employee will not disclose, transfer, or reexport controlled “technology” contrary to the EAR;",
+     "notes": [
+      "An input. Coded under (c)(5)(ii)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 225,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:1f1f872daec1218b",
+      "code_reviewed_against": "sha256:1f1f872daec1218b",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(ii)(B)",
+     "heading": "§ 734.20(c)(5)(ii)(B)",
+     "quote": "(B) Screens the employee for substantive contacts with countries listed in Country Group D:5 (see supplement no. 1 to part 740 of the EAR). Although nationality does not, in and of itself, prohibit access to “technology” or source code subject to the EAR, an employee who has substantive contacts with foreign persons from countries listed in Country Group D:5 shall be presumed to raise a risk of diversion, unless BIS determines otherwise;",
+     "notes": [
+      "Whether the entity screens for such contacts, whether the employee has them\n((d)(1)), and whether BIS has determined otherwise are inputs. Read literally,\n(B) requires only the screening. The model gives effect to the presumption: an\nemployee with substantive contacts does not meet (ii) unless BIS determines\notherwise (decided with the user on 2026-12-21; README question 98). The other\nsituations of (5) are unaffected. Coded under (c)(5)(ii)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 231,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:04a12bf62a4d3fc9",
+      "code_reviewed_against": "sha256:04a12bf62a4d3fc9",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Substantive contacts defeat (ii) unless BIS determines otherwise, giving effect to the presumption; literally only the screening is required (decided with the maintainer on 2026-12-21; README question 98).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(ii)(C)",
+     "heading": "§ 734.20(c)(5)(ii)(C)",
+     "quote": "(C) Maintains a technology security or clearance plan that includes procedures for screening employees for such substantive contacts;",
+     "notes": [
+      "An input. Coded under (c)(5)(ii)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 242,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:71c8a694b8b38383",
+      "code_reviewed_against": "sha256:71c8a694b8b38383",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(ii)(D)",
+     "heading": "§ 734.20(c)(5)(ii)(D)",
+     "quote": "(D) Maintains records of such screenings for the longer of five years or the duration of the individual's employment with the entity; and",
+     "notes": [
+      "An input. Coded under (c)(5)(ii)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 248,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:c48d44e868aaa4b8",
+      "code_reviewed_against": "sha256:c48d44e868aaa4b8",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(ii)(E)",
+     "heading": "§ 734.20(c)(5)(ii)(E)",
+     "quote": "(E) Will make such plans and records available to BIS or its agents for civil and criminal law enforcement purposes upon request;",
+     "notes": [
+      "An input. Coded under (c)(5)(ii)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 254,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:d359945e4cc3340d",
+      "code_reviewed_against": "sha256:d359945e4cc3340d",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(iii)",
+     "heading": "§ 734.20(c)(5)(iii)",
+     "quote": "(iii) The entity is a U.K. entity implementing § 126.18 of the ITAR (22 CFR 126.18) pursuant to the U.S.-U.K. Exchange of Notes regarding § 126.18 of the ITAR for which the U.K. has provided appropriate implementation guidance;",
+     "notes": [
+      "An input; the ITAR is not modelled. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 260,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:16f72ba039a807d8",
+      "code_reviewed_against": "sha256:16f72ba039a807d8",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input; the ITAR is not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(iv)",
+     "heading": "§ 734.20(c)(5)(iv)",
+     "quote": "(iv) The entity is a Canadian entity implementing § 126.18 of the ITAR pursuant to the U.S.-Canadian Exchange of Letters regarding § 126.18 of the ITAR for which Canada has provided appropriate implementation guidance;",
+     "notes": [
+      "An input; the ITAR is not modelled. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 266,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:9a9f99b9f73929fb",
+      "code_reviewed_against": "sha256:9a9f99b9f73929fb",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input; the ITAR is not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(v)",
+     "heading": "§ 734.20(c)(5)(v)",
+     "quote": "(v) The entity is an Australian entity implementing the exemption at paragraph 3.7b of the ITAR Agreements Guidelines; or",
+     "notes": [
+      "An input; the ITAR is not modelled. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 272,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4ec4a8bed54ad787",
+      "code_reviewed_against": "sha256:4ec4a8bed54ad787",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input; the ITAR is not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(c)(5)(vi)",
+     "heading": "§ 734.20(c)(5)(vi)",
+     "quote": "(vi) The entity is a Dutch entity implementing the exemption at paragraph 3.7c of the ITAR Agreements Guidelines.",
+     "notes": [
+      "An input; the ITAR is not modelled. Coded under (c)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 278,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ca8d0ddb9b7a0968",
+      "code_reviewed_against": "sha256:ca8d0ddb9b7a0968",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input; the ITAR is not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(1)",
+     "heading": "§ 734.20(d)(1)",
+     "quote": "(d) Definitions. (1) Substantive contacts include regular travel to countries in Country Group D:5; recent or continuing contact with agents, brokers, and nationals of such countries; continued demonstrated allegiance to such countries; maintenance of business relationships with persons from such countries; maintenance of a residence in such countries; receiving salary or other continuing monetary compensation from such countries; or acts otherwise indicating a risk of diversion.",
+     "notes": [
+      "The user applies this definition in answering `has_substantive_contacts`. No\ncode."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 284,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:9783286641697de4",
+      "code_reviewed_against": "sha256:9783286641697de4",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Definition applied by the user in has_substantive_contacts.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2)",
+     "heading": "§ 734.20(d)(2)",
+     "quote": "(2) Permanent and regular employee is an individual who:",
+     "notes": [
+      "Either (i) or (ii)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule permanent_and_regular_employee under condition\n    exists f among release_facts such that\n      (match f.employment with pattern\n       -- NotEmployed: false\n       -- EmployedForAtLeastAYear: true\n       -- ContractEmployee content c:\n            c.long_term_at_entity_locations and\n            c.under_entity_direction_and_control and\n            c.full_time_and_exclusive and\n            c.nondisclosure_certification and\n            (match c.secondment with pattern\n             -- NotSeconded: true\n             -- SecondedByAgency content a:\n                  a.no_role_other_than_providing_individual and\n                  a.no_access_to_controlled_technology))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 291,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:bc4714181b6e19b6",
+      "code_reviewed_against": "sha256:bc4714181b6e19b6",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "(i), or all of (ii)(A) to (D) and the note.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2)(i)",
+     "heading": "§ 734.20(d)(2)(i)",
+     "quote": "(i) Is permanently (i.e., for not less than a year) employed by an entity, or",
+     "notes": [
+      "The input `EmployedForAtLeastAYear`. Coded under (d)(2)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 317,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:c45acef7af38def1",
+      "code_reviewed_against": "sha256:c45acef7af38def1",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2)(ii)",
+     "heading": "§ 734.20(d)(2)(ii)",
+     "quote": "(ii) Is a contract employee who:",
+     "notes": [
+      "The input `ContractEmployee`; all of (A) to (D) are required. Coded under\n(d)(2)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 323,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:061ed065c0438843",
+      "code_reviewed_against": "sha256:061ed065c0438843",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2)(ii)(A)",
+     "heading": "§ 734.20(d)(2)(ii)(A)",
+     "quote": "(A) Is in a long-term contractual relationship with the company where the individual works at the entity's facilities or at locations assigned by the entity (such as a remote site or on travel);",
+     "notes": [
+      "An input. Coded under (d)(2)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 330,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:65791cb21837d1fc",
+      "code_reviewed_against": "sha256:65791cb21837d1fc",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2)(ii)(B)",
+     "heading": "§ 734.20(d)(2)(ii)(B)",
+     "quote": "(B) Works under the entity's direction and control such that the company must determine the individual's work schedule and duties;",
+     "notes": [
+      "An input. Coded under (d)(2)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 336,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:21edf41e203f316f",
+      "code_reviewed_against": "sha256:21edf41e203f316f",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2)(ii)(C)",
+     "heading": "§ 734.20(d)(2)(ii)(C)",
+     "quote": "(C) Works full time and exclusively for the entity; and",
+     "notes": [
+      "An input. Coded under (d)(2)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 342,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:40fad006dec33243",
+      "code_reviewed_against": "sha256:40fad006dec33243",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2)(ii)(D)",
+     "heading": "§ 734.20(d)(2)(ii)(D)",
+     "quote": "(D) Executes a nondisclosure certification for the company that he or she will not disclose confidential information received as part of his or her work for the entity.",
+     "notes": [
+      "An input. Coded under (d)(2)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 348,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:0c422a2fb38fea5e",
+      "code_reviewed_against": "sha256:0c422a2fb38fea5e",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.20(d)(2) Note",
+     "heading": "§ 734.20(d)(2) Note",
+     "quote": "If the contract employee has been seconded to the entity by a staffing agency, then the staffing agency must not have any role in the work the individual performs other than to provide the individual for that work. The staffing agency also must not have access to any controlled “technology” or source code other than that authorized by the applicable regulations or a license.",
+     "notes": [
+      "Two inputs, asked only of a contract employee seconded by a staffing agency:\nthat the agency has no other role, and no access beyond what is authorized.\nCoded under (d)(2).",
+      "Source: eCFR, 15 CFR 734.13 to 734.18 and 734.20, as of 2026-12-15. See `VERSION.md`.",
+      "This module models the definitions of the activities the EAR controls:\nexport (§ 734.13, this file), reexport (§ 734.14), release (§ 734.15) and\ntransfer (in-country) (§ 734.16), with the special definition of export for\nencryption software (§ 734.17), the activities that are none of these\n(§ 734.18) and those that are not deemed reexports (§ 734.20), each in its\nown file, included here. § 734.19 (access information and software keys) is a\nmodule of its own, `S734_19`.",
+      "Decided with the user on 2026-12-21 (issue #18): `ActivityDefinitions`\ncomputes the activity, and the destination it counts as going to, from\nstructured facts about one event. It is **not connected** to\n`S736_2.GeneralProhibitions` yet, which still takes `activity` and\n`destination` as inputs. Connecting them is a later change.",
+      "Decided with the user on 2026-12-21 (issue #106): an activity that § 734.18\ndescribes is `NoActivity`, and `not_an_activity_under` names the paragraph;\na release of encryption source code in the United States stays an `Export`,\nwith § 734.17 left in `exceptions_to_check` (README question 88).",
+      "Decided with the user on 2026-12-21 (issue #107): a deemed reexport that\n§ 734.20 describes is `NoActivity`, with its paragraph in\n`not_an_activity_under`. If the user does not give the facts § 734.20 asks\nabout (`NotGiven`), the release stays a `Reexport` and § 734.20 is returned in\n`exceptions_to_check`."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_20.catala_en",
+     "line": 354,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:0ae2229f072bbbfa",
+      "code_reviewed_against": "sha256:0ae2229f072bbbfa",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Two inputs, for a contract employee seconded by a staffing agency.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 2,
+     "text": "The event",
+     "notes": [
+      "The user describes one event:",
+      "* `Movement`: an actual shipment or transmission of an item, including the\n  sending or taking of it, from one place to another, with the countries it\n  transits through on the way. For \"technology\" or \"software\", the user also\n  gives the facts § 734.18(a)(5) asks about (`Protection`).\n* `Release`: releasing or otherwise transferring \"technology\" or \"software\"\n  to a person. Whether an act is a release (§ 734.15(a)) is the user's\n  judgment, made in choosing this event. So is whether the recipient is a\n  \"foreign person\" (§ 772.1), and their most recent country of citizenship or\n  permanent residency. For a release abroad, the user can also give the\n  facts § 734.20 asks about (`DeemedReexportFacts`).\n* `SpacecraftTransfer`: a transfer of registration, control or ownership of\n  a spacecraft subject to the EAR. Whether it is a spacecraft that provides\n  \"space-based logistics, assembly or servicing of any spacecraft\" (and so is\n  not eligible for License Exception STA) is the user's judgment.\n* `EndUseOrUserChange`: a change in the end use or end user of an item,\n  in a foreign country, with the facts § 734.18(a)(3) asks about.\n* `EmbassyTransfer`: a transfer of \"software\" in the United States to an\n  embassy or affiliate of a foreign country (§ 734.17(a)(2)).\n* `MakingAvailable`: making \"software\" that is in the United States available\n  for transfer outside it (§ 734.17(b)(2)).\n* `LaunchIntoSpace`: launching a spacecraft, launch vehicle, payload or other\n  item into space (§ 734.18(a)(1)). Shipping the item to a launch site abroad\n  is a `Movement`.",
+      "A place is either the United States or a foreign country. `G.Country` has no\nconstructor for the United States, so `Place` adds one. `UnitedStates`\nincludes the District of Columbia, Puerto Rico, the Northern Mariana Islands\nand every other territory, dependency and possession (§§ 734.18(a)(4), 772.1).",
+      "\"Encryption source code\" is a kind of `ReleasedContent` of its own, because\n§ 734.17 defines its export separately; `SourceCode` is any other source code.",
+      "Whether the item, \"technology\" or source code is subject to the EAR is the\ninput `item_subject_to_ear`. The definitions of reexport (§ 734.14) require\nit, and so does the spacecraft prong of export (§ 734.13(a)(3)); the other\nprongs of export do not. When the module is connected, § 734.3\n(`S734_3.ItemsSubjectToEar`) would supply it.",
+      "The activity is the first that applies: export, then reexport, then transfer\n(in-country). One event can be only one of them, because an export starts in\nthe United States and a reexport or transfer (in-country) abroad. An event\nthat § 734.18 or § 734.20 describes is none of them, whichever definition it\nwould otherwise meet: `export_a1` and the other outputs named after a definition say\nonly that the definition's own words are met, before those sections are\napplied.",
+      "`exceptions_to_check` lists the sections that may make the activity no\nexport or reexport after all, and that the model does not decide. When\n`destination_not_stated` holds, the event is an export but the text names no\ndestination for it, so an empty `destinations` does not mean there is none\n(README question 91)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration enumeration Place:\n  -- UnitedStates\n  -- Abroad content G.Country\n\n## The facts § 734.18(a)(5) asks about \"technology\" or \"software\".\ndeclaration structure Protection:\n  data unclassified content boolean\n  ## (b)(i): not in unencrypted form between the originator (or its in-country\n  ## security boundary) and the intended recipient (or its boundary).\n  data never_unencrypted_in_between content boolean\n  ## (b)(ii).\n  data decryption_means_given_to_third_party content boolean\n  ## (a)(5)(iii): FIPS 140-2 (or successor) modules, supplemented as the\n  ## paragraph says in accordance with NIST guidance.\n  data fips_140_modules_and_nist_procedures content boolean\n  ## (a)(5)(iii): \"other equally or more effective cryptographic means\".\n  data equally_effective_means content boolean\n  ## (a)(5)(iv). Data in transit via the internet is not stored (Note 1).\n  data intentionally_stored_in content list of G.Country\n\ndeclaration enumeration MovedItem:\n  -- Commodity\n  -- TechnologyOrSoftware content Protection\n\ndeclaration structure Movement:\n  data item content MovedItem\n  data origin content Place\n  data final_destination content Place\n  data transit content list of G.Country\n\ndeclaration enumeration ReleasedContent:\n  -- Technology\n  -- SourceCode\n  -- EncryptionSourceCode\n  -- ObjectCode\n\n## The staffing agency of a contract employee (§ 734.20(d)(2), note).\ndeclaration structure AgencyFacts:\n  data no_role_other_than_providing_individual content boolean\n  data no_access_to_controlled_technology content boolean\n\ndeclaration enumeration Secondment:\n  -- NotSeconded\n  -- SecondedByAgency content AgencyFacts\n\n## The conditions of § 734.20(d)(2)(ii)(A) to (D).\ndeclaration structure ContractFacts:\n  data long_term_at_entity_locations content boolean\n  data under_entity_direction_and_control content boolean\n  data full_time_and_exclusive content boolean\n  data nondisclosure_certification content boolean\n  data secondment content Secondment\n\ndeclaration enumeration Employment:\n  -- NotEmployed\n  ## Employed by the entity permanently, for not less than a year.\n  -- EmployedForAtLeastAYear\n  -- ContractEmployee content ContractFacts\n\n## The conditions of § 734.20(c)(5)(ii)(A) to (E).\ndeclaration structure EmployeeScreening:\n  data screening_process_and_nda content boolean\n  data screens_for_substantive_contacts content boolean\n  ## The employee has \"substantive contacts\" ((d)(1)) with D:5 countries.\n  data has_substantive_contacts content boolean\n  ## BIS has determined that the contacts raise no risk of diversion.\n  data bis_determined_otherwise content boolean\n  data security_plan_with_screening_procedures content boolean\n  data keeps_records content boolean\n  data makes_plans_and_records_available content boolean\n\ndeclaration structure ReleasingEntityAndRecipient:\n  data entity_outside_us content boolean\n  ## By a license, a license exception, or because none is required.\n  data entity_authorized_to_receive content boolean\n  ## (a)(2): \"knowledge\" that the person's most recent country is one to which\n  ## export from the United States would be authorized without a license.\n  data knows_export_to_recipient_country_authorized content boolean\n  data bona_fide_employee content boolean\n  data employment content Employment\n  data proscribed_person content boolean\n  ## Every country the person is a national of.\n  data nationalities content list of G.Country\n  ## The release takes place entirely within the country in `location`.\n  data entirely_within_location content boolean\n  ## Where the entity is located, conducts official business, or operates.\n  data entity_countries content list of G.Country\n  data effective_diversion_procedures content boolean\n  data host_government_security_clearance content boolean\n  data screening content EmployeeScreening\n  data uk_itar_126_18 content boolean\n  data canada_itar_126_18 content boolean\n  data australia_itar_3_7b content boolean\n  data netherlands_itar_3_7c content boolean\n\ndeclaration enumeration DeemedReexportFacts:\n  -- NotGiven\n  -- Given content ReleasingEntityAndRecipient\n\ndeclaration structure Release:\n  data released content ReleasedContent\n  data location content Place\n  data recipient_foreign_person content boolean\n  ## Most recent country of citizenship or permanent residency.\n  data recipient_country content G.Country\n  ## The facts § 734.20 asks about.\n  data deemed_reexport_facts content DeemedReexportFacts\n\ndeclaration structure SpacecraftTransfer:\n  data transferor content Place\n  data logistics_assembly_or_servicing content boolean\n  ## Every country the recipient is in or a national of.\n  data recipient_countries content list of G.Country\n\ndeclaration structure EndUseOrUserChange:\n  data country content G.Country\n  data technology_or_software content boolean\n  ## Every person the item is transmitted or transferred between or among is\n  ## someone who is not a \"foreign person\".\n  data no_foreign_person_involved content boolean\n  ## The transfer results in a release to a foreign person or to a person\n  ## prohibited from receiving the \"technology\" or \"software\".\n  data releases_to_foreign_or_prohibited_person content boolean\n\ndeclaration structure EmbassyTransfer:\n  ## Encryption source code or object code \"software\" (§ 772.1).\n  data encryption_software content boolean\n  data country content G.Country\n  data protection content Protection\n\n## The measures of § 734.17(c)(1) to (3).\ndeclaration structure InternetTransferMeasures:\n  data address_check content boolean\n  data notice content boolean\n  data acknowledgment content boolean\n\ndeclaration structure MakingAvailable:\n  ## Controlled for \"EI\" reasons under ECCN 5D002.\n  data ei_controlled_5d002 content boolean\n  ## Available over communications facilities accessible to persons outside\n  ## the United States.\n  data accessible_outside_us content boolean\n  data adequate_precautions content boolean\n  ## An Internet transfer of a product eligible under § 740.17(b)(2).\n  data internet_transfer_of_740_17_b2_product content boolean\n  data measures content InternetTransferMeasures\n  data protection content Protection\n\ndeclaration enumeration Event:\n  -- Movement content Movement\n  -- Release content Release\n  -- SpacecraftTransfer content SpacecraftTransfer\n  -- EndUseOrUserChange content EndUseOrUserChange\n  -- EmbassyTransfer content EmbassyTransfer\n  -- MakingAvailable content MakingAvailable\n  -- LaunchIntoSpace\n\ndeclaration enumeration Activity:\n  -- Export\n  -- Reexport\n  -- TransferInCountry\n  -- NoActivity\n\n## Sections that may still change the answer. § 734.17: only for a release of\n## encryption source code (README question 88). § 734.20: only for a deemed\n## reexport whose § 734.20 facts are not given.\ndeclaration enumeration ExceptionToCheck:\n  -- Section734_17\n  -- Section734_20\n\n## The paragraphs that make an event no activity: those of § 734.18 that need\n## facts of their own, and those of § 734.20.\ndeclaration enumeration NonActivity:\n  -- Section734_18_a_1\n  -- Section734_18_a_3\n  -- Section734_18_a_5\n  -- Section734_20_a\n  -- Section734_20_b\n  -- Section734_20_c\n\ndeclaration unprotected content Protection\n  equals Protection {\n    -- unclassified: false\n    -- never_unencrypted_in_between: false\n    -- decryption_means_given_to_third_party: false\n    -- fips_140_modules_and_nist_procedures: false\n    -- equally_effective_means: false\n    -- intentionally_stored_in: []\n  }\n\ndeclaration in_place content boolean\n  depends on p content Place, c content G.Country\n  equals\n    match p with pattern\n    -- UnitedStates: false\n    -- Abroad content a: a = c\n\ndeclaration scope ActivityDefinitions:\n  input event content Event\n  input item_subject_to_ear content boolean\n  output export_a1 condition\n  output export_a2 condition\n  output export_a3 content list of G.Country\n  output reexport_a1 condition\n  output reexport_a2 condition\n  output reexport_a3 content list of G.Country\n  output transfer_in_country condition\n  output embassy_transfer condition\n  output making_available condition\n  internal precaution_c1 condition\n  internal precaution_c2 condition\n  internal precaution_c3 condition\n  internal protection content Protection\n  internal a5_unclassified condition\n  internal a5_end_to_end condition\n  internal a5_cryptography condition\n  internal a5_not_stored_in_d5 condition\n  output launch_into_space condition\n  output transfer_among_non_foreign_persons condition\n  output protected_sending_or_storage condition\n  internal release_facts content list of ReleasingEntityAndRecipient\n  internal release_location content list of G.Country\n  internal permanent_and_regular_employee condition\n  internal bona_fide_permanent_not_proscribed condition\n  internal situation_c5_ii condition\n  output authorized_release condition\n  output release_to_a5_national condition\n  output release_to_other_national condition\n  output not_an_activity_under content list of NonActivity\n  output activity content Activity\n  output deemed condition\n  output destinations content list of G.Country\n  output destination_not_stated condition\n  output exceptions_to_check content list of ExceptionToCheck"
+      },
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  definition activity equals\n    if number of not_an_activity_under > 0 then Activity.NoActivity\n    else if export_a1 or export_a2 or number of export_a3 > 0\n      or embassy_transfer or making_available\n    then Activity.Export\n    else if reexport_a1 or reexport_a2 or number of reexport_a3 > 0\n    then Activity.Reexport\n    else if transfer_in_country then Activity.TransferInCountry\n    else Activity.NoActivity\n\n  rule deemed under condition\n    (export_a2 or reexport_a2) and not (activity = Activity.NoActivity)\n  consequence fulfilled\n\n  definition destinations equals\n    if activity = Activity.NoActivity then []\n    else\n      match event with pattern\n      -- Movement content m:\n           (match m.final_destination with pattern\n            -- UnitedStates: []\n            -- Abroad content d: [d])\n      -- Release content r: [r.recipient_country]\n      -- SpacecraftTransfer content s: export_a3 ++ reexport_a3\n      -- EndUseOrUserChange content c: [c.country]\n      -- EmbassyTransfer content t: [t.country]\n      -- MakingAvailable content a: []\n      -- LaunchIntoSpace: []\n\n  rule destination_not_stated under condition\n    activity = Activity.Export and making_available\n  consequence fulfilled\n\n  definition exceptions_to_check equals\n    match activity with pattern\n    -- Export:\n         if event with pattern Event.Release content r and\n           r.released = ReleasedContent.EncryptionSourceCode\n         then [Section734_17]\n         else []\n    -- Reexport:\n         if reexport_a2 and number of release_facts = 0\n         then [Section734_20]\n         else []\n    -- TransferInCountry: []\n    -- NoActivity: []"
+      }
+     ],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 46
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(a)",
+     "heading": "§ 734.13(a)",
+     "quote": "(a) Except as set forth in § 734.17 or § 734.18, Export means:",
+     "notes": [
+      "§ 734.17 is in `s734_17.catala_en` and § 734.18 in `s734_18.catala_en`; both\nfeed `activity`, above. The three alternatives are (1) to (3) below."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 389,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:361ef2ee678bd7be",
+      "code_reviewed_against": "sha256:361ef2ee678bd7be",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "§ 734.17 and § 734.18 applied in activity; Section734_17 stays in exceptions_to_check for a release of encryption source code (README question 88). ActivityDefinitions is not connected to S736_2, decided with the maintainer on 2026-12-21 (issue #18).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(a)(1)",
+     "heading": "§ 734.13(a)(1)",
+     "quote": "(1) An actual shipment or transmission out of the United States, including the sending or taking of an item out of the United States, in any manner;",
+     "notes": [
+      "A movement that starts in the United States and ends in a foreign country.\nA movement from the United States into the United States is not \"out of\" it."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule export_a1 under condition\n    event with pattern Event.Movement content m and\n      (m.origin = Place.UnitedStates and\n       not (m.final_destination = Place.UnitedStates))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 396,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6ff8c324cecaa832",
+      "code_reviewed_against": "sha256:6ff8c324cecaa832",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Movement from the United States to a foreign country. Does not require the item to be subject to the EAR.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(a)(2)",
+     "heading": "§ 734.13(a)(2)",
+     "quote": "(2) Releasing or otherwise transferring “technology” or source code (but not object code) to a foreign person in the United States (a “deemed export”);",
+     "notes": [],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  rule export_a2 under condition\n    event with pattern Event.Release content r and\n      (r.location = Place.UnitedStates and\n       r.recipient_foreign_person and\n       not (r.released = ReleasedContent.ObjectCode))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 412,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:749e4f0f1ae240b0",
+      "code_reviewed_against": "sha256:749e4f0f1ae240b0",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Release in the United States to a foreign person (input recipient_foreign_person) of technology or source code, not object code. Whether an act is a release is the user's judgment (choosing the Release event).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(a)(3)",
+     "heading": "§ 734.13(a)(3)",
+     "quote": "(3) Transferring by a person in the United States of registration, control, or ownership of:",
+     "notes": [
+      "The transferor is in the United States. `export_a3` lists the recipient\ncountries that make the transfer an export under (i) or (ii)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope ActivityDefinitions:\n  definition export_a3 equals\n    match event with pattern\n    -- SpacecraftTransfer content s:\n         if s.transferor = Place.UnitedStates and item_subject_to_ear\n         then\n           (if s.logistics_assembly_or_servicing\n            then s.recipient_countries\n            else list of c among s.recipient_countries such that G.in_d5 of c)\n         else []\n    -- anything: []"
+      }
+     ],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 426,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:e172ac768e1c4a65",
+      "code_reviewed_against": "sha256:e172ac768e1c4a65",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Transferor in the United States; spacecraft subject to the EAR (item_subject_to_ear). Returns the recipient countries that qualify under (i) or (ii).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(a)(3)(i)",
+     "heading": "§ 734.13(a)(3)(i)",
+     "quote": "(i) A spacecraft subject to the EAR that is not eligible for export under License Exception STA (i.e., spacecraft that provide space-based logistics, assembly or servicing of any spacecraft) to a person in or a national of any other country; or",
+     "notes": [
+      "Whether the spacecraft is one that provides \"space-based logistics, assembly\nor servicing of any spacecraft\" is the input `logistics_assembly_or_servicing`.\nThe \"i.e.\" is read as defining which spacecraft are not eligible for STA, so\nSTA's own terms (§ 740.20, not modelled) are not consulted (README question\n86). \"Any other country\" is any country other than the United States: every\ncountry the recipient is in or a national of counts. The spacecraft must be\nsubject to the EAR (`item_subject_to_ear`); (a)(1) and (a)(2) do not say so,\nand do not consult it."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 447,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:cda100284d55b136",
+      "code_reviewed_against": "sha256:cda100284d55b136",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Input logistics_assembly_or_servicing; the 'i.e.' read as defining the STA-ineligible spacecraft, so § 740.20 is not consulted (README question 86). 'Any other country' = any country other than the United States.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(a)(3)(ii)",
+     "heading": "§ 734.13(a)(3)(ii)",
+     "quote": "(ii) Any other spacecraft subject to the EAR to a person in or a national of a Country Group D:5 country.",
+     "notes": [
+      "Any country the recipient is in or a national of that is in Country Group\nD:5. Coded under (a)(3)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 460,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:44f122fe97610828",
+      "code_reviewed_against": "sha256:44f122fe97610828",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Recipient countries in Country Group D:5. Coded under (a)(3).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(b)",
+     "heading": "§ 734.13(b)",
+     "quote": "(b) Any release in the United States of “technology” or source code to a foreign person is a deemed export to the foreign person's most recent country of citizenship or permanent residency.",
+     "notes": [
+      "The destination of a deemed export is the input `recipient_country`. The\nuser enters the most recent of the person's countries of citizenship or\npermanent residency (README question 85). Coded in `destinations`, above."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 467,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4822ebbc06e359ba",
+      "code_reviewed_against": "sha256:4822ebbc06e359ba",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Destination of a deemed export: input recipient_country, the most recent country of citizenship or permanent residency, chosen by the user (README question 85). Coded in destinations.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "734.13(c)",
+     "heading": "§ 734.13(c)",
+     "quote": "(c) The export of an item that will transit through a country or countries to a destination identified in the EAR is deemed to be an export to that destination.",
+     "notes": [
+      "The destination of a movement is its final destination, not the countries it\ntransits (`transit`, which is kept as data and not used). Coded in\n`destinations`, above. \"A destination identified in the EAR\" is read as any\ndestination the EAR names, as every row of the Country Chart is (README\nquestion 87)."
+     ],
+     "code": [],
+     "file": "ear/part_734/s734_13.catala_en",
+     "line": 475,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f32025f803bb10cf",
+      "code_reviewed_against": "sha256:f32025f803bb10cf",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Destination is the movement's final destination; transit kept as data, not used. 'A destination identified in the EAR' read as any destination (README question 87).",
+      "guidance": []
+     }
+    }
+   ]
+  },
+  {
+   "file": "ear/part_736/s736_2.catala_en",
+   "title": "§ 736.2 General prohibitions and determination of applicability",
+   "blocks": [
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 736.2 General prohibitions and determination of applicability",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 736.1 Introduction",
+     "notes": [
+      "Source: eCFR, 15 CFR 736.1, as of 2026-12-15. See `VERSION.md`.",
+      "§ 736.1 introduces Part 736. It sets no test of its own, so nothing here is\ncode. It is included in `s736_2.catala_en`, the general prohibitions and the\ntop-level scope, so that Part 736 reads in order."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_1.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.1 introductory text",
+     "heading": "§ 736.1 introductory text",
+     "quote": "In this part, references to the EAR are references to 15 CFR chapter VII, subchapter C. A person may undertake transactions subject to the EAR without a license or other authorization, unless the regulations affirmatively state such a requirement. As such, if an export, reexport, or activity is subject to the EAR, the general prohibitions contained in this part and the License Exceptions specified in part 740 of the EAR must be reviewed to determine if a license is necessary. In the case of all exports from the United States, you must document your export as described in part 762 of the EAR regarding recordkeeping and clear your export through the U.S. Customs Service as described in part 758 of the EAR regarding export clearance requirements. Also note that for short supply controls all prohibitions and License Exceptions are in part 754 of the EAR.",
+     "notes": [
+      "The second sentence is the EAR's default: no license unless the regulations\n\"affirmatively state such a requirement\". The model does not apply that\ndefault. Each general prohibition comes out as *applies*, *does not apply* or\n*not modelled* (see `s736_2.catala_en`), and \"nothing found\" is never read as\n\"no license required\" while parts of the EAR are not modelled (decided in\nissue #14). The recordkeeping, export clearance and short supply references\nare procedural and not modelled. \"The U.S. Customs Service\" is a stale name\n(now U.S. Customs and Border Protection); see the README questions."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_1.catala_en",
+     "line": 9,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:dcef8c78f6c92e2b",
+      "code_reviewed_against": "sha256:dcef8c78f6c92e2b",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Introduction; no test. The model does not apply the default of the second sentence (no license unless the EAR says so): each general prohibition is applies, does not apply or not modelled (issue #14). Apparent drafting error: 'the U.S. Customs Service' is a stale name (now U.S. Customs and Border Protection); export clearance is not modelled. README question 46.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.1(a)",
+     "heading": "§ 736.1(a)",
+     "quote": "(a) In this part we tell you:",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_1.catala_en",
+     "line": 22,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:52b18a6a7b7542ff",
+      "code_reviewed_against": "sha256:52b18a6a7b7542ff",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Table of contents; no test.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.1(a)(1)",
+     "heading": "§ 736.1(a)(1)",
+     "quote": "(1) The facts that make your proposed export, reexport, or conduct subject to these general prohibitions, and",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_1.catala_en",
+     "line": 26,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:fbff241f5accb349",
+      "code_reviewed_against": "sha256:fbff241f5accb349",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Table of contents; no test.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.1(a)(2)",
+     "heading": "§ 736.1(a)(2)",
+     "quote": "(2) The ten general prohibitions.",
+     "notes": [
+      "A table of contents for the Part. No test."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_1.catala_en",
+     "line": 30,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:99a0999bf3e73be0",
+      "code_reviewed_against": "sha256:99a0999bf3e73be0",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Table of contents; no test.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.1(b)",
+     "heading": "§ 736.1(b)",
+     "quote": "(b) Your obligations under the ten general prohibitions and under the EAR depend in large part upon the five types of information described in § 736.2(a) of this part and upon the general prohibitions described in § 736.2(b) of this part. The ten general prohibitions contain cross-references to other parts of the EAR that further define the breadth of the general prohibitions. For that reason, this part is not freestanding. In part 732, we provide certain steps you may follow in proper order to help you understand the general prohibitions and their relationship to other parts of the EAR.",
+     "notes": [
+      "\"This part is not freestanding\": each general prohibition is answered through\nthe Part it points to (GP 1 through § 738.4, GP 2 through § 734.4, GP 3\nthrough § 734.9). Part 732's \"certain steps you may follow\" are not quoted or\ncoded (issue #14)."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_1.catala_en",
+     "line": 36,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:687355e135cadabd",
+      "code_reviewed_against": "sha256:687355e135cadabd",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "No test. 'This part is not freestanding': each general prohibition is answered through the Part it points to. Part 732 is not quoted (issue #14).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.1(c)",
+     "heading": "§ 736.1(c)",
+     "quote": "(c) If you violate any of these ten general prohibitions, or engage in other conduct contrary to the Export Administration Act, the EAR, or any order, license, License Exception, or authorization issued thereunder, as described in part 764 of the EAR regarding enforcement, you will be subject to the sanctions described in that part.",
+     "notes": [
+      "Sanctions (Part 764). Not modelled.",
+      "Source: eCFR, 15 CFR 736.2, as of 2026-12-15. See `VERSION.md`.",
+      "This file holds the model's top-level scope, `GeneralProhibitions`. It is\nanchored in § 736.2, not Part 732 (decided in issue #14; see `PLAN.md`,\nslice 14). For each of the ten general prohibitions it returns one of three\nanswers:",
+      "* `Applies`: the prohibition applies. A license is needed unless a License\n  Exception or other authorization overcomes it. License Exceptions are not\n  modelled yet; when they are, they will answer \"is exception X available\",\n  not override this answer.\n* `DoesNotApply`: the prohibition, as its text reads, does not reach the\n  transaction.\n* `NotModelled`: the answer turns on parts of the EAR the model does not\n  reach yet. This is never \"no license required\".",
+      "General Prohibitions One to Three are modelled here, each through the Part it\npoints to: GP 1 through the Commerce Country Chart (§ 738.4) and the national\nsecurity and regional stability requirements of §§ 742.4(a) and 742.6(a)\n(decided in issue #164), GP 2 through\nde minimis (§ 734.4, via § 734.3), GP 3 through the Foreign-Direct Product\nrules (§ 734.9, via § 734.3). General Prohibitions Four to Ten are\n`NotModelled` until Parts 744 and 746 and the denial orders are (issues #108\nand #109). Their paragraphs are not quoted yet."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_1.catala_en",
+     "line": 45,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:39a4c23813b14cd7",
+      "code_reviewed_against": "sha256:39a4c23813b14cd7",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Sanctions (Part 764). Not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 2,
+     "text": "The facts the top-level scope needs",
+     "notes": [
+      "Besides the facts § 734.3 takes (and through it §§ 734.4 and 734.9), and the\nfacts the Country Chart takes (`chart_facts`, see `S738_4.CountryChart`), the\ntop-level scope needs:",
+      "* `activity`: whether the transaction is an export (from the United States),\n  a reexport or a transfer (in-country). Which one it is follows the\n  definitions in §§ 734.13 to 734.16. `S734_13.ActivityDefinitions` models\n  them but is not connected here yet, so it is an input. GP 2 and GP 3 also say \"export from abroad\", which § 734.14(a)(1)\n  covers as a reexport (\"from one foreign country to another foreign\n  country\"). It is entered as `Reexport` (see the README questions).\n* `deemed`: whether the export or reexport is a deemed one (§§ 734.13(b),\n  734.14(b)). The destination is then the foreign person's most recent country\n  of citizenship or permanent residency.\n* `rs_facts`: the facts § 742.6(a) takes (`S742_6.RsFacts`). § 742.4(a) takes\n  those they share from here too, so they are entered once.\n* `ns_facts`: the two facts only § 742.4(a) takes.",
+      "`chart_facts.refers_to_other_provision` says whether the ECCN's \"License\nRequirements\" section refers to a provision **other than § 742.4(a) or\n§ 742.6(a)**, which the model now reads for itself. `chart_outcome` is\ntherefore the chart's answer only, and does not mention those two sections.",
+      "The item's classification (`item.classification`) is the \"classification of\nthe item\" of § 736.2(a)(1), and `destination` is the destination of\n§ 736.2(a)(2). The same classification and destination go to § 734.3 and to\nthe Country Chart, so they cannot disagree.",
+      "The sub-scopes get the same facts the user gives the top-level scope.\n`uncoded_chart_footnotes` are the footnotes on the destination's chart row\nthat the model does not code: footnotes 2, 3 and 4 point to §§ 742.4(a) and\n742.6(a), which are modelled; footnote 5 is § 738.3(b) (Liechtenstein as\nSwitzerland); and footnotes 7 and 10 are coded in § 738.4. The others point\nto rules outside the chart (for example footnote 9, § 746.6), so a chart with\nno \"X\" for such a row does not settle GP 1.",
+      "§§ 742.4(a) and 742.6(a) assume that the item is subject to the EAR, so their\nrequirements are returned only if it is. They also cover transactions that no\ngeneral prohibition modelled here names, such as a transfer (in-country) of a\nU.S.-origin item within China: GP 1 to 3 are then `DoesNotApply`, but the\nrequirement is in `ns_requirements` or `rs_requirements` (decided with the user\non 2026-12-22, issue #164; README question 140).",
+      "General Prohibitions Four to Ten are not modelled."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration enumeration Activity:\n  -- Export              # from the United States (§ 734.13)\n  -- Reexport            # including \"export from abroad\" (§ 734.14)\n  -- TransferInCountry   # § 734.16\n\ndeclaration enumeration Outcome:\n  -- Applies\n  -- DoesNotApply\n  -- NotModelled\n\ndeclaration structure ChartFacts:\n  data columns content list of C.Column\n  data refers_to_other_provision content boolean\n  data listed_in_footnote_10 content boolean\n\ndeclaration structure NsOnlyFacts:\n  ## See S742_4.NsFacts. The other facts it takes come from S742_6.RsFacts.\n  data ns_entry_references_a_5 content boolean\n  data for_items_named_in_a_5_ii_B content boolean\n\ndeclaration scope GeneralProhibitions:\n  input item content T.ForeignProducedItem\n  input destination content G.Country\n  input activity content Activity\n  input deemed content boolean\n  input transaction content S734_9.Transaction\n  input scope_facts content S734_3.ScopeFacts\n  input de_minimis_facts content S734_4.DeMinimisFacts\n  input chart_facts content ChartFacts\n  input ns_facts content NsOnlyFacts\n  input rs_facts content S742_6.RsFacts\n  items_subject scope S734_3.ItemsSubjectToEar\n  chart scope S738_4.CountryChart\n  ns scope S742_4.NationalSecurityRequirement\n  rs scope S742_6.RegionalStabilityRequirement\n  output subject_to_ear condition\n  output controlled_for_a_reason condition\n  output chart_outcome content S738_4.Outcome\n  output chart_grounds content list of S738_4.Ground\n  output uncoded_chart_footnotes content list of integer\n  output fdp_rules content list of S734_9.FdpRule\n  ## What §§ 742.4(a) and 742.6(a) require, whichever general prohibition (if\n  ## any) reaches the transaction. Empty for an item not subject to the EAR.\n  output ns_requirements content list of S742_4.Requirement\n  output rs_requirements content list of S742_6.Requirement\n  ## The same, only if Hong Kong is to be treated as China.\n  output ns_hong_kong_not_determined content list of S742_4.Requirement\n  output rs_hong_kong_not_determined content list of S742_6.Requirement\n  output general_order_6_to_check content boolean\n  ## § 738.3(a)(1). False for an item not subject to the EAR.\n  output license_to_all_destinations content boolean\n  output ccl_requirement_not_in_742_6 content boolean\n  internal chart_grounds_outside_ns_rs content list of S738_4.Ground\n  output gp1_in_scope condition\n  output gp1 content Outcome\n  output gp2_in_scope condition\n  output gp2_a_above_de_minimis condition\n  output gp2 content Outcome\n  output gp3_in_scope condition\n  output gp3 content Outcome\n  output gp4 content Outcome\n  output gp5 content Outcome\n  output gp6 content Outcome\n  output gp7 content Outcome\n  output gp8 content Outcome\n  output gp9 content Outcome\n  output gp10 content Outcome\n\n## Whether the Country Chart marks a license requirement (§ 738.4(a)(2)(ii)(A)).\ndeclaration chart_requires_license content boolean\n  depends on o content S738_4.Outcome\n  equals\n    match o with pattern\n    -- S738_4.Outcome.LicenseRequired content grounds: true\n    -- anything: false"
+      },
+      {
+       "kind": "catala-metadata",
+       "text": "declaration activity_734_13 content S734_13.Activity\n  depends on a content Activity\n  equals\n    match a with pattern\n    -- Export: S734_13.Activity.Export\n    -- Reexport: S734_13.Activity.Reexport\n    -- TransferInCountry: S734_13.Activity.TransferInCountry\n\ndeclaration ns_facts_of content S742_4.NsFacts\n  depends on n content NsOnlyFacts, r content S742_6.RsFacts\n  equals S742_4.NsFacts {\n    -- camera_111000_elements_60_hz_or_less:\n         not r.over_111000_elements and not r.frame_rate_over_60_hz\n    -- camera_under_742_6_a_2_authorization:\n         r.authorized_under_a_2_iii or r.authorized_under_a_2_v\n    -- subject_under_734_4_a_8_or_734_9_k: r.subject_under_734_4_a_8_or_734_9_k\n    -- entity_location: r.entity_location\n    -- entity_in_equivalent_controls_country:\n         r.entity_in_equivalent_controls_country\n    -- entity_and_parent_headquarters: r.entity_and_parent_headquarters\n    -- ns_entry_references_a_5: n.ns_entry_references_a_5\n    -- for_items_named_in_a_5_ii_B: n.for_items_named_in_a_5_ii_B\n    -- employed_as_of_2024_09_06: r.employed_as_of_2024_09_06\n    -- prohibited_person_under_part_744: r.prohibited_person_under_part_744\n  }"
+      },
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  definition items_subject.item equals item\n  definition items_subject.destination equals destination\n  definition items_subject.transaction equals transaction\n  definition items_subject.facts equals scope_facts\n  definition items_subject.de_minimis_facts equals de_minimis_facts\n\n  definition chart.destination equals destination\n  definition chart.classification equals item.classification\n  definition chart.columns equals chart_facts.columns\n  definition chart.refers_to_other_provision equals\n    chart_facts.refers_to_other_provision\n  definition chart.listed_in_footnote_10 equals chart_facts.listed_in_footnote_10\n\n  definition chart_outcome equals chart.outcome\n  definition chart_grounds equals chart.grounds\n  definition uncoded_chart_footnotes equals\n    list of f among chart.footnotes_to_check such that\n      not (f = 2 or f = 3 or f = 4 or f = 5 or f = 7 or f = 10)\n  definition fdp_rules equals items_subject.fdp_rules\n\n  definition ns.classification equals item.classification\n  definition ns.columns equals chart_facts.columns\n  definition ns.activity equals activity_734_13 of activity\n  definition ns.deemed equals deemed\n  definition ns.destination equals destination\n  definition ns.facts equals ns_facts_of of ns_facts, rs_facts\n\n  definition rs.classification equals item.classification\n  definition rs.columns equals chart_facts.columns\n  definition rs.activity equals activity_734_13 of activity\n  definition rs.deemed equals deemed\n  definition rs.destination equals destination\n  definition rs.facts equals rs_facts\n\n  definition ns_requirements equals\n    if subject_to_ear then ns.requirements else []\n  definition rs_requirements equals\n    if subject_to_ear then rs.requirements else []\n  definition ns_hong_kong_not_determined equals\n    if subject_to_ear then ns.hong_kong_not_determined else []\n  definition rs_hong_kong_not_determined equals\n    if subject_to_ear then rs.hong_kong_not_determined else []\n  definition general_order_6_to_check equals\n    subject_to_ear and\n    (ns.general_order_6_to_check or rs.general_order_6_to_check)\n\n  definition license_to_all_destinations equals\n    subject_to_ear and\n    S738_4.license_to_all_destinations of item.classification, rs_facts.for_items\n\n  definition gp4 equals Outcome.NotModelled\n  definition gp5 equals Outcome.NotModelled\n  definition gp6 equals Outcome.NotModelled\n  definition gp7 equals Outcome.NotModelled\n  definition gp8 equals Outcome.NotModelled\n  definition gp9 equals Outcome.NotModelled\n  definition gp10 equals Outcome.NotModelled"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 52
+    },
+    {
+     "kind": "heading",
+     "level": 2,
+     "text": "§ 736.2(a) The facts that decide which prohibitions apply",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 265
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(a)",
+     "heading": "§ 736.2(a)",
+     "quote": "(a) Information or facts that determine the applicability of the general prohibitions. The following five types of facts determine your obligations under the ten general prohibitions and the EAR generally (also see other parts of the EAR where the license requirements and other EAR restrictions are specified in greater detail):",
+     "notes": [
+      "A list of the kinds of facts the user supplies. No test of its own."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 267,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f1eecebeb053f701",
+      "code_reviewed_against": "sha256:f1eecebeb053f701",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Lists the kinds of facts the user supplies; no test.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(a)(1)",
+     "heading": "§ 736.2(a)(1)",
+     "quote": "(1) Classification of the item. The classification of the item on the Commerce Control List (see part 774 of the EAR) or description of the item in supplements no. 2, 4, or 6 to part 746 of the EAR. For guidance on classifying items, see the Commerce Control List Order of Review in supplement no. 4 to part 774 and for determining licensing requirements using the Commerce Control List in supplement no. 1 to part 774 and the Commerce Country Chart in supplement no. 1 to part 738, see § 738.4;",
+     "notes": [
+      "The classification is the input `item.classification`, and the Country Chart\ncolumn identifiers read from the ECCN are the input `chart_facts.columns`\n(Part 774 is not modelled). Classification is a judgment and stays an input."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 273,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6a0af6725cffb8a7",
+      "code_reviewed_against": "sha256:6a0af6725cffb8a7",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Classification is an input: item.classification, with the Country Chart column identifiers as chart_facts.columns (Part 774 not modelled).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(a)(1) Note 1",
+     "heading": "§ 736.2(a)(1) Note 1",
+     "quote": "The description of items in supplements no. 2, 4, or 6 of part 746 are used for determining license requirements for Russia and Belarus under §§ 746.5 and 746.10. Items described in supplements no. 2, 4, or 6 in most cases are designated as EAR99 (subject to the EAR but not specifically listed on the Commerce Control List).",
+     "notes": [
+      "§§ 746.5 and 746.10 are both \"[Reserved]\" in the snapshot; the Russia and\nBelarus rules are now in § 746.8. Recorded as an apparent drafting error (see\nthe README questions). Supplements no. 2, 4 and 6 to part 746 are not\nmodelled; § 734.9(f) already takes \"identified in supplement no. 6 or 7\" as\nan input."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 281,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:a4ca5058b66bc0c7",
+      "code_reviewed_against": "sha256:a4ca5058b66bc0c7",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Apparent drafting error: refers to §§ 746.5 and 746.10 for Russia and Belarus, both [Reserved] in the snapshot; the rules are now in § 746.8. Supplements no. 2, 4 and 6 to part 746 are not modelled. README question 47.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(a)(2)",
+     "heading": "§ 736.2(a)(2)",
+     "quote": "(2) Destination. The country of ultimate destination for an export, reexport, or transfer (in-country) (see parts 738 and 774 of the EAR concerning the Country Chart and the Commerce Control List for export and reexport license requirements and part 746 for additional license requirements based on embargoes and other special controls for exports, reexports, or certain transfers (in-country));",
+     "notes": [
+      "The input `destination`, a row of the Country Chart (§ 738.3(b))."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 291,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:3912776ac5d31169",
+      "code_reviewed_against": "sha256:3912776ac5d31169",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "The destination is an input, a row of the Country Chart (§ 738.3(b)).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(a)(3)",
+     "heading": "§ 736.2(a)(3)",
+     "quote": "(3) End user or end use. The ultimate end user (see General Prohibition Four (paragraph (b)(4) of this section) and supplement no. 1 to part 764 of the EAR for references to persons with whom your transaction may not be permitted; see General Prohibition Five (Paragraph (b)(5) of this section) and part 744 for references to end users for whom you may need an export, reexport, or transfer (in-country) license). Certain EAR requirements (e.g., §§ 734.9(e), 744.11(a)), and 744.15(b)) extend to all parties to the transaction as described in § 748.5(c) through (f). Many of the end-use controls in part 744 specify destinations or Country Groups as part of the criteria for defining the scope of the end use controls.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 297,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ce2ec9ae28ebc5ac",
+      "code_reviewed_against": "sha256:ce2ec9ae28ebc5ac",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "End user: for General Prohibitions Four to Ten, not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(a)(4)",
+     "heading": "§ 736.2(a)(4)",
+     "quote": "(4) End-use. The ultimate end-use (see General Prohibition Five (paragraph (b)(5) of this section) and part 744 of the EAR for general end-use restrictions); and",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 301,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:d3a77d128ad245dd",
+      "code_reviewed_against": "sha256:d3a77d128ad245dd",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "End use: for General Prohibitions Four to Ten, not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(a)(5)",
+     "heading": "§ 736.2(a)(5)",
+     "quote": "(5) Conduct. Conduct such as contracting, financing, and freight forwarding in support of a proliferation project or a 'military-intelligence end use' or a 'military-intelligence end user,' as described in part 744 of the EAR.",
+     "notes": [
+      "End user, end use and conduct matter for General Prohibitions Four to Ten,\nwhich are not modelled. § 734.9's own end-use and party facts are inputs\nthere (`transaction`)."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 305,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6cd4f1ba2ac55e6c",
+      "code_reviewed_against": "sha256:6cd4f1ba2ac55e6c",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Conduct: for General Prohibitions Four to Ten, not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 2,
+     "text": "§ 736.2(b) The general prohibitions",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 313
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)",
+     "heading": "§ 736.2(b)",
+     "quote": "(b) General prohibitions. The following ten general prohibitions describe certain exports, reexports, transfers (in-country), and other conduct, subject to the scope of the EAR, in which you may not engage unless you either have a license from the Bureau of Industry and Security (BIS) or qualify under part 740 of the EAR for a License Exception from each applicable general prohibition in this paragraph. The License Exceptions at part 740 of the EAR apply only to General Prohibitions One (Exports and Reexports in the Form Received), Two (Parts and Components Reexports), and Three (Foreign-Produced “Direct Product” Reexports); however, selected License Exceptions are specifically referenced and authorized in part 746 of the EAR concerning embargo destinations and in § 744.2(c) of the EAR regarding nuclear end-uses and in § 744.11 and in supplement no. 4 to part 744—Entity List.",
+     "notes": [
+      "\"Subject to the scope of the EAR\": General Prohibitions One to Three reach\nonly items subject to the EAR under § 734.3, so each of them is\n`DoesNotApply` for an item that is not. The License Exception sentences are\nnot modelled here: `Applies` means a license is needed unless an exception or\nother authorization overcomes it."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  rule subject_to_ear under condition items_subject.subject_to_ear\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 315,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:924e735904a56ff2",
+      "code_reviewed_against": "sha256:924e735904a56ff2",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "GP 1 to 3 reach only items subject to the EAR under § 734.3. License Exception sentences not modelled: Applies means a license is needed unless an exception or other authorization overcomes it. An item subject to the EAR only under the note to § 734.3(a)(4) (§ 740.17(a)) is reached by none of GP 1 to 3: README question 52.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 3,
+     "text": "General Prohibition One",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 331
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(1)",
+     "heading": "§ 736.2(b)(1)",
+     "quote": "(1) General Prohibition One—Export and reexport of controlled items to listed countries (Exports and Reexports). You may not, without a license or License Exception, export any item subject to the EAR to another country or reexport any item of U.S.-origin if each of the following is true:",
+     "notes": [
+      "Two transactions are caught: an export (from the United States) of any item\nsubject to the EAR, and a reexport of a U.S.-origin item. A transfer\n(in-country) is not named, nor is the reexport of a foreign-made item; those\nare for GP 2 and GP 3. U.S. origin is § 734.3's input `us_origin`."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  rule gp1_in_scope under condition\n    subject_to_ear and\n    (activity = Activity.Export or\n     (activity = Activity.Reexport and scope_facts.us_origin))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 333,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:872c455f92b3c596",
+      "code_reviewed_against": "sha256:872c455f92b3c596",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Export (from the United States) of any item subject to the EAR, or reexport of a U.S.-origin item. Transfers (in-country) are not named; §§ 742.4(a) and 742.6(a) requirements for them are returned in ns_requirements and rs_requirements. Whether the transaction is an export, reexport or transfer is an input (S734_13 is not connected). README questions 48 and 140.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(1)(i)",
+     "heading": "§ 736.2(b)(1)(i)",
+     "quote": "(i) The item is controlled for a reason indicated in the applicable Export Control Classification Number (ECCN), and",
+     "notes": [
+      "An item classified EAR99 has no ECCN and so no reason for control. Any item\nwith an ECCN is read as controlled for the reasons its \"License Requirements\"\nsection gives, which are the column identifiers the user enters. Used by GP 2\n(B) too."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  rule controlled_for_a_reason under condition\n    match item.classification with pattern\n    -- T.Classification.Ccl content e: true\n    -- T.Classification.Ear99: false\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 351,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:df1f8de5d99308ab",
+      "code_reviewed_against": "sha256:df1f8de5d99308ab",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Read as: the item has an ECCN (is not EAR99). Its reasons for control are the column identifiers the user enters.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(1)(ii)",
+     "heading": "§ 736.2(b)(1)(ii)",
+     "quote": "(ii) Export to the country of destination requires a license for the control reason as indicated on the Country Chart at part 738 of the EAR. (The scope of this prohibition is determined by the correct classification of your item and the ultimate destination as that combination is reflected on the Country Chart.) 1 Note that each License Exception described at part 740 of the EAR supersedes General Prohibition One if all terms and conditions of a given License Exception are met by the exporter or reexporter.",
+     "notes": [
+      "The \"1\" after \"Country Chart.)\" is the mark of footnote 1, below. The last\nsentence, on License Exceptions, is not modelled.",
+      "Decided with the user on 2026-12-22 (issue #164):",
+      "* A license requirement of § 742.4(a) or § 742.6(a) counts here even if the\n  Country Chart does not show it, as with § 742.6(a)(6). \"As indicated on the\n  Country Chart\" read alone would leave those requirements outside GP 1, but\n  footnote 1 speaks of controls \"not specified on the Country Chart\", and\n  § 740.1(a) describes GP 1 by what the ECCNs indicate (README question 136).\n* For the NS and RS columns, §§ 742.4(a) and 742.6(a) decide and the chart does\n  not. They agree on every row with cells, except where the text exempts\n  something the chart cannot show, such as a camera authorized under\n  § 742.6(a)(2)(iii). The chart decides the other columns (README question\n  137).\n* For Cuba, Iran and North Korea, whose rows have no cells, GP 1 applies when\n  § 742.4(a) or § 742.6(a) requires a license, and is otherwise not modelled\n  (README question 138). A destination not on the chart is handled the same way.",
+      "§ 738.3(a)(1) lists ECCNs that need a license \"for all destinations\" without the\nchart. They count under GP 1 too, for every destination (issue #166): footnote 1\npoints to \"part 738 of the EAR\" for such controls. What \"software\" or\n\"technology\" is for is `rs_facts.for_items`, shared with § 742.6(a) (README\nquestion 141).",
+      "So GP 1 applies when either section requires a license, § 738.3(a)(1) does, or\nthe chart marks one in another column or by footnote 7 or 10. Otherwise it is not modelled if:",
+      "* a requirement depends on whether Hong Kong is treated as China;\n* the CCL states a requirement that § 742.6(a) does not (below);\n* the ECCN refers to a provision other than §§ 742.4(a) and 742.6(a)\n  (§ 738.4(a)(1)); footnote 1 points the same way;\n* the row has no cells, or the destination is not on the chart; or\n* the row carries a footnote the model does not code (1, 6, 8 and 9).",
+      "Only when none of these holds does GP 1 not apply.",
+      "The CCL controls 3A069 and 3E069 to Macau and Country Group D:5, 3A999 to Iraq,\nand 9A004.y to China, Russia and Venezuela for RS reasons, but the text of\n§ 742.6(a) does not (README questions 126 and 127). These are written out here,\nfrom the CCL as of 2026-12-15, so that GP 1 is not cleared by the gap. Part 774\nis not pinned, so **no check will notice if these entries change** (README\nquestion 139). Hong Kong is treated as China here, which can only make GP 1 not\nmodelled.",
+      "In the last step `LicenseRequired` can only rest on an \"X\" in an NS or RS\ncolumn, for a transaction that §§ 742.4(a) and 742.6(a) exempt."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration ccl_requirement_missing_from_742_6 content boolean\n  depends on classification content T.Classification,\n    destination content G.Country\n  equals\n    (T.matches_any of classification, [\n       T.entry of 3, T.ProductGroup.A, 69;\n       T.entry of 3, T.ProductGroup.E, 69 ] and\n     S742_4.macau_or_d5 of destination, true) or\n    (T.matches of classification, (T.entry of 3, T.ProductGroup.A, 999) and\n     destination = G.Country.Iraq) or\n    (T.matches of classification, (T.Eccn {\n       -- category: 9\n       -- product_group: T.ProductGroup.A\n       -- entry_number: 4\n       -- paragraph: [ T.ParagraphStep.Letter content 25 ]\n     }) and\n     (destination = G.Country.China or destination = G.Country.HongKong or\n      destination = G.Country.Russia or destination = G.Country.Venezuela))\n\ndeclaration is_ns_or_rs_ground content boolean\n  depends on g content S738_4.Ground\n  equals\n    match g with pattern\n    -- S738_4.Ground.ChartColumn content c:\n         c = C.Column.NS1 or c = C.Column.NS2 or\n         c = C.Column.RS1 or c = C.Column.RS2\n    -- S738_4.Ground.ChartFootnote content n: false"
+      },
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  definition ccl_requirement_not_in_742_6 equals\n    ccl_requirement_missing_from_742_6 of item.classification, destination\n\n  definition chart_grounds_outside_ns_rs equals\n    list of g among chart.grounds such that not (is_ns_or_rs_ground of g)\n\n  definition gp1 equals\n    if not gp1_in_scope or not controlled_for_a_reason\n    then Outcome.DoesNotApply\n    else if number of ns_requirements > 0 or number of rs_requirements > 0 or\n            license_to_all_destinations or\n            number of chart_grounds_outside_ns_rs > 0\n    then Outcome.Applies\n    else if number of ns_hong_kong_not_determined > 0 or\n            number of rs_hong_kong_not_determined > 0 or\n            ccl_requirement_not_in_742_6 or\n            chart_facts.refers_to_other_provision or\n            number of uncoded_chart_footnotes > 0\n    then Outcome.NotModelled\n    else (\n      match chart.outcome with pattern\n      -- S738_4.Outcome.LicenseRequired content grounds: Outcome.DoesNotApply\n      -- S738_4.Outcome.NoChartRequirement: Outcome.DoesNotApply\n      -- anything: Outcome.NotModelled)"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 369,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:dac26207f6aebb6c",
+      "code_reviewed_against": "sha256:dac26207f6aebb6c",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The '1' after 'Country Chart.)' is the footnote mark. Decided with the user on 2026-12-22 (issue #164): a requirement of § 742.4(a) or § 742.6(a) counts even if it is not on the Country Chart; those sections decide the NS and RS columns and the chart the others, so an 'X' the text exempts does not count (permissive); for rows with no cells or destinations not on the chart, applies when either section requires a license, else not modelled. Also not modelled: Hong Kong not determined; the ECCN refers to a provision other than those two; a row footnote other than 2, 3, 4, 5, 7 or 10; and items only the CCL controls for RS reasons (3A069, 3E069, 3A999, 9A004.y), hand-written from the CCL as of 2026-12-15, which is not pinned. The ECCNs of § 738.3(a)(1) count for every destination. README questions 49 and 136 to 141. Last sentence (License Exceptions) not modelled.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(1)(ii) footnote 1",
+     "heading": "§ 736.2(b)(1)(ii) footnote 1",
+     "quote": "1 See part 738 of the EAR for selected controls that are not specified on the Country Chart.",
+     "notes": [
+      "Read with § 738.4(a)(1): the controls of §§ 738.3(a)(1), 742.4(a) and 742.6(a)\ncount under (ii), on the chart or not. Where the answer turns on another provision, GP 1 is\n`NotModelled` (see (ii) above)."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 479,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:fae1042506aa48f4",
+      "code_reviewed_against": "sha256:fae1042506aa48f4",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Implemented by (b)(1)(ii): requirements of §§ 738.3(a)(1), 742.4(a) and 742.6(a) count though not on the chart; other provisions give not modelled. README question 136.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 3,
+     "text": "General Prohibition Two",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 487
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(2)(i)",
+     "heading": "§ 736.2(b)(2)(i)",
+     "quote": "(2) General Prohibition Two—Reexport and export from abroad of foreign-made items incorporating more than a de minimis amount of controlled U.S. content (U.S. Content Reexports). (i) You may not, without a license or license exception, reexport or export from abroad foreign-made commodities that incorporate controlled U.S.-origin commodities, foreign-made commodities that are “bundled” with controlled U.S.-origin software, foreign-made software that is commingled with controlled U.S.-origin software, or foreign-made technology that is commingled with controlled U.S.-origin technology if such items require a license according to any of the provisions in the EAR and incorporate or are commingled with more than a de minimis amount of controlled U.S. content, as defined in § 734.4 of the EAR concerning the scope of the EAR.",
+     "notes": [
+      "GP 2 reaches the reexport (or \"export from abroad\", entered as `Reexport`) of\na foreign-made item that is subject to the EAR. Foreign-made is read as \"not\nof U.S. origin\" (§ 734.3's input `us_origin`).",
+      "Paragraph (i) is a complete sentence with two conditions: the item requires\na license \"according to any of the provisions in the EAR\", and it\nincorporates more than a de minimis amount of controlled U.S. content.\nParagraphs (A) to (C) below follow it with no words joining them to it.\n(A) restates the second condition; (B) and (C) narrow \"any of the provisions\nin the EAR\" to the Country Chart. The two readings agree when the chart marks\na license requirement, and then GP 2 applies. When it does not, (A) to (C)\nwould say GP 2 does not apply, but (i) would still ask about every other\nprovision of the EAR, most of which are not modelled. The model returns\n`NotModelled` there (see the README questions)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  rule gp2_in_scope under condition\n    subject_to_ear and activity = Activity.Reexport and\n    not scope_facts.us_origin\n  consequence fulfilled\n\n  definition gp2 equals\n    if not gp2_in_scope or not gp2_a_above_de_minimis\n    then Outcome.DoesNotApply\n    else if controlled_for_a_reason and chart_requires_license of chart.outcome\n    then Outcome.Applies\n    else Outcome.NotModelled"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 489,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6f6764da26628710",
+      "code_reviewed_against": "sha256:6f6764da26628710",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "(i) is a complete sentence ('if such items require a license according to any of the provisions in the EAR and incorporate ... more than a de minimis amount'); (A) to (C) follow with no words joining them to it, and (B) and (C) narrow it to the Country Chart. Code: applies when above de minimis and the chart marks a license requirement for the item's own ECCN; not modelled when above de minimis and the chart does not; does not apply otherwise. 'Export from abroad' is entered as a reexport (§ 734.14(a)(1)). Foreign-made read as not of U.S. origin. README questions 48 and 50.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(2)(i)(A)",
+     "heading": "§ 736.2(b)(2)(i)(A)",
+     "quote": "(A) It incorporates more than the de minimis amount of controlled U.S. content, as defined in § 734.4 of the EAR concerning the scope of the EAR;",
+     "notes": [
+      "More than the de minimis amount: § 734.3(a)(3)(i) (no de minimis level under\n§ 734.4(a), so any quantity counts) or § 734.3(a)(3)(ii) (above the levels of\n§ 734.4(c) or (d)). Whether content is \"controlled\" is the user's input there."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  rule gp2_a_above_de_minimis under condition\n    items_subject.a3_i_no_de_minimis_level or\n    items_subject.a3_ii_above_de_minimis\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 523,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6bc28f198b1eca45",
+      "code_reviewed_against": "sha256:6bc28f198b1eca45",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "More than de minimis: § 734.3(a)(3)(i) or (a)(3)(ii).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(2)(i)(B)",
+     "heading": "§ 736.2(b)(2)(i)(B)",
+     "quote": "(B) It is controlled for a reason indicated in the applicable ECCN; and",
+     "notes": [
+      "The same test as GP 1 (i), on the foreign-made item's own ECCN:\n`controlled_for_a_reason`, used in `gp2` above."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 539,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7c9ffdfcdb34b82b",
+      "code_reviewed_against": "sha256:7c9ffdfcdb34b82b",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Same test as GP 1 (i); code is under (b)(1)(i) and (b)(2)(i).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(2)(i)(C)",
+     "heading": "§ 736.2(b)(2)(i)(C)",
+     "quote": "(C) Its export to the country of destination requires a license for that control reason as indicated on the Country Chart. (The scope of this prohibition is determined by the correct classification of your foreign-made item and the ultimate destination, as that combination is reflected on the Country Chart.)",
+     "notes": [
+      "The Country Chart, for the foreign-made item's own column identifiers and the\ndestination: `chart_requires_license`, used in `gp2` above."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 546,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:db5fd9e8615724b9",
+      "code_reviewed_against": "sha256:db5fd9e8615724b9",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "The chart for the foreign-made item's own columns; code is under (b)(2)(i).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(2)(ii)",
+     "heading": "§ 736.2(b)(2)(ii)",
+     "quote": "(ii) Each License Exception described in part 740 of the EAR supersedes General Prohibition Two if all terms and conditions of a given License Exception are met by the exporter or reexporter.",
+     "notes": [
+      "License Exceptions (Part 740) are not modelled yet."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 553,
+     "sync": {
+      "status": "stub",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:9391b88674b80fd4",
+      "code_reviewed_against": "sha256:9391b88674b80fd4",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "License Exceptions (Part 740) not modelled yet.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 3,
+     "text": "General Prohibition Three",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 559
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(3)(i)",
+     "heading": "§ 736.2(b)(3)(i)",
+     "quote": "(3) General Prohibition Three—Foreign-direct product (FDP) rules. (i) You may not, without a license or license exception, export from abroad, reexport, or transfer (in-country) foreign-“direct products” or other foreign-produced items subject to the EAR pursuant to § 734.9 if such items are subject to a license requirement in part 736, 742, 744, 746, or 764 of the EAR.",
+     "notes": [
+      "GP 3 reaches an export from abroad (entered as `Reexport`), a reexport or a\ntransfer (in-country) of an item subject to the EAR under § 734.9\n(§ 734.3(a)(4) and (a)(5)). An export from the United States is not named.",
+      "The second condition, \"subject to a license requirement in part 736, 742,\n744, 746, or 764\", is not modelled: each FDP rule has its own license\nrequirement (for example § 744.11 or § 746.8, slice 12), and most of those\nParts are not modelled. §§ 742.4(a) and 742.6(a) are, but they are not connected\nto GP 3 yet. So GP 3 is `NotModelled` whenever the item is a foreign \"direct\nproduct\" caught by § 734.9, and `DoesNotApply` otherwise. `fdp_rules` lists\nthe FDP rules that caught it, so the user can follow each rule's pointer.",
+      "The list names Part 736 itself, and does not name Part 738 (see the README\nquestions)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope GeneralProhibitions:\n  rule gp3_in_scope under condition\n    subject_to_ear and items_subject.a4_a5_foreign_direct_product and\n    (activity = Activity.Reexport or activity = Activity.TransferInCountry)\n  consequence fulfilled\n\n  definition gp3 equals\n    if gp3_in_scope then Outcome.NotModelled else Outcome.DoesNotApply"
+      }
+     ],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 561,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:74386e1ed56691dc",
+      "code_reviewed_against": "sha256:74386e1ed56691dc",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "Reexport (including export from abroad) or transfer (in-country) of an item subject to the EAR under § 734.9. 'Subject to a license requirement in part 736, 742, 744, 746, or 764' is not modelled, so GP 3 is not modelled whenever § 734.9 catches the item, and does not apply otherwise. The list names Part 736 itself and not Part 738; an 'X' on the Country Chart is not treated as a Part 742 requirement. README question 51.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "736.2(b)(3)(ii)",
+     "heading": "§ 736.2(b)(3)(ii)",
+     "quote": "(ii) Each license exception described in part 740 of the EAR supersedes General Prohibition Three if all terms and conditions of a given license exception are met and none of the restrictions of § 740.2 or § 744.11(a) apply.",
+     "notes": [
+      "License Exceptions (Part 740) and the restrictions of § 740.2 and\n§ 744.11(a) are not modelled yet."
+     ],
+     "code": [],
+     "file": "ear/part_736/s736_2.catala_en",
+     "line": 591,
+     "sync": {
+      "status": "stub",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4a41f5ca1a6b33b7",
+      "code_reviewed_against": "sha256:4a41f5ca1a6b33b7",
+      "reviewed_by": "Claude, 2026-12-21. Not yet reviewed by a person.",
+      "drafting_notes": "License Exceptions (Part 740), and the restrictions of § 740.2 and § 744.11(a), not modelled yet.",
+      "guidance": []
+     }
+    }
+   ]
+  },
+  {
    "file": "ear/part_738/s738_4.catala_en",
    "title": "§§ 738.3 and 738.4 Using the Commerce Country Chart",
    "blocks": [
@@ -5652,6 +8344,1751 @@ window.EAR_LAW = {
       }
      ],
      "file": "ear/part_738/supp1_738_country_chart.catala_en",
+     "line": 1
+    }
+   ]
+  },
+  {
+   "file": "ear/part_742/s742_4.catala_en",
+   "title": "§ 742.4(a) National security (NS) license requirements",
+   "blocks": [
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 742.4(a) National security (NS) license requirements",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "Supplement No. 7 to Part 742: Description of Major Weapons Systems",
+     "notes": [
+      "Source: eCFR, Supplement No. 7 to 15 CFR Part 742, as of 2026-12-15. See\n`VERSION.md`.",
+      "Included in `s742_4.catala_en`. Quoted, with no code (decided with the user on\n2026-12-22, issue #41). The supplement decides nothing by itself. The one\nreference to it found in the EAR is in the licensing policy of § 742.4(b)(7)(i)\n(issue #28), for weapons systems \"such as, but not limited to, those described\nin supplement no. 7 to this part\". So an item or system that matches no\nparagraph below is not cleared, and nothing there depends on which paragraph\nmatches. Whether a system is one of these is a judgment for the user, even\nwhere a paragraph gives a number."
+     ],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (1)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (1)",
+     "quote": "(1) Battle Tanks: Tracked or wheeled self-propelled armored fighting vehicles with high cross-country mobility and a high-level of self protection, weighing at least 16.5 metric tons unladen weight, with a high muzzle velocity direct fire main gun of at least 75 millimeters caliber.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 15,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ec15830be9c4a617",
+      "code_reviewed_against": "sha256:ec15830be9c4a617",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (2)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (2)",
+     "quote": "(2) Armored Combat Vehicles: Tracked, semi-tracked, or wheeled self-propelled vehicles, with armored protection and cross-country capability, either designed and equipped to transport a squad of four or more infantrymen, or armed with an integral or organic weapon of a least 12.5 millimeters caliber or a missile launcher.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 19,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:0c9d84c1c79a477d",
+      "code_reviewed_against": "sha256:0c9d84c1c79a477d",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Apparent typo in the text: \"a least 12.5 millimeters\". No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (3)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (3)",
+     "quote": "(3) Large-Caliber Artillery Systems: Guns, howitzers, artillery pieces combining the characteristics of a gun or a howitzer, mortars or multiple-launch rocket systems, capable of engaging surface targets by delivering primarily indirect fire, with a caliber of 75 millimeters and above.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 23,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:5f5df381b148ad84",
+      "code_reviewed_against": "sha256:5f5df381b148ad84",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (4)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (4)",
+     "quote": "(4) Combat Aircraft: Fixed-wing or variable-geometry wing aircraft designed, equipped, or modified to engage targets by employing guided missiles, unguided rockets, bombs, guns, cannons, or other weapons of destruction, including versions of these aircraft which perform specialized electronic warfare, suppression of air defense or reconnaissance missions. The term “combat aircraft” does not include primary trainer aircraft, unless designed, equipped, or modified as described above.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 27,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:81da42b5ad2b1f75",
+      "code_reviewed_against": "sha256:81da42b5ad2b1f75",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (5)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (5)",
+     "quote": "(5) Attack Helicopters: Rotary-wing aircraft designed, equipped or modified to engage targets by employing guided or unguided anti-armor, air-to-surface, air-to-subsurface, or air-to-air weapons and equipped with an integrated fire control and aiming system for these weapons, including versions of these aircraft that perform specialized reconnaissance or electronic warfare missions.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 31,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:88dd644b0659df3d",
+      "code_reviewed_against": "sha256:88dd644b0659df3d",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (6)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (6)",
+     "quote": "(6) Warships: Vessels or submarines armed and equipped for military use with a standard displacement of 750 metric tons or above, and those with a standard displacement of less than 750 metric tons that are equipped for launching missiles with a range of at least 25 kilometers or torpedoes with a similar range.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 35,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4cf40a14c6bbf9e3",
+      "code_reviewed_against": "sha256:4cf40a14c6bbf9e3",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (7)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (7)",
+     "quote": "(7) Missiles and Missile Launchers:",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 39,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:c30630b189fdd51a",
+      "code_reviewed_against": "sha256:c30630b189fdd51a",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Heading of (a) to (c). No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (7)(a)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (7)(a)",
+     "quote": "(a) Guided or unguided rockets, or ballistic, or cruise missiles capable of delivering a warhead or weapon of destruction to a range of at least 25 kilometers, and those items that are designed or modified specifically for launching such missiles or rockets, if not covered by systems identified in paragraphs (1) through (6) of this Supplement. For purposes of this rule, systems in this paragraph include remotely piloted vehicles with the characteristics for missiles as defined in this paragraph but do not include ground-to-air missiles;",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 43,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:5f1f0d3ce2e90729",
+      "code_reviewed_against": "sha256:5f1f0d3ce2e90729",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (7)(b)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (7)(b)",
+     "quote": "(b) Man-Portable Air-Defense Systems (MANPADS); or",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 47,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:b959bfc9b1c93ebb",
+      "code_reviewed_against": "sha256:b959bfc9b1c93ebb",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (7)(c)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (7)(c)",
+     "quote": "(c) Unmanned Aerial Vehicles (UAVs) of any type, including sensors for guidance and control of these systems, except model airplanes.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 51,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:dff1c26943fcb56a",
+      "code_reviewed_against": "sha256:dff1c26943fcb56a",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (8)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (8)",
+     "quote": "(8) Offensive Space Weapons: Systems or capabilities that can deny freedom of action in space for the United States and its allies or hinder the United States and its allies from denying an adversary the ability to take action in space. This includes systems such as anti-satellite missiles, or other systems designed to defeat or destroy assets in space.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 55,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ce4d6541447b39b8",
+      "code_reviewed_against": "sha256:ce4d6541447b39b8",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (9)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (9)",
+     "quote": "(9) Command, Control, Communications, Computer, Intelligence, Surveillance, and Reconnaissance (C4ISR): Systems that support military commanders in the exercise of authority and direction over assigned forces across the range of military operations; collect, process, integrate, analyze, evaluate, or interpret information concerning foreign countries or areas; systematically observe aerospace, surface or subsurface areas, places, persons, or things by visual, aural, electronic, photographic, or other means; and obtain, by visual observation or other detection methods, information about the activities and resources of an enemy or potential enemy, or secure data concerning the meteorological, hydrographic, or geographic characteristics of a particular area, including Undersea communications. Also includes sensor technologies.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 59,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:6a46b4ed5436487f",
+      "code_reviewed_against": "sha256:6a46b4ed5436487f",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (10)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (10)",
+     "quote": "(10) Precision Guided Munitions (PGMs), including “smart bombs”: Weapons used in precision bombing missions such as specially designed weapons, or bombs fitted with kits to allow them to be guided to their target.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 63,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:fb0bbb35733f365c",
+      "code_reviewed_against": "sha256:fb0bbb35733f365c",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "Supp. 7 to Part 742, paragraph (11)",
+     "heading": "§ Supp. 7 to Part 742, paragraph (11)",
+     "quote": "(11) Night vision equipment: Any electro-optical device that is used to detect visible and infrared energy and to provide an image. This includes night vision goggles, forward-looking infrared systems, thermal sights, and low-light level systems that are night vision devices, as well as infrared focal plane array detectors and cameras specifically designed, developed, modified, or configured for military use; image intensification and other night sighting equipment or systems specifically designed, modified or configured for military use; second generation and above military image intensification tubes specifically designed, developed, modified, or configured for military use, and infrared, visible and ultraviolet devices specifically designed, developed, modified, or configured for military application.",
+     "notes": [
+      "Source: eCFR, 15 CFR 742.4(a), as of 2026-12-15. See `VERSION.md`.",
+      "`NationalSecurityRequirement` says which paragraphs of § 742.4(a) require a\nlicense for an item, an activity and a destination. An empty list means only\nthat § 742.4(a) requires none: the item may need a license for another reason\nfor control, or under Part 744 or 746. A requirement found here stands unless a\nLicense Exception applies. The licensing policy in § 742.4(b) to (d) is not\nquoted (issue #28).",
+      "Decided with the user on 2026-12-22 (issue #27): the scope follows the text and\nnot the Country Chart. `S736_2.GeneralProhibitions` uses it for General\nProhibition One, together with `S742_6` (issue #164). Decided with the user later that day (issue #41): the\ncountry of the entity in (a)(4)(ii)(B) is looked up in supplement no. 4 to part\n742 (generated), with Liechtenstein treated as Switzerland.",
+      "The inputs `activity`, `deemed` and `destination` are what\n`S734_13.ActivityDefinitions` computes. For a deemed export or reexport the\ndestination is the foreign person's most recent country of citizenship or\npermanent residency. The item is assumed to be subject to the EAR."
+     ],
+     "code": [],
+     "file": "ear/part_742/supp7_742.catala_en",
+     "line": 67,
+     "sync": {
+      "status": "input",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:b80089e8232f5c97",
+      "code_reviewed_against": "sha256:b80089e8232f5c97",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "No code: used only by the licensing policy in § 742.4(b)(7)(i) (issue #28).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "heading",
+     "level": 2,
+     "text": "Hong Kong",
+     "notes": [
+      "The text names Macau and Country Group D:5, and this model keeps Hong Kong as a\ndestination of its own in no Country Group (README question 60). If Hong Kong\nis to be treated as part of China, which is in D:1 and D:5, an empty answer\nwould be wrong. So the paragraphs are evaluated twice, with Hong Kong as in no\ngroup and with Hong Kong as in China's groups. `requirements` is the first\nanswer; `hong_kong_not_determined` lists the paragraphs that require a license\nonly on the second. It covers Hong Kong as a destination, a headquarters or the\ncountry of a foreign person, under (a)(4) and (a)(5) (README question 108)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration structure NsFacts:\n  ## 6A003.b.4.b: 111,000 or fewer elements, 60 Hz or less ((a)(2), (a)(3)).\n  data camera_111000_elements_60_hz_or_less content boolean\n  ## A camera exported or reexported pursuant to an authorization described in\n  ## § 742.6(a)(2)(iii) or (v) ((a)(3)).\n  data camera_under_742_6_a_2_authorization content boolean\n  data subject_under_734_4_a_8_or_734_9_k content boolean\n  ## The entity reexporting or exporting from abroad ((a)(4)(ii)(B), (C)).\n  ## Where that entity is located: not where the item is shipped from, and not\n  ## where the entity is headquartered ((a)(4)(ii)(B)).\n  data entity_location content S734_13.Place\n  data entity_in_equivalent_controls_country content boolean\n  data entity_and_parent_headquarters content list of S734_13.Place\n  ## The ECCN has an NS license requirement that references § 742.4(a)(5) for\n  ## this item.\n  data ns_entry_references_a_5 content boolean\n  ## The \"software\" or \"technology\" is for the items (a)(5)(ii)(B)(1) names.\n  data for_items_named_in_a_5_ii_B content boolean\n  ## An employee or contractor already employed, as of September 6, 2024, by\n  ## an entity subject to the control ((a)(5)(ii)(A)).\n  data employed_as_of_2024_09_06 content boolean\n  data prohibited_person_under_part_744 content boolean\n\ndeclaration enumeration Requirement:\n  -- NsColumn1                    # (a)(1)\n  -- NsColumn2                    # (a)(2)\n  -- NsCameras                    # (a)(3)\n  -- NsSemiconductorEquipment     # (a)(4)\n  -- NsWorldwide                  # (a)(5)\n\ndeclaration macau_or_d5 content boolean\n  depends on c content G.Country, hong_kong_as_china content boolean\n  equals\n    c = G.Country.Macau or G.in_d5 of c or\n    (hong_kong_as_china and c = G.Country.HongKong)\n\ndeclaration d1_or_d5 content boolean\n  depends on c content G.Country, hong_kong_as_china content boolean\n  equals\n    G.in_d1 of c or G.in_d5 of c or\n    (hong_kong_as_china and c = G.Country.HongKong)\n\n## The paragraphs, on one treatment of Hong Kong.\ndeclaration scope NsParagraphs:\n  input hong_kong_as_china content boolean\n  input classification content T.Classification\n  input columns content list of C.Column\n  input activity content S734_13.Activity\n  input deemed content boolean\n  input destination content G.Country\n  input facts content NsFacts\n  internal export_or_reexport content boolean\n  internal lower_specification_camera condition\n  internal a_1 condition\n  internal a_2 condition\n  internal a_3 condition\n  internal a_4_scope condition\n  internal a_4_ii_not_headquartered_there condition\n  internal a_4_ii_B condition\n  internal a_4_ii_C condition\n  internal a_4 condition\n  output gaafet_to_d1_or_d5_national condition\n  internal a_5_ii_A condition\n  internal a_5_ii_B condition\n  internal a_5 condition\n  output requirements content list of Requirement\n\nscope NsParagraphs:\n  definition export_or_reexport equals\n    activity = S734_13.Activity.Export or activity = S734_13.Activity.Reexport\n\n  definition requirements equals\n    (if a_1 then [NsColumn1] else []) ++\n    (if a_2 then [NsColumn2] else []) ++\n    (if a_3 then [NsCameras] else []) ++\n    (if a_4 then [NsSemiconductorEquipment] else []) ++\n    (if a_5 then [NsWorldwide] else [])\n\ndeclaration scope NationalSecurityRequirement:\n  input classification content T.Classification\n  input columns content list of C.Column\n  input activity content S734_13.Activity\n  input deemed content boolean\n  input destination content G.Country\n  input facts content NsFacts\n  as_written scope NsParagraphs\n  as_china scope NsParagraphs\n  output requirements content list of Requirement\n  output hong_kong_not_determined content list of Requirement\n  output general_order_6_to_check content boolean\n\nscope NationalSecurityRequirement:\n  definition as_written.hong_kong_as_china equals false\n  definition as_written.classification equals classification\n  definition as_written.columns equals columns\n  definition as_written.activity equals activity\n  definition as_written.deemed equals deemed\n  definition as_written.destination equals destination\n  definition as_written.facts equals facts\n\n  definition as_china.hong_kong_as_china equals true\n  definition as_china.classification equals classification\n  definition as_china.columns equals columns\n  definition as_china.activity equals activity\n  definition as_china.deemed equals deemed\n  definition as_china.destination equals destination\n  definition as_china.facts equals facts\n\n  definition requirements equals as_written.requirements\n  definition hong_kong_not_determined equals\n    list of q among as_china.requirements such that\n      not (exists w among as_written.requirements such that w = q)\n  definition general_order_6_to_check equals\n    as_china.gaafet_to_d1_or_d5_national and\n    exists q among as_china.requirements such that q = NsWorldwide"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 39
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)",
+     "heading": "§ 742.4(a)",
+     "quote": "(a) License requirements. It is the policy of the United States to restrict the export and reexport of items that would make a significant contribution to the military potential of any other destination or combination of destinations that would prove detrimental to the national security (NS) of the United States. Generally, items on the Commerce Control List in supplement no. 1 to part 774 of the EAR that have a reason for control of NS are those that are also listed on the Wassenaar Arrangement's “List of Dual-use Goods and Technologies,” as well as some items listed on the Wassenaar Arrangement's “Munitions List.” “600 series” items and 9x515 items are also controlled for NS reasons.",
+     "notes": [
+      "No code: the policy, and a general description of what is controlled for NS\nreasons. Whether an item is, and in which column, is read from its ECCN\n(`columns` and `ns_entry_references_a_5`)."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 168,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:83a122a9f69bd4d3",
+      "code_reviewed_against": "sha256:83a122a9f69bd4d3",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Policy and general description; no test.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(1)",
+     "heading": "§ 742.4(a)(1)",
+     "quote": "(1) National Security column 1 (NS:1). A license is required for exports and reexports to all destinations, except Australia, Canada, or the United Kingdom, for all items in ECCNs on the CCL that include NS Column 1 in the Country Chart column of the “License Requirements” section.",
+     "notes": [
+      "Coded from the text, not from the Country Chart. The item's columns are the\ninput `columns`, as for `S738_4.CountryChart`. A test checks that the text and\nthe chart agree on every row of the chart that has cells.",
+      "\"All destinations\" is read literally, so Cuba, Iran and North Korea, which\nhave no cells in the chart, are included (README question 101)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration ns1_destination content boolean\n  depends on c content G.Country\n  equals\n    not (c = G.Country.Australia or c = G.Country.Canada or\n         c = G.Country.UnitedKingdom)"
+      },
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule a_1 under condition\n    export_or_reexport and\n    (exists col among columns such that col = C.Column.NS1) and\n    ns1_destination of destination\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 176,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:b45ed5bb91f2da12",
+      "code_reviewed_against": "sha256:b45ed5bb91f2da12",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Coded from the text, not the Country Chart (decided with the maintainer on 2026-12-22, issue #27); a test compares the two. 'All destinations' includes Cuba, Iran and North Korea (README question 101).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(2)",
+     "heading": "§ 742.4(a)(2)",
+     "quote": "(2) National Security column 2 (NS:2). A license is required to all destinations except those specified in Country Group A:1 (see supplement no. 1 to part 740 of the EAR), for all items in ECCNs on the CCL that include NS column 2 in the Commerce Country Chart column of the “License Requirements” section except those cameras in ECCN 6A003.b.4.b that have a focal plane array with 111,000 or fewer elements and a frame rate of 60 Hz or less.",
+     "notes": [
+      "As (1). Liechtenstein is not in Country Group A:1, but § 738.3(b) says to refer\nto Switzerland for it, and Switzerland is; the chart has no \"X\" for either.\nThe model treats it as Switzerland (decided with the user on 2026-12-22;\nREADME question 102). The text names no activity; it is read as exports and\nreexports, like (1), because only (4) names transfers (in-country) (README\nquestion 103).",
+      "The cameras excepted here are those in (3)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration in_a1_or_liechtenstein content boolean\n  depends on c content G.Country\n  equals G.in_a1 of c or c = G.Country.Liechtenstein\n\ndeclaration ns2_destination content boolean\n  depends on c content G.Country\n  equals not (in_a1_or_liechtenstein of c)"
+      },
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule a_2 under condition\n    export_or_reexport and\n    (exists col among columns such that col = C.Column.NS2) and\n    ns2_destination of destination and\n    not lower_specification_camera\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 204,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:50fe4c8b11192a2d",
+      "code_reviewed_against": "sha256:50fe4c8b11192a2d",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "As (a)(1). Liechtenstein treated as Switzerland for Country Group A:1 (decided with the maintainer on 2026-12-22; README question 102). Names no activity: read as exports and reexports (README question 103).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(3)",
+     "heading": "§ 742.4(a)(3)",
+     "quote": "(3) 6A003.b.4.b. A license is required to all destinations except those specified in Country Group A:1 (see supplement no. 1 to part 740 of the EAR) for those cameras in ECCN 6A003.b.4.b that have a focal plane array with 111,000 or fewer elements and a frame rate of 60 Hz or less and for cameras being exported or reexported pursuant to an authorization described in § 742.6(a)(2)(iii) or (v). The purpose of this control is to ensure that these items do not contribute to the military potential of destinations specified in Country Group D:1 (see supplement no. 1 to part 740 of the EAR) that would prove detrimental to the national security of the United States.",
+     "notes": [
+      "Two groups: cameras in 6A003.b.4.b with the focal plane array and frame rate\ndescribed, and cameras exported or reexported under an authorization described\nin § 742.6(a)(2)(iii) or (v). Both facts are inputs.\nThe second group is not limited to 6A003.b.4.b, because its words are not,\nalthough the heading is (README question 104). The last sentence is the\npurpose, not a condition."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule lower_specification_camera under condition\n    facts.camera_111000_elements_60_hz_or_less and\n    T.matches of classification, (T.Eccn {\n      -- category: 6\n      -- product_group: T.ProductGroup.A\n      -- entry_number: 3\n      -- paragraph: [ T.ParagraphStep.Letter content 2;\n                      T.ParagraphStep.Numeral content 4;\n                      T.ParagraphStep.Letter content 2 ]\n    })\n  consequence fulfilled\n\n  rule a_3 under condition\n    export_or_reexport and\n    (lower_specification_camera or\n     facts.camera_under_742_6_a_2_authorization) and\n    ns2_destination of destination\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 237,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:8a9d787e5c26fac0",
+      "code_reviewed_against": "sha256:8a9d787e5c26fac0",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The § 742.6(a)(2)(iii)/(v) authorization is an input, not limited to 6A003.b.4.b (README question 104).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(4)(i)",
+     "heading": "§ 742.4(a)(4)(i)",
+     "quote": "(4) Certain semiconductor manufacturing equipment and associated software and technology—(i) Scope. A license is required for exports, reexports, exports from abroad, and transfers (in-country) to or within either Macau or a destination specified in Country Group D:5 in supplement no. 1 to part 740 of the EAR of items specified in 3B001.a.4, c, d, f.1, f.5, f.6, k to n, p.2, p.4, r, 3B002.c, 3D992, or 3E992.",
+     "notes": [
+      "The 3B001 and 3B002 paragraphs are the same list as in § 734.4(a)(8), so\n`S734_4.sme_list` is used; 3D992 and 3E992 are whole entries. An export from\nabroad is entered as a `Reexport`, as in `S736_2`. \"To or within\" is read from\nthe destination: for a transfer (in-country), the country it takes place in.",
+      "Hong Kong is not named and is in no Country Group in this model (README\nquestion 60). See `hong_kong_not_determined`, above."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule a_4_scope under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    (T.matches_any of classification, S734_4.sme_list or\n     T.matches_any of classification, [\n       T.entry of 3, T.ProductGroup.D, 992;\n       T.entry of 3, T.ProductGroup.E, 992 ]) and\n    macau_or_d5 of destination, hong_kong_as_china\n  consequence fulfilled\n\n  rule a_4 under condition\n    a_4_scope and not deemed and not a_4_ii_B and not a_4_ii_C\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 270,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4ea564ab0ff29b78",
+      "code_reviewed_against": "sha256:4ea564ab0ff29b78",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The 3B list is S734_4.sme_list. Hong Kong is returned in hong_kong_not_determined (decided with the maintainer on 2026-12-22; README question 108).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(4)(ii)",
+     "heading": "§ 742.4(a)(4)(ii)",
+     "quote": "(ii) Exclusions. The license requirements in this paragraph (a)(4) do not apply to any of the following:",
+     "notes": [
+      "Any one of (A) to (C) is enough. Coded under (i)."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 298,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:41ed8d24a5a7c1bb",
+      "code_reviewed_against": "sha256:41ed8d24a5a7c1bb",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Any one of (A) to (C).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(4)(ii)(A)",
+     "heading": "§ 742.4(a)(4)(ii)(A)",
+     "quote": "(A) Deemed exports or deemed reexports.",
+     "notes": [
+      "The input `deemed`, which `S734_13.ActivityDefinitions` computes. Coded under\n(i)."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 304,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:a65067eb23352f27",
+      "code_reviewed_against": "sha256:a65067eb23352f27",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Input deemed, as S734_13 computes it.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(4)(ii)(B)",
+     "heading": "§ 742.4(a)(4)(ii)(B)",
+     "quote": "(B) An item subject to the EAR pursuant to § 734.4(a)(8) or § 734.9(k) if the item is reexported or exported from abroad by an entity located in a country specified in supplement no. 4 to this part, and the entity is not headquartered or have an ultimate parent company headquartered in either Macau or a destination specified in Country Group D:5.",
+     "notes": [
+      "Whether the item is subject to the EAR pursuant to § 734.4(a)(8) or § 734.9(k)\nis an input. Computing it would be circular: § 734.4(a)(8) itself asks whether\nthe item is excluded from the requirement in this paragraph (README question\n105). Only reexports and exports from abroad are named, so a transfer\n(in-country) is not excluded.",
+      "The user lists where the entity and its ultimate parent are headquartered;\nnone may be Macau or in Country Group D:5. An empty list does not qualify.",
+      "The user also enters where the entity is located, and the model looks that\ncountry up in supplement no. 4. \"Located\" is not defined: for a branch, whether\nthat is the branch's country or the company's is the user's call (README\nquestion 109). The United States is not on the list.",
+      "Liechtenstein is not on the list either, but Switzerland is, and § 738.3(b)\nsays that Liechtenstein \"serves as one territory with Switzerland for purposes\nof the EAR\". The model treats it as Switzerland, which removes a license\nrequirement (decided with the user on 2026-12-22; README question 110)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration in_supplement_4_country content boolean\n  depends on p content S734_13.Place\n  equals\n    match p with pattern\n    -- UnitedStates: false\n    -- Abroad content c:\n      Supp4.in_supplement_4 of c or c = G.Country.Liechtenstein"
+      },
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule a_4_ii_not_headquartered_there under condition\n    number of facts.entity_and_parent_headquarters > 0 and\n    (for all p among facts.entity_and_parent_headquarters we have\n       (match p with pattern\n        -- UnitedStates: true\n        -- Abroad content c: not (macau_or_d5 of c, hong_kong_as_china)))\n  consequence fulfilled\n\n  rule a_4_ii_B under condition\n    facts.subject_under_734_4_a_8_or_734_9_k and\n    activity = S734_13.Activity.Reexport and\n    in_supplement_4_country of facts.entity_location and\n    a_4_ii_not_headquartered_there\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 311,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:d076f88083aa679e",
+      "code_reviewed_against": "sha256:d076f88083aa679e",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Jurisdiction under § 734.4(a)(8)/§ 734.9(k) is an input: computing it would be circular (README question 105). Where the entity is located is an input, because \"located\" is not defined (README question 109); the country is looked up in supplement no. 4. Liechtenstein is treated as Switzerland under § 738.3(b) (decided with the maintainer on 2026-12-22; README question 110).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(4)(ii)(C)",
+     "heading": "§ 742.4(a)(4)(ii)(C)",
+     "quote": "(C) An item subject to the EAR pursuant to § 734.4(a)(8) or § 734.9(k) if the item is reexported or exported from abroad by an entity located in a country that has implemented equivalent controls for items specified in paragraph (a)(4)(i) of this section, and the entity is not headquartered or have an ultimate parent company headquartered in either Macau or a destination specified in Country Group D:5. For the purposes of this paragraph, equivalent means the item is listed on the country's export control list and the country applies the same license review policy. To receive assistance in determining countries with equivalent controls, you may submit an advisory opinion in accordance with § 748.3(c) of the EAR.",
+     "notes": [
+      "As (B), but whether the entity's country has implemented equivalent controls is\nan input, a judgment: it needs the same license review policy as well as a\nlisting (README question 105)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule a_4_ii_C under condition\n    facts.subject_under_734_4_a_8_or_734_9_k and\n    activity = S734_13.Activity.Reexport and\n    facts.entity_in_equivalent_controls_country and\n    a_4_ii_not_headquartered_there\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 362,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:741b5e2ae0992294",
+      "code_reviewed_against": "sha256:741b5e2ae0992294",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Equivalent controls are an input, a judgment (README question 105).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(5)(i)",
+     "heading": "§ 742.4(a)(5)(i)",
+     "quote": "(5)(i) Scope. A license is required for national security reasons to export or reexport any item subject to the EAR and specified on the Commerce Control List (supplement no. 1 to part 774) to any destination worldwide when the ECCN includes an NS license requirement that references this paragraph (a)(5) in the license requirement table of the ECCN.",
+     "notes": [
+      "Whether the ECCN's NS entry references (a)(5) for this item is an input, as\nPart 774 is not modelled. Every destination counts. Exports and reexports only;\na transfer (in-country) is not named. An item can fall under (4) and (5) at\nonce, and both are then returned."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule a_5 under condition\n    export_or_reexport and\n    facts.ns_entry_references_a_5 and\n    not a_5_ii_A and not a_5_ii_B\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 380,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f6df55746431a59b",
+      "code_reviewed_against": "sha256:f6df55746431a59b",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The ECCN's reference to (a)(5) is an input.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(5)(ii)",
+     "heading": "§ 742.4(a)(5)(ii)",
+     "quote": "(ii) Deemed export and deemed reexport exclusions. The license requirements in paragraph (a)(5)(i) of this section do not apply to deemed exports or deemed reexports of “technology” or “software” to the extent consistent with paragraphs (a)(5)(ii)(A) and (B) of this section.",
+     "notes": [
+      "Coded under (A) and (B), and used under (i)."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 398,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ca080d2ef3d5afb0",
+      "code_reviewed_against": "sha256:ca080d2ef3d5afb0",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "(A) and (B).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(5)(ii)(A)",
+     "heading": "§ 742.4(a)(5)(ii)(A)",
+     "quote": "(A) Grandfather Exclusion. Except for deemed exports or deemed reexports of “technology” in ECCN 3E905 to foreign persons whose most recent country of citizenship or permanent residency is a destination specified in Country Group D:1 or D:5 in supplement no. 1 to part 740 of the EAR (see GAAFET General License in supplement no. 1 to part 736 general order no. 6), the license requirements in paragraph (a)(5)(i) of this section do not apply to deemed exports or deemed reexports of “technology” or “software,” including for future advancements or versions of the same “technology” or “software,” to employees or contractors already employed by entities subject to this control as of September 6, 2024, and who are not prohibited persons under part 744 of the EAR, e.g., not listed on the Entity List (supplement no. 4 to part 744), Unverified List (supplement no. 6 to part 744), Military End-User List (supplement no. 7 to part 744) or listed on the Denied Persons List (https://www.bis.doc.gov). For purposes of this paragraph (a)(5)(ii), the employee need not be a permanent and regular employee as that term is defined in § 734.20(d), e.g., they may be newly hired.",
+     "notes": [
+      "For a deemed export or reexport, `destination` is the foreign person's most\nrecent country of citizenship or permanent residency (§§ 734.13(b),\n734.14(b)). The employment and the status under Part 744 are inputs. For 3E905\n\"technology\" to a person whose country is in D:1 or D:5 the exclusion does not\napply; the text points to General Order No. 6 (the GAAFET General License),\nwhich is not modelled and is returned as `general_order_6_to_check` (README\nquestion 106)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule gaafet_to_d1_or_d5_national under condition\n    deemed and\n    T.matches of classification, (T.entry of 3, T.ProductGroup.E, 905) and\n    d1_or_d5 of destination, hong_kong_as_china\n  consequence fulfilled\n\n  rule a_5_ii_A under condition\n    deemed and\n    not gaafet_to_d1_or_d5_national and\n    facts.employed_as_of_2024_09_06 and\n    not facts.prohibited_person_under_part_744\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 404,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7b1b92459f9afd54",
+      "code_reviewed_against": "sha256:7b1b92459f9afd54",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Employment and Part 744 status are inputs. General Order No. 6 is returned as a pointer (README question 106).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.4(a)(5)(ii)(B)(1)",
+     "heading": "§ 742.4(a)(5)(ii)(B)(1)",
+     "quote": "(B) Deemed export and deemed reexport exclusion—(1) Limited exclusion. There is a limited deemed export or deemed reexport exclusion from the license requirements in paragraph (a)(5)(i) of this section for the following “software” or “technology” ECCNs unless for foreign persons whose most recent citizenship or permanent residency is a destination specified in Country Group D:1 or D:5: ECCNs 2D910; 2E910; 3D001 (“software” for “EUV” masks and reticles in ECCN 3B001.q); 3D901 (for “software” for quantum items in ECCNs 3A901.b and 3B904 and for scanning electron microscopes (SEM) in ECCN 3B903); 3D907 “software” designed to extract “GDSII” or equivalent data; 3E001 (“technology” for “EUV” masks and reticles in ECCN 3B001.q); and 3E901 (for “technology” for quantum items in 3A901, 3A904, 3B904, 3C907, 3C908, and 3C909, and for SEMs in ECCN 3B903); 3E905 (“technology” according to the General Technology Note for the “development” or “production” of integrated circuits or devices, using “Gate all-around Field-Effect Transistor” (“GAAFET”) structures); 4D906 “software” (for quantum items in 4A906), and 4E906 “technology” (for quantum items in ECCNs 4A906 or 4D906).",
+     "notes": [
+      "The ECCN is matched from the classification. For the entries the paragraph\nlimits with \"for ...\" (3D001, 3D901, 3E001, 3E901, 4D906 and 4E906), whether\nthe \"software\" or \"technology\" is for the items named is an input. The words\nafter 3D907 and 3E905 are read as describing the whole entry, as their headings\ndo in the CCL (README question 107). The paragraph is numbered (1) but no (2)\nfollows it."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope NsParagraphs:\n  rule a_5_ii_B under condition\n    deemed and\n    not (d1_or_d5 of destination, hong_kong_as_china) and\n    (T.matches_any of classification, [\n       T.entry of 2, T.ProductGroup.D, 910;\n       T.entry of 2, T.ProductGroup.E, 910;\n       T.entry of 3, T.ProductGroup.D, 907;\n       T.entry of 3, T.ProductGroup.E, 905 ] or\n     (facts.for_items_named_in_a_5_ii_B and\n      T.matches_any of classification, [\n        T.entry of 3, T.ProductGroup.D, 1;\n        T.entry of 3, T.ProductGroup.D, 901;\n        T.entry of 3, T.ProductGroup.E, 1;\n        T.entry of 3, T.ProductGroup.E, 901;\n        T.entry of 4, T.ProductGroup.D, 906;\n        T.entry of 4, T.ProductGroup.E, 906 ]))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_4.catala_en",
+     "line": 432,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:664a13dff944923c",
+      "code_reviewed_against": "sha256:664a13dff944923c",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The 'for ...' limits are one input; those after 3D907 and 3E905 read as describing the entry (README question 107). Numbered (1) with no (2).",
+      "guidance": []
+     }
+    }
+   ]
+  },
+  {
+   "file": "ear/part_742/s742_6.catala_en",
+   "title": "§ 742.6(a) Regional stability (RS) license requirements",
+   "blocks": [
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "§ 742.6(a) Regional stability (RS) license requirements",
+     "notes": [
+      "Source: eCFR, 15 CFR 742.6(a), as of 2026-12-15. See `VERSION.md`.",
+      "`RegionalStabilityRequirement` says which paragraphs of § 742.6(a) require a\nlicense for an item, an activity and a destination. **An empty list means only\nthat § 742.6(a) requires none**: the item may need a license for another reason\nfor control, or under Part 744 or 746. A requirement found here stands unless a\nLicense Exception applies. The licensing policy in § 742.6(b) is not quoted\n(issues #32 and #33).",
+      "The CCL states regional stability requirements that the text of § 742.6(a) does\nnot contain: 3A069 and 3E069 to Macau and Country Group D:5, 3A999 to Iraq, and\n9A004.y to China, Russia and Venezuela. The model follows § 742.6(a), so **it\ndoes not return them** (README questions 126 and 127). `S736_2` does not clear\nGeneral Prohibition One for them.",
+      "Decided with the user on 2026-12-22 (issue #30): the scope follows the text and\nnot the Country Chart, like `S742_4` (`S736_2.GeneralProhibitions` uses both for\nGeneral Prohibition One, issue #164); (a)(9) is coded here because (a)(1)\nleaves its items to it; a 6A003.b.4.b camera to India keeps the requirement of\n(a)(4)(i); and a transaction that (a)(2), (3) or (9) describes but exempts does\nnot fall back to (a)(1). Decided with the user later that day (issue #31), for\n(a)(6): Hong Kong is handled as in `S742_4`; either a U.S.-headquartered\nultimate consignee or such an end user meets Note 1 to (a)(6)(iii)(A)(1); what\n\"software\" or \"technology\" is for is a list, and one listed item is enough for\na requirement; and Liechtenstein is treated as Switzerland under (a)(6)(ii). For\n(a)(7) to (a)(15) (issue #160): Hong Kong is handled the same way, also where\n(a)(7) names China; an exclusion for \"software\" or \"technology\" needs every\nlisted item to match; NATO member states are those of the § 772.1 listing; and\n(a)(10)(ii)(B)(1) is read literally for 4D906.",
+      "The inputs `activity`, `deemed` and `destination` are what\n`S734_13.ActivityDefinitions` computes. An export from abroad is entered as a\n`Reexport`, as in `S736_2`. (a)(6) excludes deemed exports and reexports, and\n(a)(10) and (a)(15) exclude some; the rest exclude none. For those the\ndestination is the foreign person's most recent country of\ncitizenship or permanent residency. The item is assumed to be subject to the\nEAR."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 1
+    },
+    {
+     "kind": "heading",
+     "level": 2,
+     "text": "Hong Kong",
+     "notes": [
+      "(a)(6), (a)(10) and (a)(15) turn on Macau or Country Groups D:1, D:4 and D:5,\nand (a)(7) names China. This model keeps Hong Kong as a destination of its own,\nin no Country Group (README question 60). As in `S742_4`, the\nparagraphs are evaluated twice: `requirements` is the answer with Hong Kong in\nno group, and `hong_kong_not_determined` lists the paragraphs that require a\nlicense only if Hong Kong is treated as China, which is in all three groups. It\ncovers Hong Kong as a destination, an origin, a headquarters or the country of a\nforeign person (README question 118)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration enumeration Deployment:\n  -- NotADeployment\n  ## Reexported as part of a military deployment by a unit of the government of\n  ## this country.\n  -- DeploymentByUnitOf content S734_13.Place\n\ndeclaration structure RsFacts:\n  ## Facts about a camera; false for any other item.\n  data frame_rate_over_60_hz content boolean\n  data over_111000_elements content boolean\n  ## Exported or reexported to be embedded in a civil product.\n  data to_be_embedded_in_civil_product content boolean\n  ## Fully packaged, for use as a consumer-ready civil product ((a)(4)(ii)).\n  data fully_packaged_consumer_product content boolean\n  ## Authorized by the terms of a BIS license described in (a)(2)(iii).\n  data authorized_under_a_2_iii content boolean\n  ## Authorized by the terms of a BIS license described in (a)(2)(v).\n  data authorized_under_a_2_v content boolean\n  data military_deployment content Deployment\n  ## Facts for (a)(6)(i)(A)(2)(ii) and (iii), as in S742_4.NsFacts.\n  data subject_under_734_4_a_8_or_734_9_k content boolean\n  ## Where the entity reexporting or exporting from abroad is located: not\n  ## where the item is shipped from, and not where it is headquartered.\n  data entity_location content S734_13.Place\n  data entity_in_equivalent_controls_country content boolean\n  data entity_and_parent_headquarters content list of S734_13.Place\n  ## What the \"software\" or \"technology\" is for ((a)(6)). Where it is for other\n  ## \"software\", list the commodities that \"software\" is for.\n  data for_items content list of T.Classification\n  ## Facts for (a)(6)(ii).\n  data exported_from content S734_13.Place\n  data developer_and_parent_headquarters content list of S734_13.Place\n  data direct_product_of_software_subject_to_ear content boolean\n  ## For the \"production\" of commodities identified in the ECCNs (ii) lists.\n  data for_production_of_listed_commodities content boolean\n  ## Facts for (a)(6)(iii)(A).\n  data ultimate_consignee_and_parent_headquarters content list of S734_13.Place\n  data end_users_and_parents_headquarters content list of S734_13.Place\n  data follows_743_10_reporting content boolean\n  ## The ultimate consignee and all end users are in supplement no. 8 to part\n  ## 740, approved to receive these items.\n  data consignee_and_all_end_users_approved_in_uae content boolean\n  ## For use in, with, or for the International Space Station ((a)(7)).\n  data for_international_space_station content boolean\n  ## The ECCN has an RS license requirement that references § 742.6(a)(10), or\n  ## (a)(15), for this item.\n  data rs_entry_references_a_10 content boolean\n  data rs_entry_references_a_15 content boolean\n  ## An employee or contractor already employed, as of September 6, 2024, by\n  ## an entity subject to the control ((a)(10)(ii)(A)).\n  data employed_as_of_2024_09_06 content boolean\n  data prohibited_person_under_part_744 content boolean\n  ## Facts for (a)(11).\n  data to_footnote_5_entity content boolean\n  data subject_under_734_4_a_9_or_734_9_e_3 content boolean\n\ndeclaration enumeration Requirement:\n  -- RsColumn1                # (a)(1)\n  -- RsThermalCameras         # (a)(2)\n  -- RsMilitaryCommodities    # (a)(3)\n  -- RsColumn2                # (a)(4)(i)\n  -- RsConsumerCameras        # (a)(4)(ii)\n  -- RsIraq                   # (a)(5)\n  -- RsSemiconductorEquipment # (a)(6)(i)(A)\n  -- RsHighBandwidthMemory    # (a)(6)(i)(B)\n  -- RsExportFromMacauOrD5    # (a)(6)(ii)\n  -- RsAdvancedComputing      # (a)(6)(iii)(A)\n  -- RsDotYItems              # (a)(7)\n  -- RsSpacecraft             # (a)(9)\n  -- RsWorldwide              # (a)(10)\n  -- RsFootnote5Entity        # (a)(11)\n  -- RsPakistan               # (a)(12)\n  -- RsShotgunSilencers       # (a)(14)\n  -- RsWorldwideWithTransfers # (a)(15)\n\ndeclaration camera_6a003_b_4_b content T.Eccn\n  equals T.Eccn {\n    -- category: 6\n    -- product_group: T.ProductGroup.A\n    -- entry_number: 3\n    -- paragraph: [ T.ParagraphStep.Letter content 2;\n                    T.ParagraphStep.Numeral content 4;\n                    T.ParagraphStep.Letter content 2 ]\n  }\n\n## The paragraphs, on one treatment of Hong Kong.\ndeclaration scope RsParagraphs:\n  input hong_kong_as_china content boolean\n  input classification content T.Classification\n  input columns content list of C.Column\n  input activity content S734_13.Activity\n  input deemed content boolean\n  input destination content G.Country\n  input facts content RsFacts\n  internal export_or_reexport content boolean\n  internal camera content boolean\n  internal described_in_a_2_i condition\n  internal described_in_a_2_ii condition\n  internal described_in_a_2_iv condition\n  internal authorized condition\n  internal described_in_a_3 condition\n  internal exempt_deployment content boolean\n  internal described_in_a_9 condition\n  internal a_1 condition\n  internal a_2 condition\n  internal a_3 condition\n  internal a_4_i condition\n  internal a_4_ii condition\n  internal a_5 condition\n  internal a_6_not_headquartered_there condition\n  internal a_6_i_A_scope condition\n  internal a_6_i_A_ii condition\n  internal a_6_i_A_iii condition\n  internal a_6_i_A condition\n  internal a_6_i_B condition\n  internal a_6_ii condition\n  internal a_6_iii_items content boolean\n  internal a_6_iii_note_1 condition\n  internal a_6_iii condition\n  internal a_7 condition\n  internal a_9 condition\n  internal gaafet_to_d1_or_d5_national condition\n  internal a_10_ii_A condition\n  internal a_10_ii_B_1 condition\n  internal a_10_ii_B_2 condition\n  output a_10 condition\n  internal a_11 condition\n  internal a_12 condition\n  internal a_14 condition\n  output a_15 condition\n  output requirements content list of Requirement\n\nscope RsParagraphs:\n  definition export_or_reexport equals\n    activity = S734_13.Activity.Export or activity = S734_13.Activity.Reexport\n\n  definition camera equals\n    T.matches of classification, camera_6a003_b_4_b\n\n  definition requirements equals\n    (if a_1 then [RsColumn1] else []) ++\n    (if a_2 then [RsThermalCameras] else []) ++\n    (if a_3 then [RsMilitaryCommodities] else []) ++\n    (if a_4_i then [RsColumn2] else []) ++\n    (if a_4_ii then [RsConsumerCameras] else []) ++\n    (if a_5 then [RsIraq] else []) ++\n    (if a_6_i_A then [RsSemiconductorEquipment] else []) ++\n    (if a_6_i_B then [RsHighBandwidthMemory] else []) ++\n    (if a_6_ii then [RsExportFromMacauOrD5] else []) ++\n    (if a_6_iii then [RsAdvancedComputing] else []) ++\n    (if a_7 then [RsDotYItems] else []) ++\n    (if a_9 then [RsSpacecraft] else []) ++\n    (if a_10 then [RsWorldwide] else []) ++\n    (if a_11 then [RsFootnote5Entity] else []) ++\n    (if a_12 then [RsPakistan] else []) ++\n    (if a_14 then [RsShotgunSilencers] else []) ++\n    (if a_15 then [RsWorldwideWithTransfers] else [])\n\ndeclaration scope RegionalStabilityRequirement:\n  input classification content T.Classification\n  input columns content list of C.Column\n  input activity content S734_13.Activity\n  input deemed content boolean\n  input destination content G.Country\n  input facts content RsFacts\n  as_written scope RsParagraphs\n  as_china scope RsParagraphs\n  output requirements content list of Requirement\n  output hong_kong_not_determined content list of Requirement\n  ## A deemed export or reexport needs a license under (a)(10) or (a)(15):\n  ## General Order No. 6 may authorize it.\n  output general_order_6_to_check content boolean\n\nscope RegionalStabilityRequirement:\n  definition as_written.hong_kong_as_china equals false\n  definition as_written.classification equals classification\n  definition as_written.columns equals columns\n  definition as_written.activity equals activity\n  definition as_written.deemed equals deemed\n  definition as_written.destination equals destination\n  definition as_written.facts equals facts\n\n  definition as_china.hong_kong_as_china equals true\n  definition as_china.classification equals classification\n  definition as_china.columns equals columns\n  definition as_china.activity equals activity\n  definition as_china.deemed equals deemed\n  definition as_china.destination equals destination\n  definition as_china.facts equals facts\n\n  definition requirements equals as_written.requirements\n  definition hong_kong_not_determined equals\n    list of q among as_china.requirements such that\n      not (exists w among as_written.requirements such that w = q)\n  definition general_order_6_to_check equals\n    deemed and (as_china.a_10 or as_china.a_15)"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 57
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)",
+     "heading": "§ 742.6(a)",
+     "quote": "(a) License requirements. The following controls are maintained in support of U.S. foreign policy to maintain regional stability:",
+     "notes": [
+      "No code: an introduction."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 267,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:d8810575c9977f8e",
+      "code_reviewed_against": "sha256:d8810575c9977f8e",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Introduction; no test.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(1)",
+     "heading": "§ 742.6(a)(1)",
+     "quote": "(1) RS Column 1 license requirements in general. A license is required for exports and reexports to all destinations, except Australia, Canada, or the United Kingdom, for all items in ECCNs on the CCL that include RS Column 1 in the Country Chart column of the “License Requirements” section. Transactions described in paragraph (a)(2), (3), or (9) of this section are subject to the RS Column 1 license requirements set forth in those paragraphs rather than the license requirements set forth in this paragraph (a)(1).",
+     "notes": [
+      "Coded from the text, like § 742.4(a)(1). The item's columns are the input\n`columns`. \"All destinations\" is read literally, so Cuba, Iran and North Korea,\nwhich have no cells in the chart, are included (as in README question 101). A\ntest checks that the text and the chart agree on every row that has cells.",
+      "Transactions \"described in\" (a)(2), (3) or (9) are left to those paragraphs.\nThat includes one which such a paragraph describes and then exempts, such as a\nmilitary deployment under (a)(3); otherwise the exemption would do nothing\n(README question 112). An export of a 0A919 item is not described in (a)(3),\nwhich names only reexports, so it stays here (README question 114)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration rs1_destination content boolean\n  depends on c content G.Country\n  equals\n    not (c = G.Country.Australia or c = G.Country.Canada or\n         c = G.Country.UnitedKingdom)"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_1 under condition\n    export_or_reexport and\n    (exists col among columns such that col = C.Column.RS1) and\n    rs1_destination of destination and\n    not (described_in_a_2_i or described_in_a_2_ii or described_in_a_2_iv or\n         described_in_a_3 or described_in_a_9)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 273,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ce8b9d4d1d9ced6b",
+      "code_reviewed_against": "sha256:ce8b9d4d1d9ced6b",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "A test compares it with RS Column 1 of the chart. Cuba, Iran and North Korea are included, as in README question 101. A transaction that (a)(2), (3) or (9) describes and exempts does not fall back here (decided with the maintainer on 2026-12-22; README question 112). An export of a 0A919 item stays here (README question 114).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(2)(i)",
+     "heading": "§ 742.6(a)(2)(i)",
+     "quote": "(2) Special RS Column 1 license requirements applicable to certain thermal imaging cameras. (i) As indicated in the CCL and in RS Column 1 of the Commerce Country Chart, cameras described in 6A003.b.4.b require a license to all destinations other than Australia, Canada, or the United Kingdom if such cameras have a frame rate greater than 60 Hz.",
+     "notes": [
+      "The camera is matched from the classification; its frame rate, its number of\nelements and its use are inputs. (i), (ii) and (iv) name the same destinations,\nso they give one requirement. (i) names no activity; it is read as exports and\nreexports, which (ii) to (v) name (README question 115)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule described_in_a_2_i under condition\n    camera and facts.frame_rate_over_60_hz\n  consequence fulfilled\n\n  rule a_2 under condition\n    export_or_reexport and\n    (described_in_a_2_i or described_in_a_2_ii or described_in_a_2_iv) and\n    rs1_destination of destination and\n    not authorized\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 307,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:23ea6577c5a55e47",
+      "code_reviewed_against": "sha256:23ea6577c5a55e47",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Names no activity; read as exports and reexports (README question 115). Holds the requirement for all of (a)(2).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(2)(ii)",
+     "heading": "§ 742.6(a)(2)(ii)",
+     "quote": "(ii) Except as noted in paragraph (a)(2)(iii) of this section, as indicated in the CCL and in RS Column 1 of the Commerce Country Chart, cameras described in 6A003.b.4.b require a license to all destinations other than Australia, Canada, or the United Kingdom if such cameras incorporate a focal plane array with more than 111,000 elements and a frame rate of 60 Hz or less, or cameras described in 6A003.b.4.b that are being exported or reexported to be embedded in a civil product.",
+     "notes": [
+      "Two groups: more than 111,000 elements with a frame rate of 60 Hz or less; and\nany 6A003.b.4.b camera to be embedded in a civil product. The second has no\nlimit on elements or frame rate, so it takes in the cameras of (iv) too (README\nquestion 116)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule described_in_a_2_ii under condition\n    camera and\n    ((facts.over_111000_elements and not facts.frame_rate_over_60_hz) or\n     facts.to_be_embedded_in_civil_product)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 330,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7f91c4448c50e2d7",
+      "code_reviewed_against": "sha256:7f91c4448c50e2d7",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The second group has no limit on elements or frame rate, so it includes the cameras of (iv) (README question 116).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(2)(iii)",
+     "heading": "§ 742.6(a)(2)(iii)",
+     "quote": "(iii) BIS may issue licenses for cameras subject to the license requirement of paragraph (a)(2)(ii) of this section that are fully-packaged for use as consumer-ready civil products that, in addition to the specific transactions authorized by such license, authorize exports and reexports of such cameras without a license to any civil end-user to whom such exports or reexport are not otherwise prohibited by U.S. law in a destination in Country Group A:1 (see supplement no. 1 to part 740 of the EAR). The license requirements of this paragraph (a)(2) shall not apply to exports or reexports so authorized. In this paragraph, the term “civil end-user” means any entity that is not a national armed service (army, navy, marine, air force, or coast guard), national guard, national police, government intelligence organization or government reconnaissance organization, or any person or entity whose actions or functions are intended to support “military end-uses” as defined in § 744.17(d) of the EAR.",
+     "notes": [
+      "Whether the export or reexport is authorized by the terms of such a license,\nwhich includes whether the recipient is a \"civil end-user\", is an input. It\ncounts only for a camera that (ii) describes, going to Country Group A:1.\nLiechtenstein, which is not in A:1, is not treated as Switzerland here (README\nquestion 113). An authorized transaction is free of all of (a)(2), as the text\nsays, but § 742.4(a)(3) may still require a license for it."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule authorized under condition\n    facts.authorized_under_a_2_iii and described_in_a_2_ii and\n    G.in_a1 of destination\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 348,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f8276d2326ccb0fc",
+      "code_reviewed_against": "sha256:f8276d2326ccb0fc",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Whether the license authorizes the transaction, civil end-user status included, is an input. Liechtenstein is not treated as Switzerland here (README question 113).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(2)(iv)",
+     "heading": "§ 742.6(a)(2)(iv)",
+     "quote": "(iv) Except as noted in paragraph (a)(2)(v) of this section, as indicated in the CCL and in RS Column 1 of the Commerce Country Chart, cameras described in 6A003 b.4.b require a license to all destinations other than Australia, Canada, or the United Kingdom if such cameras incorporate a focal plane array with 111,000 elements or less and a frame rate of 60 Hz or less and are being exported or reexported to be embedded in a civil product.",
+     "notes": [
+      "Every camera here is also in the second group of (ii) (README question 116)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule described_in_a_2_iv under condition\n    camera and\n    not facts.over_111000_elements and\n    not facts.frame_rate_over_60_hz and\n    facts.to_be_embedded_in_civil_product\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 367,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:62844f3964ff7469",
+      "code_reviewed_against": "sha256:62844f3964ff7469",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Overlaps (ii) (README question 116). Apparent typo in the text: \"6A003 b.4.b\".",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(2)(v)",
+     "heading": "§ 742.6(a)(2)(v)",
+     "quote": "(v) BIS may also issue licenses for the cameras described in paragraph (a)(2)(iv) of this section that, in addition to the specific transactions authorized by such license, authorize exports and reexports to authorized companies described in the license for the purpose of embedding such cameras into a completed product that will be distributed only in countries in Country Group A:1 (see supplement no. 1 to part 740 of the EAR). The license requirements of this paragraph (a)(2) shall not apply to exports or reexports so authorized. In this paragraph, the term “authorized companies” means companies that have been previously licensed for export, are not the subject of relevant negative intelligence or open source information, have not been the subject of a Department of Commerce or Department of State enforcement action within the past two years, have demonstrable production capacity, and do not pose an unacceptable risk of diversion.",
+     "notes": [
+      "As (iii): whether the transaction is authorized by the terms of such a license,\nwhich includes whether the recipient is one of the \"authorized companies\", is\nan input. It counts only for a camera that (iv) describes. Country Group A:1 is\nwhere the completed product is distributed, not the destination of the camera,\nso the destination is not checked."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule authorized under condition\n    facts.authorized_under_a_2_v and described_in_a_2_iv\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 383,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4e30414a6a0620c5",
+      "code_reviewed_against": "sha256:4e30414a6a0620c5",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Whether the license authorizes the transaction, \"authorized companies\" included, is an input. A:1 is where the completed product is distributed, so the destination is not checked.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(3)",
+     "heading": "§ 742.6(a)(3)",
+     "quote": "(3) Special RS Column 1 license requirement applicable to military commodities. A license is required for reexports to all destinations except Australia, Canada, or the United Kingdom for items classified under ECCN 0A919 except when such items are being reexported as part of a military deployment by a unit of the government of a country in Country Group A:1 (see supplement no. 1 to part 740 of the EAR) or the United States.",
+     "notes": [
+      "Reexports only. The user says whether the item is reexported as part of a\nmilitary deployment, and by a unit of which government; the model looks the\ncountry up in Country Group A:1."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule described_in_a_3 under condition\n    activity = S734_13.Activity.Reexport and\n    T.matches of classification, (T.entry of 0, T.ProductGroup.A, 919)\n  consequence fulfilled\n\n  definition exempt_deployment equals\n    match facts.military_deployment with pattern\n    -- NotADeployment: false\n    -- DeploymentByUnitOf content p:\n      (match p with pattern\n       -- UnitedStates: true\n       -- Abroad content c: G.in_a1 of c)\n\n  rule a_3 under condition\n    described_in_a_3 and\n    rs1_destination of destination and\n    not exempt_deployment\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 400,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f378acbea4e8de3a",
+      "code_reviewed_against": "sha256:f378acbea4e8de3a",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Reexports only (README question 114). An exempt deployment does not fall back to (a)(1) (README question 112).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(4)(i)",
+     "heading": "§ 742.6(a)(4)(i)",
+     "quote": "(4) RS Column 2 license requirements—(i) License requirements applicable to most RS Column 2 items. As indicated in the CCL and in RS Column 2 of the Commerce Country Chart (see supplement no. 1 to part 738 of the EAR), a license is required to any destination except those in Country Group A:1 (see supplement no. 1 to part 740 of the EAR) and India for all items in ECCNs on the CCL that include RS Column 2 in the Country Chart column of the “License Requirements” section. A license continues to be required for items controlled under ECCNs 6A003.b.4.b and 9A515.e for RS Column 2 reasons when destined to India.",
+     "notes": [
+      "Coded from the text, as § 742.4(a)(2). Liechtenstein is treated as Switzerland\n(README question 113), through `S742_4.in_a1_or_liechtenstein`. India is in\nCountry Group A:1 in the pinned table, so \"and India\" adds nothing now. The text\nnames no activity; it is read as exports and reexports (README question 115).",
+      "The last sentence keeps the requirement for India for 6A003.b.4.b and 9A515.e\nitems, \"for RS Column 2 reasons\": RS Column 2 must be among the item's columns.\nFootnote 7 to the Country Chart says the same. It is applied to a camera that\n(ii) describes as well, although (ii) exempts India as a Country Group A:1\ncountry (decided with the user on 2026-12-22; README question 111)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration rs2_destination content boolean\n  depends on c content G.Country\n  equals\n    not (S742_4.in_a1_or_liechtenstein of c or c = G.Country.India)\n\ndeclaration rs2_items_for_india content list of T.Eccn\n  equals [\n    camera_6a003_b_4_b;\n    T.Eccn {\n      -- category: 9\n      -- product_group: T.ProductGroup.A\n      -- entry_number: 515\n      -- paragraph: [ T.ParagraphStep.Letter content 5 ]\n    } ]"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_4_i under condition\n    export_or_reexport and\n    (exists col among columns such that col = C.Column.RS2) and\n    (rs2_destination of destination or\n     (destination = G.Country.India and\n      T.matches_any of classification, rs2_items_for_india))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 430,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:2763fba4407004a4",
+      "code_reviewed_against": "sha256:2763fba4407004a4",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "A test compares it with RS Column 2 of the chart. Liechtenstein is treated as Switzerland (README question 113). India is in A:1 in the pinned table, so \"and India\" adds nothing. The India sentence also covers a camera that (ii) exempts (decided with the maintainer on 2026-12-22; README question 111). Names no activity (README question 115).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(4)(ii)",
+     "heading": "§ 742.6(a)(4)(ii)",
+     "quote": "(ii) Special RS Column 2 license requirements applicable only to certain cameras. As indicated by the CCL, and RS column 2 and footnote number 4 to the Commerce Country Chart, a license is required to any destination except a country in Country Group A:1 (see supplement no. 1 to part 740 of the EAR) for fully-packaged thermal imaging cameras for use as consumer-ready civil products controlled by 6A003.b.4.b when incorporating “focal plane arrays” that have not more than 111,000 elements and a frame rate of 60Hz or less and that are not being exported or reexported to be embedded in a civil product.",
+     "notes": [
+      "The camera's ECCN also has RS Column 2, so both this requirement and that of (i)\nare normally returned. Liechtenstein is treated as Switzerland, as in (i)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_4_ii under condition\n    export_or_reexport and\n    camera and\n    facts.fully_packaged_consumer_product and\n    not facts.over_111000_elements and\n    not facts.frame_rate_over_60_hz and\n    not facts.to_be_embedded_in_civil_product and\n    not (S742_4.in_a1_or_liechtenstein of destination)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 473,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:24542e53e835e5c3",
+      "code_reviewed_against": "sha256:24542e53e835e5c3",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Does not displace (i) (README question 111). Names no activity (README question 115).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(5)",
+     "heading": "§ 742.6(a)(5)",
+     "quote": "(5) RS requirements that apply to Iraq. As indicated on the CCL, a license is required for the export or reexport to Iraq or transfer within Iraq of the following items controlled for RS reasons on the CCL: 0B999, 0D999, 1B999, 1C992, 1C995, 1C997, 1C999 and 6A992. The Commerce Country Chart is not designed to determine RS licensing requirements for these ECCNs.",
+     "notes": [
+      "Transfers within Iraq count too. \"Controlled for RS reasons on the CCL\" is read\nas describing the eight entries, each as a whole (README question 117)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_5 under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    destination = G.Country.Iraq and\n    T.matches_any of classification, [\n      T.entry of 0, T.ProductGroup.B, 999;\n      T.entry of 0, T.ProductGroup.D, 999;\n      T.entry of 1, T.ProductGroup.B, 999;\n      T.entry of 1, T.ProductGroup.C, 992;\n      T.entry of 1, T.ProductGroup.C, 995;\n      T.entry of 1, T.ProductGroup.C, 997;\n      T.entry of 1, T.ProductGroup.C, 999;\n      T.entry of 6, T.ProductGroup.A, 992 ]\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 493,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:ab6d558188cdf9c9",
+      "code_reviewed_against": "sha256:ab6d558188cdf9c9",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "\"Controlled for RS reasons on the CCL\" read as describing each whole entry (README question 117).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(i)(A)(1)",
+     "heading": "§ 742.6(a)(6)(i)(A)(1)",
+     "quote": "(6) RS requirement that applies to advanced computing and semiconductor manufacturing items—(i) Exports, reexports, transfers (in-country) to or within Macau or Country Group D:5—(A) Certain semiconductor manufacturing equipment and associated software and technology—(1) Scope. A license is required for exports, reexports, and transfers (in-country) to or within either Macau or a destination specified in Country Group D:5 in supplement no. 1 to part 740 of the EAR of items specified in 3B001.a.4, c, d, f.1, f.5, f.6, k to n, p.2, p.4, r, 3B002.c, 3D992, or 3E992.",
+     "notes": [
+      "The same items as § 742.4(a)(4)(i), so `S734_4.sme_list` is used, and an item\nnormally needs a license under both. Unlike § 742.4(a)(4)(i), the text does not\nname \"exports from abroad\", though its exclusions do. The model enters one as a\n`Reexport`, so it is covered (README question 119)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_i_A_scope under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    (T.matches_any of classification, S734_4.sme_list or\n     T.matches_any of classification, [\n       T.entry of 3, T.ProductGroup.D, 992;\n       T.entry of 3, T.ProductGroup.E, 992 ]) and\n    S742_4.macau_or_d5 of destination, hong_kong_as_china\n  consequence fulfilled\n\n  rule a_6_i_A under condition\n    a_6_i_A_scope and not deemed and not a_6_i_A_ii and not a_6_i_A_iii\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 517,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:31cee5254485af43",
+      "code_reviewed_against": "sha256:31cee5254485af43",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The 3B list is S734_4.sme_list. Does not name exports from abroad, unlike § 742.4(a)(4)(i); one is entered as a reexport and covered (README question 119). Hong Kong is returned in hong_kong_not_determined (README question 118).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(i)(A)(2)",
+     "heading": "§ 742.6(a)(6)(i)(A)(2)",
+     "quote": "(2) Exclusions. The license requirements in this paragraph (a)(6)(i)(A) do not apply to any of the following:",
+     "notes": [
+      "Any one of (i) to (iii) is enough. Coded under (1)."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 542,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:a8034dad90d806f1",
+      "code_reviewed_against": "sha256:a8034dad90d806f1",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Coded under (1).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(i)(A)(2)(i)",
+     "heading": "§ 742.6(a)(6)(i)(A)(2)(i)",
+     "quote": "(i) Deemed exports or deemed reexports.",
+     "notes": [
+      "The input `deemed`. Coded under (1). (a)(6)(iv) says the same."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 548,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4c5211d92bf8d157",
+      "code_reviewed_against": "sha256:4c5211d92bf8d157",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The input deemed. Coded under (1). (a)(6)(iv) repeats it.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(i)(A)(2)(ii)",
+     "heading": "§ 742.6(a)(6)(i)(A)(2)(ii)",
+     "quote": "(ii) An item subject to the EAR pursuant to § 734.4(a)(8) or § 734.9(k) if the item is reexported or exported from abroad by an entity located in a country specified in supplement. no. 4 to this part, and the entity is not headquartered or have an ultimate parent company headquartered in Country Group D:5 or Macau.",
+     "notes": [
+      "Read as § 742.4(a)(4)(ii)(B) is (README questions 105, 109 and 110): the ground\non which the item is subject to the EAR is an input; the entity's location is\nlooked up in supplement no. 4, with Liechtenstein treated as Switzerland; and\nonly reexports and exports from abroad are excluded. An empty list of\nheadquarters does not qualify."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_not_headquartered_there under condition\n    number of facts.entity_and_parent_headquarters > 0 and\n    not (any_in_macau_or_d5 of\n           facts.entity_and_parent_headquarters, hong_kong_as_china)\n  consequence fulfilled\n\n  rule a_6_i_A_ii under condition\n    facts.subject_under_734_4_a_8_or_734_9_k and\n    activity = S734_13.Activity.Reexport and\n    S742_4.in_supplement_4_country of facts.entity_location and\n    a_6_not_headquartered_there\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 554,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:2263b821fbec75a3",
+      "code_reviewed_against": "sha256:2263b821fbec75a3",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Read as § 742.4(a)(4)(ii)(B) (README questions 105, 109 and 110). Apparent typo in the text: \"supplement. no. 4\".",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(i)(A)(2)(iii)",
+     "heading": "§ 742.6(a)(6)(i)(A)(2)(iii)",
+     "quote": "(iii) An item subject to the EAR pursuant to § 734.4(a)(8) or § 734.9(k) if the item is reexported or exported from abroad by an entity located in a country that has implemented equivalent controls for items specified in paragraph (a)(6)(i)(A)(1) of this section, and the entity is not headquartered or have an ultimate parent company headquartered in Country Group D:5 or Macau. For the purposes of this paragraph, 'equivalent' means the item is listed on the country's export control list and the country applies the same license review policy. To receive assistance in determining countries with equivalent controls, you may submit an advisory opinion request in accordance with § 748.3(c) of the EAR.",
+     "notes": [
+      "As (ii), but whether the entity's country has implemented equivalent controls\nis an input, a judgment, as for § 742.4(a)(4)(ii)(C)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_i_A_iii under condition\n    facts.subject_under_734_4_a_8_or_734_9_k and\n    activity = S734_13.Activity.Reexport and\n    facts.entity_in_equivalent_controls_country and\n    a_6_not_headquartered_there\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 580,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:2561392a02f102de",
+      "code_reviewed_against": "sha256:2561392a02f102de",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Equivalent controls are an input, a judgment (README question 105).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(i)(B)",
+     "heading": "§ 742.6(a)(6)(i)(B)",
+     "quote": "(B) High Bandwidth Memory (HBM). A license is required for items specified in ECCNs 3A090.c, 3D001 (for 3A090.c), and 3E001 (for 3A090.c) when exported, reexported, or transferred (in-country) to or within Macau or a destination specified in Country Group D:5 in supplement no. 1 to part 740 of the EAR. The license requirements in this paragraph (a)(6)(i)(B) do not apply to deemed exports or deemed reexports.",
+     "notes": [
+      "\"For 3A090.c\" is tested against `facts.for_items`. One listed item is enough\n(README question 120). None of the exclusions in (A)(2) but the first applies\nhere."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration paragraph content T.Eccn\n  depends on cat content integer, grp content T.ProductGroup,\n    num content integer, letter content integer\n  equals T.Eccn {\n    -- category: cat\n    -- product_group: grp\n    -- entry_number: num\n    -- paragraph: [ T.ParagraphStep.Letter content letter ]\n  }\n\ndeclaration eccn_3a090_c content T.Eccn\n  equals paragraph of 3, T.ProductGroup.A, 90, 3\n\ndeclaration for_any_of content boolean\n  depends on for_items content list of T.Classification,\n    specs content list of T.Eccn\n  equals exists f among for_items such that T.matches_any of f, specs"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_i_B under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    not deemed and\n    (T.matches of classification, eccn_3a090_c or\n     (T.matches_any of classification, [\n        T.entry of 3, T.ProductGroup.D, 1;\n        T.entry of 3, T.ProductGroup.E, 1 ] and\n      for_any_of of facts.for_items, [eccn_3a090_c])) and\n    S742_4.macau_or_d5 of destination, hong_kong_as_china\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 597,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:b3186cb501386b31",
+      "code_reviewed_against": "sha256:b3186cb501386b31",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "One item in for_items that matches is enough (decided with the maintainer on 2026-12-22; README question 120).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(ii)",
+     "heading": "§ 742.6(a)(6)(ii)",
+     "quote": "(ii) Exports from abroad originating in either Macau or a destination specified in Country Group D:5. A license is also required for the export from abroad originating in either Macau or a destination specified in Country Group D:5 to any destination worldwide excluding any destination also specified in Country Groups A:5 or A:6, of 3E001 (for 3A090) technology developed by an entity headquartered in, or whose ultimate parent company is headquartered in, either Macau or a destination specified in Country Group D:5 that is the direct product of software subject to the EAR and is for the “production” of commodities identified in ECCNs 3A090, 4A090, 3A001.z, 4A003.z, 4A004.z, 4A005.z, 5A002.z, 5A004.z, or 5A992.z, consistent with § 734.9(h)(1)(i)(B)(1) and (h)(2)(ii) of the EAR.",
+     "notes": [
+      "An export from abroad is entered as a `Reexport`, and the place it originates in\nis the input `exported_from`. Every destination counts but those in Country\nGroups A:5 and A:6. Liechtenstein, which is in neither, is treated as\nSwitzerland, which is in A:5 (decided with the user on 2026-12-22; README\nquestion 121).",
+      "\"3E001 (for 3A090) technology\" takes in 3A090.c. That the \"technology\" is the\ndirect product of \"software\" subject to the EAR, and is for the \"production\" of\nthe listed commodities, are inputs. \"Consistent with § 734.9(h)(1)(i)(B)(1) and\n(h)(2)(ii)\" is read as a pointer and not as a further condition (README question\n122).",
+      "An export from Macau or Country Group D:5 to the United States falls within \"any\ndestination worldwide\", but the United States is not a destination this model\ncan take, so no answer is given for one (README question 122)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration place_in_macau_or_d5 content boolean\n  depends on p content S734_13.Place, hong_kong_as_china content boolean\n  equals\n    match p with pattern\n    -- UnitedStates: false\n    -- Abroad content c: S742_4.macau_or_d5 of c, hong_kong_as_china\n\ndeclaration any_in_macau_or_d5 content boolean\n  depends on places content list of S734_13.Place,\n    hong_kong_as_china content boolean\n  equals\n    exists p among places such that\n      place_in_macau_or_d5 of p, hong_kong_as_china"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_ii under condition\n    activity = S734_13.Activity.Reexport and\n    not deemed and\n    place_in_macau_or_d5 of facts.exported_from, hong_kong_as_china and\n    not (G.in_a5 of destination or G.in_a6 of destination or\n         destination = G.Country.Liechtenstein) and\n    T.matches of classification, (T.entry of 3, T.ProductGroup.E, 1) and\n    for_any_of of facts.for_items, [T.entry of 3, T.ProductGroup.A, 90] and\n    any_in_macau_or_d5 of\n      facts.developer_and_parent_headquarters, hong_kong_as_china and\n    facts.direct_product_of_software_subject_to_ear and\n    facts.for_production_of_listed_commodities\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 639,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:e17743942345eec8",
+      "code_reviewed_against": "sha256:e17743942345eec8",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Liechtenstein is treated as Switzerland, which is in A:5 (decided with the maintainer on 2026-12-22; README question 121). \"Consistent with § 734.9(h)...\" read as a pointer; an export from Macau or D:5 to the United States cannot be entered (README question 122).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(iii)(A)",
+     "heading": "§ 742.6(a)(6)(iii)(A)",
+     "quote": "(iii)(A) A license is required for items specified in ECCNs 3A001.z; 3A090 (except for 3A090.c); 3D001 (for “software” for commodities controlled by 3A001.z, 3A090 (except for 3A090.c)); 3E001 (for “technology” for commodities controlled by 3A001.z, 3A090 (except for 3A090.c)); 4A003.z; 4A004.z; 4A005.z; 4A090; 4D001 (for “software” for commodities controlled by 4A003.z, 4A004.z, and 4A005.z); 4D090 (for “software” for commodities controlled by 4A090); 4E001 (for “technology” for commodities controlled by 4A003.z, 4A004.z, 4A005.z, 4A090 or “software” specified by 4D001 (for 4A003.z, 4A004.z, and 4A005.z), 4D090 (for “software” for commodities controlled by 4A090)); 5A002.z; 5A004.z; 5A992.z; 5D002.z; 5D992.z; 5E002 (for “technology” for commodities controlled by 5A002.z or 5A004.z or “software” specified by 5D002 (for 5A002.z or 5A004.z commodities)); or 5E992 (for “technology” for commodities controlled by 5A992.z or “software” controlled by 5D992.z) for exports, reexports, and transfers (in-country) to or within the destinations specified under paragraphs (a)(6)(iii)(A)(1)-(2).",
+     "notes": [
+      "What the \"software\" or \"technology\" is for is tested against `facts.for_items`,\nand one listed item is enough (README question 120). Where the text goes through\nother \"software\", as in \"4E001 (for ... 'software' specified by 4D001 (for\n4A003.z ...))\", the user lists the commodities that \"software\" is for. 4D090 is\ntaken as a whole entry, because its CCL heading covers only \"software\" for 4A090\ncommodities; it also counts when listed as what 4E001 \"technology\" is for.",
+      "An item classified only as 3A090, with no paragraph, is treated as not 3A090.c.",
+      "The CCL's row for 3E001 names Country Groups D:1, D:4 and D:5 but neither the\nUnited Arab Emirates nor the five countries of (1). The model follows the text\nhere (README question 126)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration computers_z content list of T.Eccn\n  equals [\n    paragraph of 4, T.ProductGroup.A, 3, 26;\n    paragraph of 4, T.ProductGroup.A, 4, 26;\n    paragraph of 4, T.ProductGroup.A, 5, 26 ]\n\ndeclaration eccn_3a001_z_or_3a090_but_c content boolean\n  depends on c content T.Classification\n  equals\n    T.matches of c, (paragraph of 3, T.ProductGroup.A, 1, 26) or\n    (T.matches of c, (T.entry of 3, T.ProductGroup.A, 90) and\n     not (T.matches of c, eccn_3a090_c))"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  definition a_6_iii_items equals\n    eccn_3a001_z_or_3a090_but_c of classification or\n    (T.matches_any of classification, [\n       T.entry of 3, T.ProductGroup.D, 1;\n       T.entry of 3, T.ProductGroup.E, 1 ] and\n     (exists f among facts.for_items such that\n        eccn_3a001_z_or_3a090_but_c of f)) or\n    T.matches_any of classification, computers_z or\n    T.matches_any of classification, [\n      T.entry of 4, T.ProductGroup.A, 90;\n      T.entry of 4, T.ProductGroup.D, 90;\n      paragraph of 5, T.ProductGroup.A, 2, 26;\n      paragraph of 5, T.ProductGroup.A, 4, 26;\n      paragraph of 5, T.ProductGroup.A, 992, 26;\n      paragraph of 5, T.ProductGroup.D, 2, 26;\n      paragraph of 5, T.ProductGroup.D, 992, 26 ] or\n    (T.matches of classification, (T.entry of 4, T.ProductGroup.D, 1) and\n     for_any_of of facts.for_items, computers_z) or\n    (T.matches of classification, (T.entry of 4, T.ProductGroup.E, 1) and\n     for_any_of of facts.for_items, (computers_z ++ [\n       T.entry of 4, T.ProductGroup.A, 90;\n       T.entry of 4, T.ProductGroup.D, 90 ])) or\n    (T.matches of classification, (T.entry of 5, T.ProductGroup.E, 2) and\n     for_any_of of facts.for_items, [\n       paragraph of 5, T.ProductGroup.A, 2, 26;\n       paragraph of 5, T.ProductGroup.A, 4, 26 ]) or\n    (T.matches of classification, (T.entry of 5, T.ProductGroup.E, 992) and\n     for_any_of of facts.for_items, [\n       paragraph of 5, T.ProductGroup.A, 992, 26;\n       paragraph of 5, T.ProductGroup.D, 992, 26 ])"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 692,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:0f07c6b6b62d711b",
+      "code_reviewed_against": "sha256:0f07c6b6b62d711b",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "for_items as in (i)(B) (README question 120). 4D090 is taken as a whole entry. The CCL row for 3E001 names neither the UAE nor the five countries (README question 126).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(iii)(A)(1)",
+     "heading": "§ 742.6(a)(6)(iii)(A)(1)",
+     "quote": "(1) Indonesia, Malaysia, Singapore, Brazil, and Thailand.",
+     "notes": [
+      "Singapore is in Country Group A:6, but the exclusion of A:5 and A:6 is in (2)\nonly, so it counts."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration a_6_iii_A_1_destination content boolean\n  depends on c content G.Country\n  equals\n    c = G.Country.Indonesia or c = G.Country.Malaysia or\n    c = G.Country.Singapore or c = G.Country.Brazil or\n    c = G.Country.Thailand"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_iii under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    not deemed and\n    a_6_iii_items and\n    a_6_iii_A_1_destination of destination and\n    not a_6_iii_note_1\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 758,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:10377602dcad6e78",
+      "code_reviewed_against": "sha256:10377602dcad6e78",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The exclusion of A:5 and A:6 is in (2) only, so Singapore (A:6) counts.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(iii)(A)(1) Note 1",
+     "heading": "§ 742.6(a)(6)(iii)(A)(1) Note 1",
+     "quote": "The license requirements in this paragraph (a)(6)(iii)(A)(1) do not apply to exports, reexports, and transfers (in-country) to an ultimate consignee or end user headquartered in, or whose ultimate parent company is headquartered in, the United States, provided the exporter, reexporter, or transferor follows the reporting requirements in § 743.10 Reporting Requirements to Qualify for Exclusion from Certain Regional Stability License Requirements.",
+     "notes": [
+      "\"An ultimate consignee **or** end user\" is read literally: either one is enough,\nso a U.S.-owned consignee lifts the requirement even if the end user is\nheadquartered in Country Group D:5 (decided with the user on 2026-12-22; README\nquestion 123). \"Headquartered in, or whose ultimate parent company is\nheadquartered in\" is also read as alternatives. The note lifts the requirement\nof (1) only.",
+      "Following the reporting requirements is an input. The reports are due after the\ntransaction (§ 743.10(d), not quoted), so the user states an intention."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_iii_note_1 under condition\n    facts.follows_743_10_reporting and\n    (exists p among (facts.ultimate_consignee_and_parent_headquarters ++\n                     facts.end_users_and_parents_headquarters) such that\n       p = S734_13.Place.UnitedStates)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 785,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:0bc20f672e536f59",
+      "code_reviewed_against": "sha256:0bc20f672e536f59",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "\"An ultimate consignee or end user\": either is enough (decided with the maintainer on 2026-12-22; README question 123). Following § 743.10 is an input; the reports are due after the transaction. The heading in the eCFR is \"Note 1 to paragraph (a)(6)(iii)(A)(1):\".",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(iii)(A)(2)",
+     "heading": "§ 742.6(a)(6)(iii)(A)(2)",
+     "quote": "(2) A destination in Country Groups D:1, D:4, or D:5 (excluding destinations also specified in Country Groups A:5 or A:6) or the United Arab Emirates, except that a license is not required when the ultimate consignee and all end users are approved entities in the United Arab Emirates listed in supplement no. 8 to part 740 and specified as approved to receive the items covered by this paragraph.",
+     "notes": [
+      "The parenthesis is read as limiting the Country Groups and not the United Arab\nEmirates, which is in A:5 in the pinned table and would otherwise be named for\nnothing (README question 124). In the pinned tables it takes out only Israel.",
+      "Whether the ultimate consignee and all end users are approved is an input:\nsupplement no. 8 to part 740 is not modelled, and some of its approvals expire.\nIt counts only when the destination is the United Arab Emirates (README question\n125).",
+      "(B) is \"[Reserved]\" and not quoted."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration a_6_iii_A_2_destination content boolean\n  depends on c content G.Country, hong_kong_as_china content boolean\n  equals\n    c = G.Country.UnitedArabEmirates or\n    ((G.in_d1 of c or G.in_d4 of c or G.in_d5 of c or\n      (hong_kong_as_china and c = G.Country.HongKong)) and\n     not (G.in_a5 of c or G.in_a6 of c))"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_6_iii under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    not deemed and\n    a_6_iii_items and\n    a_6_iii_A_2_destination of destination, hong_kong_as_china and\n    not (destination = G.Country.UnitedArabEmirates and\n         facts.consignee_and_all_end_users_approved_in_uae)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 809,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7a22751fd4565184",
+      "code_reviewed_against": "sha256:7a22751fd4565184",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The exclusion of A:5 and A:6 does not reach the UAE, which is in A:5 (README question 124). Approval under supplement no. 8 to part 740 is an input and counts only for the UAE as destination (README question 125). (B) is [Reserved] and not quoted.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(6)(iv)",
+     "heading": "§ 742.6(a)(6)(iv)",
+     "quote": "(iv) Deemed exports and reexports. The license requirements in paragraphs (a)(6)(i) through (iii) of this section do not apply to deemed exports or deemed reexports.",
+     "notes": [
+      "The input `deemed`. Coded under each requirement of (i) to (iii)."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 846,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:0dacbef39d6b8141",
+      "code_reviewed_against": "sha256:0dacbef39d6b8141",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "The input deemed. Coded under each requirement.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(7)",
+     "heading": "§ 742.6(a)(7)",
+     "quote": "(7) RS requirement that applies to the People's Republic of China (China), Russia, or Venezuela. A license is required to export or reexport to China, Russia, or Venezuela any item described in a .y paragraph of a 9x515 or “600 series” ECCN, except for exports or reexports to Russia for use in, with, or for the International Space Station (ISS), including launch to the ISS. (See § 740.11(e)(1) of the EAR for a definition of the ISS.)",
+     "notes": [
+      "\"China\" is the `China` entry of the Country Group table, as in § 734.9(i); Hong\nKong is returned in `hong_kong_not_determined`. \"9x515\" and \"600 series\" are\nread as in § 734.4(a)(6), and the .y paragraph from the classification: an item\nclassified only to its entry is not caught, so classify it to the paragraph.",
+      "The CCL applies this control to 9A004.y too, which is neither a 9x515 nor a\n\"600 series\" ECCN. The model follows the text (README question 127). Exports\nand reexports only. Deemed exports and reexports are not excluded."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_7 under condition\n    export_or_reexport and\n    S734_4.is_9x515_or_600_series of classification and\n    S734_4.in_letter_paragraphs of classification, 25, 25 and\n    (destination = G.Country.China or\n     (destination = G.Country.HongKong and hong_kong_as_china) or\n     destination = G.Country.Venezuela or\n     (destination = G.Country.Russia and\n      not facts.for_international_space_station))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 852,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:7cb90f0b03feae39",
+      "code_reviewed_against": "sha256:7cb90f0b03feae39",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "9x515, 600 series and .y read as in § 734.4(a)(6). Hong Kong is returned in hong_kong_not_determined (README question 118). The CCL applies this control to 9A004.y, which the text does not reach (README question 127).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(8)(i)",
+     "heading": "§ 742.6(a)(8)(i)",
+     "quote": "(8) RS Column 1 license requirements and related policies for ECCN 0Y521 items—(i) Scope. This paragraph (a)(8) supplements the information in the 0Y521 ECCNs and in Supplement No. 5 to part 774 (Items Classified Under ECCNs 0A521, 0B521, 0C521, 0D521 and 0E521). This paragraph alerts exporters, reexporters and transferors to the procedures that apply to items classified under the 0Y521 ECCNs.",
+     "notes": [
+      "No code, here or under (ii) and (iii): decided with the user on 2026-12-22. The\nparagraph describes the 0Y521 series and states no license requirement of its\nown. The heading says RS Column 1, which the CCL gives these entries, so (a)(1)\napplies when the user enters that column."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 879,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:e93c6d23043f39b9",
+      "code_reviewed_against": "sha256:e93c6d23043f39b9",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Description; no code (decided with the maintainer on 2026-12-22). 0Y521 items have RS Column 1 in the CCL, so (a)(1) applies.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(8)(ii)",
+     "heading": "§ 742.6(a)(8)(ii)",
+     "quote": "(ii) 0Y521 Items. Items subject to the EAR that are not listed elsewhere in the CCL, but which the Department of Commerce, with the concurrence of the Departments of Defense and State, has determined should be controlled for export because the items provide at least a significant military or intelligence advantage to the United States or for foreign policy reasons are classified under ECCNs 0A521, 0B521, 0C521, 0D521 and 0E521. These items are typically emerging technologies (including emerging commodities, software and technology) that are not yet included in the CCL, so such items are listed on the CCL in 0Y521 ECCNs while the U.S. Government determines whether classification under a revised or new ECCN, or an EAR 99 designation, is appropriate. The list of items classified under a 0Y521 ECCN is limited to those listed in supplement no. 5 to part 774.",
+     "notes": [],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 888,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:d50d4b27372017e4",
+      "code_reviewed_against": "sha256:d50d4b27372017e4",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Description; no code.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(8)(iii)",
+     "heading": "§ 742.6(a)(8)(iii)",
+     "quote": "(iii) Requirement to be classified under another ECCN within one calendar year of classification under ECCN 0Y521. Items classified under an ECCN 0Y521 entry must be re-classified under another ECCN within one calendar year from the date they are listed in supplement no. 5 to part 774 of the EAR. If such re-classification does not occur within that period, classification under an ECCN 0Y521 entry expires, and such items are designated as EAR99 items unless either the CCL is amended to impose a control on such items under another ECCN or the ECCN 0Y521 classification is extended. BIS may extend an item's ECCN 0Y521 classification for two one-year periods, provided that the U.S. Government has submitted a proposal to the relevant multilateral regime(s) to obtain multilateral controls over the item. Further extension beyond three years may occur only if the Under Secretary for Industry and Security makes a determination that such extension is in the national security or foreign policy interests of the United States. Any extension or re-extension of control of an ECCN 0Y521 item, including the determination by the Under Secretary, shall be published in the Federal Register.",
+     "notes": [
+      "Not computed: an item whose 0Y521 classification has expired must be entered\nunder its new classification, or as EAR99."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 892,
+     "sync": {
+      "status": "out_of_scope",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:532303bf0f2cd9e9",
+      "code_reviewed_against": "sha256:532303bf0f2cd9e9",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Not computed: enter an item whose 0Y521 classification has expired under its new classification, or as EAR99.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(9)",
+     "heading": "§ 742.6(a)(9)",
+     "quote": "(9) Special RS Column 1 license requirement applicable to certain spacecraft and related items. A license is required for all destinations, except for Australia, Canada, and the United Kingdom, for spacecraft and related items classified under ECCN 9A515.a.1, a.2, a.3, a.4, .g, and ECCN 9E515.f.",
+     "notes": [
+      "(a)(1) leaves these items to this paragraph. Read from the ECCN, whatever columns the user enters. The text names no\nactivity; it is read as exports and reexports (README question 115)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration spacecraft_items content list of T.Eccn\n  equals [\n    T.Eccn {\n      -- category: 9\n      -- product_group: T.ProductGroup.A\n      -- entry_number: 515\n      -- paragraph: [ T.ParagraphStep.Letter content 1;\n                      T.ParagraphStep.Numeral content 1 ]\n    };\n    T.Eccn {\n      -- category: 9\n      -- product_group: T.ProductGroup.A\n      -- entry_number: 515\n      -- paragraph: [ T.ParagraphStep.Letter content 1;\n                      T.ParagraphStep.Numeral content 2 ]\n    };\n    T.Eccn {\n      -- category: 9\n      -- product_group: T.ProductGroup.A\n      -- entry_number: 515\n      -- paragraph: [ T.ParagraphStep.Letter content 1;\n                      T.ParagraphStep.Numeral content 3 ]\n    };\n    T.Eccn {\n      -- category: 9\n      -- product_group: T.ProductGroup.A\n      -- entry_number: 515\n      -- paragraph: [ T.ParagraphStep.Letter content 1;\n                      T.ParagraphStep.Numeral content 4 ]\n    };\n    T.Eccn {\n      -- category: 9\n      -- product_group: T.ProductGroup.A\n      -- entry_number: 515\n      -- paragraph: [ T.ParagraphStep.Letter content 7 ]\n    };\n    T.Eccn {\n      -- category: 9\n      -- product_group: T.ProductGroup.E\n      -- entry_number: 515\n      -- paragraph: [ T.ParagraphStep.Letter content 6 ]\n    } ]"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule described_in_a_9 under condition\n    export_or_reexport and\n    T.matches_any of classification, spacecraft_items\n  consequence fulfilled\n\n  rule a_9 under condition\n    described_in_a_9 and\n    rs1_destination of destination\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 899,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:fa6ea8d7d930fd60",
+      "code_reviewed_against": "sha256:fa6ea8d7d930fd60",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Coded with (a)(1) to (5) because (a)(1) leaves its items to it (decided with the maintainer on 2026-12-22). Names no activity (README question 115).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(10)(i)",
+     "heading": "§ 742.6(a)(10)(i)",
+     "quote": "(10)(i) Scope. A license is required for regional stability reasons to export or reexport any item subject to the EAR and listed on the Commerce Control List (supplement no. 1 to part 774) to any destination worldwide when the ECCN includes an RS license requirement that references this (a)(10) paragraph in the license requirement table.",
+     "notes": [
+      "Built like § 742.4(a)(5). Whether the ECCN's RS entry references (a)(10) for\nthis item is an input, as Part 774 is not modelled. Every destination counts,\nfor exports and reexports only: transfers (in-country), which (a)(15) names, are\nnot covered (README question 128)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_10 under condition\n    export_or_reexport and\n    facts.rs_entry_references_a_10 and\n    not a_10_ii_A and not a_10_ii_B_1 and not a_10_ii_B_2\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 964,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:96ef9255e7ae43e1",
+      "code_reviewed_against": "sha256:96ef9255e7ae43e1",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Whether the ECCN references (a)(10) is an input. Transfers (in-country) are not named (README question 128).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(10)(ii)",
+     "heading": "§ 742.6(a)(10)(ii)",
+     "quote": "(ii) Deemed export and deemed reexport exclusions. The license requirements in paragraph (a)(10)(i) of this section do not apply to deemed exports or deemed reexports to the extent consistent with paragraphs (a)(10)(ii)(A) and (B) of this section.",
+     "notes": [
+      "Coded under (A) and (B), and used under (i)."
+     ],
+     "code": [],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 982,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:179284074c24a9e4",
+      "code_reviewed_against": "sha256:179284074c24a9e4",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Coded under (A) and (B).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(10)(ii)(A)",
+     "heading": "§ 742.6(a)(10)(ii)(A)",
+     "quote": "(A) Grandfather clause. Except for deemed exports or deemed reexports of “technology” in ECCN 3E905 to foreign persons whose most recent country of citizenship or permanent residency is a destination specified in Country Group D:1 or D:5 in supplement no. 1 to part 740 of the EAR (see GAAFET General License in supplement no. 1 to part 736 general order no. 6), the license requirements in paragraph (a)(10)(i) of this section do not apply to deemed exports or deemed reexports of “technology” or “software,” including for future advancements or versions of the same “technology” or “software,” to employees or contractors already employed by entities subject to this control as of September 6, 2024, and who are not prohibited persons under part 744 of the EAR, e.g., not listed on the Entity List (supplement no. 4 to part 744), Unverified List (supplement no.6 to part 744), Military End-User List (supplement no. 7 to part 744) or listed on the Denied Persons List (https://www.bis.doc.gov). For purposes of this paragraph (a)(10)(ii), the employee need not be a permanent and regular employee as that term is defined in § 734.20(d), e.g., they may be newly hired.",
+     "notes": [
+      "As § 742.4(a)(5)(ii)(A). General Order No. 6, which the text points to, is not\nmodelled. It authorizes deemed exports and reexports of more than 3E905, so\n`general_order_6_to_check` is returned for every one that needs a license under\n(a)(10) or (a)(15) (README question 129)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule gaafet_to_d1_or_d5_national under condition\n    deemed and\n    T.matches of classification, (T.entry of 3, T.ProductGroup.E, 905) and\n    S742_4.d1_or_d5 of destination, hong_kong_as_china\n  consequence fulfilled\n\n  rule a_10_ii_A under condition\n    deemed and\n    not gaafet_to_d1_or_d5_national and\n    facts.employed_as_of_2024_09_06 and\n    not facts.prohibited_person_under_part_744\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 988,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:5fb9a5922f091bae",
+      "code_reviewed_against": "sha256:5fb9a5922f091bae",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "As § 742.4(a)(5)(ii)(A). General Order No. 6 is not modelled; general_order_6_to_check is returned (README question 129).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(10)(ii)(B)(1)",
+     "heading": "§ 742.6(a)(10)(ii)(B)(1)",
+     "quote": "(B) Deemed export and deemed reexport exclusion—(1) Limited exclusion. There is a limited deemed export or deemed reexport exclusion from the license requirements in paragraph (a)(10)(i) of this section for the following “software” or “technology” ECCNs, unless for foreign persons whose most recent citizenship or permanent residency is a destination specified in Country Group D:1 or D:5: 2D910; 2E910;3D001 (“software” for “EUV” masks and reticles in ECCN 3B001. q); 3D901 (for “software” for quantum items in ECCNs 3A901.b, 3B904 and scanning electron microscopes (SEM) in ECCN 3B903); 3D907 “software” designed to extract “GDSII” or equivalent data; 3E001 (“technology” for “EUV” masks and reticles in ECCN 3B001.q), 3E901 (for “technology for quantum items in 3A901, 3A904, 3B904, 3C907, 3C908, and 3C909, and for SEMs in ECCN 3B903); 3E905 (“technology” according to the General Technology Note for the “development” or “production” of integrated circuits or devices, using “Gate all-around Field-Effect Transistor” (“GAAFET”) structures); and “technology” for quantum items in ECCNs 4D906 or 4E906.",
+     "notes": [
+      "Where the paragraph limits an ECCN with \"for ...\", the items named are matched\nagainst `facts.for_items`, and every item listed there must be one of them: an\nexclusion for \"technology\" that is also for something else is not given (decided\nwith the user on 2026-12-22; README question 130). An empty list does not\nqualify. The words after 3D907 and 3E905 are read as describing the whole entry,\nas in § 742.4 (README question 107).",
+      "The last item is \"technology\" for quantum items in 4D906 or 4E906. It is read\nliterally: 4E906, which is \"technology\", is excluded, and 4D906, which is\n\"software\", is not, although § 742.4(a)(5)(ii)(B)(1) excludes both (decided with\nthe user on 2026-12-22; README question 131)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration eccn_3b001_q content T.Eccn\n  equals paragraph of 3, T.ProductGroup.B, 1, 17\n\ndeclaration for_only content boolean\n  depends on for_items content list of T.Classification,\n    specs content list of T.Eccn\n  equals\n    number of for_items > 0 and\n    (for all f among for_items we have T.matches_any of f, specs)"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_10_ii_B_1 under condition\n    deemed and\n    not (S742_4.d1_or_d5 of destination, hong_kong_as_china) and\n    (T.matches_any of classification, [\n       T.entry of 2, T.ProductGroup.D, 910;\n       T.entry of 2, T.ProductGroup.E, 910;\n       T.entry of 3, T.ProductGroup.D, 907;\n       T.entry of 3, T.ProductGroup.E, 905;\n       T.entry of 4, T.ProductGroup.E, 906 ] or\n     (T.matches_any of classification, [\n        T.entry of 3, T.ProductGroup.D, 1;\n        T.entry of 3, T.ProductGroup.E, 1 ] and\n      for_only of facts.for_items, [eccn_3b001_q]) or\n     (T.matches of classification, (T.entry of 3, T.ProductGroup.D, 901) and\n      for_only of facts.for_items, [\n        paragraph of 3, T.ProductGroup.A, 901, 2;\n        T.entry of 3, T.ProductGroup.B, 904;\n        T.entry of 3, T.ProductGroup.B, 903 ]) or\n     (T.matches of classification, (T.entry of 3, T.ProductGroup.E, 901) and\n      for_only of facts.for_items, [\n        T.entry of 3, T.ProductGroup.A, 901;\n        T.entry of 3, T.ProductGroup.A, 904;\n        T.entry of 3, T.ProductGroup.B, 904;\n        T.entry of 3, T.ProductGroup.C, 907;\n        T.entry of 3, T.ProductGroup.C, 908;\n        T.entry of 3, T.ProductGroup.C, 909;\n        T.entry of 3, T.ProductGroup.B, 903 ]))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 1013,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:f37d0e8983622951",
+      "code_reviewed_against": "sha256:f37d0e8983622951",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Every item in for_items must be one named (decided with the maintainer on 2026-12-22; README question 130). \"Technology\" for quantum items in 4D906 or 4E906 read literally: 4D906 software is not excluded (decided the same day; README question 131). Apparent typos: \"3B001. q\", an unclosed quotation mark before technology for 3E901.",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(10)(ii)(B)(2)",
+     "heading": "§ 742.6(a)(10)(ii)(B)(2)",
+     "quote": "(2) Full exclusion. There is a full deemed export and reexport exclusion in § 742.6(a)(6)(iv) that conveys to the license requirement in this paragraph (a)(10) for “technology” and “software” in ECCNs 3D001, 3D002, and 3E001 for anisotropic dry plasma etch equipment and isotropic dry etch equipment in 3B001.c.1.a and c.1.c.",
+     "notes": [
+      "\"Full\" is read as covering every nationality, D:1 and D:5 included. Only the\nthree ECCNs named are covered. The CCL also applies (a)(10) to 3D992 and 3E992\nfor the same equipment, and those keep the requirement (README question 132)."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration dry_etch_equipment content list of T.Eccn\n  equals [\n    T.Eccn {\n      -- category: 3\n      -- product_group: T.ProductGroup.B\n      -- entry_number: 1\n      -- paragraph: [ T.ParagraphStep.Letter content 3;\n                      T.ParagraphStep.Numeral content 1;\n                      T.ParagraphStep.Letter content 1 ]\n    };\n    T.Eccn {\n      -- category: 3\n      -- product_group: T.ProductGroup.B\n      -- entry_number: 1\n      -- paragraph: [ T.ParagraphStep.Letter content 3;\n                      T.ParagraphStep.Numeral content 1;\n                      T.ParagraphStep.Letter content 3 ]\n    } ]"
+      },
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_10_ii_B_2 under condition\n    deemed and\n    T.matches_any of classification, [\n      T.entry of 3, T.ProductGroup.D, 1;\n      T.entry of 3, T.ProductGroup.D, 2;\n      T.entry of 3, T.ProductGroup.E, 1 ] and\n    for_only of facts.for_items, dry_etch_equipment\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 1073,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:fbcaa32c2bcb4e70",
+      "code_reviewed_against": "sha256:fbcaa32c2bcb4e70",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Covers every nationality. 3D992 and 3E992 are not named (README question 132).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(11)",
+     "heading": "§ 742.6(a)(11)",
+     "quote": "(11) License requirement for ECCN 3B993, 3B994, 3D993, 3D994, 3E993, and 3E994. A license is required for the export, reexport, or transfer (in-country) of items specified in ECCN 3B993, 3B994, 3D993, 3D994, 3E993, or 3E994 to a Footnote 5 designated entity listed on the Entity List in supplement no. 4 to part 744 of the EAR when the item is not subject to the EAR pursuant to § 734.4(a)(9) or § 734.9(e)(3) of the EAR. See § 744.11(a)(2)(v)(a) for license requirements for these items when subject to the EAR pursuant to §§ 734.4(a)(9) and 734.9(e)(3) of the EAR.",
+     "notes": [
+      "Whether the item goes to an entity with a Footnote 5 designation, and whether\nthe item is subject to the EAR under § 734.4(a)(9) or § 734.9(e)(3), are inputs.\nIn the second case § 744.11 applies instead, which is not modelled. An item\nsubject to the EAR on one of those grounds and on another is read as left to\n§ 744.11 (README question 133). The destination does not matter."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_11 under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    T.matches_any of classification, [\n      T.entry of 3, T.ProductGroup.B, 993;\n      T.entry of 3, T.ProductGroup.B, 994;\n      T.entry of 3, T.ProductGroup.D, 993;\n      T.entry of 3, T.ProductGroup.D, 994;\n      T.entry of 3, T.ProductGroup.E, 993;\n      T.entry of 3, T.ProductGroup.E, 994 ] and\n    facts.to_footnote_5_entity and\n    not facts.subject_under_734_4_a_9_or_734_9_e_3\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 1114,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:4be37f4d59632d8b",
+      "code_reviewed_against": "sha256:4be37f4d59632d8b",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Footnote 5 status and the ground of jurisdiction are inputs (README question 133). Apparent typo: \"§ 744.11(a)(2)(v)(a)\".",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(12)",
+     "heading": "§ 742.6(a)(12)",
+     "quote": "(12) RS requirements that apply to Pakistan. A license is required to export, reexport, or transfer (in-country) to or within Pakistan the following items: 1B999 (“Specific Processing Equipment, n.e.s.”); 2A992 (“Piping, fittings and valves made of, or lined with stainless, copper-nickel alloy or other alloy steel containing 10% or more nickel and/or chromium”); 2B999 (“Specific Processing Equipment, n.e.s.”), except 2B999.h.2; 3A992 (“General purpose electronic equipment not controlled by 3A002”); 3A999 (“Specific Processing Equipment, n.e.s.”); and 6A996 (“'Magnetometers' not controlled by ECCN 6A006, 'Superconductive' electromagnetic sensors, and 'specially designed' 'components' therefor”).",
+     "notes": [
+      "An item classified only as 2B999 or 2B999.h needs a license; one classified as\n2B999.h.2 does not. (a)(13) is \"[Reserved]\" and not quoted."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_12 under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    destination = G.Country.Pakistan and\n    T.matches_any of classification, [\n      T.entry of 1, T.ProductGroup.B, 999;\n      T.entry of 2, T.ProductGroup.A, 992;\n      T.entry of 2, T.ProductGroup.B, 999;\n      T.entry of 3, T.ProductGroup.A, 992;\n      T.entry of 3, T.ProductGroup.A, 999;\n      T.entry of 6, T.ProductGroup.A, 996 ] and\n    not (T.matches of classification, (T.Eccn {\n      -- category: 2\n      -- product_group: T.ProductGroup.B\n      -- entry_number: 999\n      -- paragraph: [ T.ParagraphStep.Letter content 8;\n                      T.ParagraphStep.Numeral content 2 ]\n    }))\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 1140,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:2ba39080fb467631",
+      "code_reviewed_against": "sha256:2ba39080fb467631",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "(a)(13) is [Reserved] and not quoted. The CCL cites (a)(12) and (a)(13) for 3A069 and 3E069 (README question 126).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(14)",
+     "heading": "§ 742.6(a)(14)",
+     "quote": "(14) RS requirement for ECCN 0A502.f. A license is required for the export or reexport of commodities specified in ECCN 0A502.f to all destinations other than North Atlantic Treaty Organization (NATO) member states, Australia, Austria, India, Ireland, Japan, Liechtenstein, New Zealand, South Korea, or Switzerland.",
+     "notes": [
+      "NATO member states are those of the § 772.1 listing, `S772_1.nato_member`, as in\n§ 740.2(a)(4) (decided with the user on 2026-12-22). That listing omits Finland,\nSweden, Montenegro and North Macedonia, so a license is required for them\n(README question 134)."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_14 under condition\n    export_or_reexport and\n    T.matches of classification, (paragraph of 0, T.ProductGroup.A, 502, 6) and\n    not (S772_1.nato_member of destination or\n         destination = G.Country.Australia or\n         destination = G.Country.Austria or\n         destination = G.Country.India or\n         destination = G.Country.Ireland or\n         destination = G.Country.Japan or\n         destination = G.Country.Liechtenstein or\n         destination = G.Country.NewZealand or\n         destination = G.Country.SouthKorea or\n         destination = G.Country.Switzerland)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 1169,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:5d06904af38d8504",
+      "code_reviewed_against": "sha256:5d06904af38d8504",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "NATO member states read as the § 772.1 listing, which omits four members (decided with the maintainer on 2026-12-22; README question 134).",
+      "guidance": []
+     }
+    },
+    {
+     "kind": "paragraph",
+     "cite": "742.6(a)(15)",
+     "heading": "§ 742.6(a)(15)",
+     "quote": "(15) Scope. A license is required for regional stability reasons to export, reexport, or transfer (in-country) any item subject to the EAR and listed on the Commerce Control List (supplement no. 1 to part 774) to any destination worldwide when the ECCN includes an RS license requirement that references this (a)(15) paragraph in the license requirement table. The license requirements in this paragraph (a)(15) do not apply to deemed exports or deemed reexports, unless to foreign persons whose most recent citizenship or permanent residency is a destination specified in Country Group D:1 or D:5.",
+     "notes": [
+      "As (a)(10), but transfers (in-country) count too, and every deemed export or\nreexport is excluded unless the foreign person's most recent country is in D:1\nor D:5. Whether the ECCN's RS entry references (a)(15) is an input."
+     ],
+     "code": [
+      {
+       "kind": "catala",
+       "text": "scope RsParagraphs:\n  rule a_15 under condition\n    not (activity = S734_13.Activity.NoActivity) and\n    facts.rs_entry_references_a_15 and\n    (not deemed or S742_4.d1_or_d5 of destination, hong_kong_as_china)\n  consequence fulfilled"
+      }
+     ],
+     "file": "ear/part_742/s742_6.catala_en",
+     "line": 1196,
+     "sync": {
+      "status": "implemented",
+      "in_force": "yes",
+      "in_force_source": "eCFR text as of 2026-12-15; no suspension of this paragraph known",
+      "text_hash": "sha256:fcc32aabe1aa22d4",
+      "code_reviewed_against": "sha256:fcc32aabe1aa22d4",
+      "reviewed_by": "Claude, 2026-12-22. Not yet reviewed by a person.",
+      "drafting_notes": "Whether the ECCN references (a)(15) is an input. Names transfers (in-country), unlike (a)(10) (README question 128).",
+      "guidance": []
+     }
+    }
+   ]
+  },
+  {
+   "file": "ear/part_742/supp4_742_countries.catala_en",
+   "title": "Supplement No. 4 to Part 742—Countries Excluded From Certain Semiconductor Manufacturing Equipment License Requirements",
+   "blocks": [
+    {
+     "kind": "heading",
+     "level": 1,
+     "text": "Supplement No. 4 to Part 742—Countries Excluded From Certain Semiconductor Manufacturing Equipment License Requirements",
+     "notes": [
+      "GENERATED by `tools/gen_supp4_742.py` from the eCFR snapshot of 2026-12-15.\nDo not edit by hand: change the generator or the snapshot and regenerate.",
+      "The list as published, and nothing else. How a provision applies it to a\nplace that is not on it (Liechtenstein) is coded where it is used."
+     ],
+     "code": [
+      {
+       "kind": "catala-metadata",
+       "text": "declaration in_supplement_4 content boolean\n  depends on c content G.Country\n  equals\n    match c with pattern\n    -- G.Country.Australia: true\n    -- G.Country.Austria: true\n    -- G.Country.Belgium: true\n    -- G.Country.Bulgaria: true\n    -- G.Country.Canada: true\n    -- G.Country.Croatia: true\n    -- G.Country.CzechRepublic: true\n    -- G.Country.Denmark: true\n    -- G.Country.Estonia: true\n    -- G.Country.Finland: true\n    -- G.Country.France: true\n    -- G.Country.Germany: true\n    -- G.Country.Greece: true\n    -- G.Country.Hungary: true\n    -- G.Country.Iceland: true\n    -- G.Country.Ireland: true\n    -- G.Country.Italy: true\n    -- G.Country.Japan: true\n    -- G.Country.Latvia: true\n    -- G.Country.Lithuania: true\n    -- G.Country.Luxembourg: true\n    -- G.Country.Netherlands: true\n    -- G.Country.NewZealand: true\n    -- G.Country.Norway: true\n    -- G.Country.Poland: true\n    -- G.Country.Portugal: true\n    -- G.Country.Romania: true\n    -- G.Country.Slovakia: true\n    -- G.Country.Slovenia: true\n    -- G.Country.Spain: true\n    -- G.Country.Sweden: true\n    -- G.Country.Switzerland: true\n    -- G.Country.UnitedKingdom: true\n    -- anything: false"
+      }
+     ],
+     "file": "ear/part_742/supp4_742_countries.catala_en",
      "line": 1
     }
    ]

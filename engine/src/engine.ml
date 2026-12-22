@@ -12,12 +12,19 @@
      refers_to_other_provision, listed_in_footnote_10 } and returns
      { outcome, cross_reference, grounds, marked_columns, footnotes_to_check,
      trace }. Each ground is { column } or { footnote }.
+   - [generalProhibitions(input)]: runs S736_2.GeneralProhibitions (§ 736.2(b))
+     on the input of [evaluate] plus { activity, deemed, chart, ns_facts,
+     rs_facts } and returns the ten answers in [prohibitions], what
+     §§ 742.4(a) and 742.6(a) require in [ns_requirements] and
+     [rs_requirements], the points left open, and [trace]. A place in
+     [rs_facts] is "UnitedStates" or a country's name.
    - [countryGroups(name)]: the Country Groups (Supp. 1 to Part 740) the
      model puts a destination in.
    - [countries], [itemKinds], [exclusions], [submissionRecipients],
      [prepublicationReviews], [patentDocuments], [forms],
-     [encryptionAuthorizations], [chartColumns]: the constructor names the
-     form offers.
+     [encryptionAuthorizations], [chartColumns], [activities],
+     [nsRequirements], [rsRequirements]: the constructor names the form and
+     the result use.
 
    Nothing here decides anything about the regulation: it only converts
    between JS values and the generated OCaml types. *)
@@ -311,6 +318,141 @@ let chart (input : U.any) =
         ("error", U.inject (Js.string m)); ("trace", U.inject (Js.string trace));
       |]
 
+(* § 736.2(b): the General Prohibitions. *)
+let place (v : U.any) : S734_13.Place.t =
+  match to_str v with
+  | "UnitedStates" -> S734_13.Place.UnitedStates
+  | s -> S734_13.Place.Abroad (E.country_of_string s)
+
+let places o k = to_array place (field o k)
+
+let deployment (v : U.any) : S742_6.Deployment.t =
+  match to_str v with
+  | "NotADeployment" -> S742_6.Deployment.NotADeployment
+  | _ -> S742_6.Deployment.DeploymentByUnitOf (place v)
+
+let ns_facts (v : U.any) : S736_2.NsOnlyFacts.t =
+  {
+    S736_2.NsOnlyFacts.ns_entry_references_a_5 = bool_f v "ns_entry_references_a_5";
+    for_items_named_in_a_5_ii_B = bool_f v "for_items_named_in_a_5_ii_B";
+  }
+
+let rs_facts (v : U.any) : S742_6.RsFacts.t =
+  {
+    S742_6.RsFacts.frame_rate_over_60_hz = bool_f v "frame_rate_over_60_hz";
+    over_111000_elements =
+      bool_f v "over_111000_elements";
+    to_be_embedded_in_civil_product =
+      bool_f v "to_be_embedded_in_civil_product";
+    fully_packaged_consumer_product =
+      bool_f v "fully_packaged_consumer_product";
+    authorized_under_a_2_iii =
+      bool_f v "authorized_under_a_2_iii";
+    authorized_under_a_2_v =
+      bool_f v "authorized_under_a_2_v";
+    subject_under_734_4_a_8_or_734_9_k =
+      bool_f v "subject_under_734_4_a_8_or_734_9_k";
+    entity_in_equivalent_controls_country =
+      bool_f v "entity_in_equivalent_controls_country";
+    direct_product_of_software_subject_to_ear =
+      bool_f v "direct_product_of_software_subject_to_ear";
+    for_production_of_listed_commodities =
+      bool_f v "for_production_of_listed_commodities";
+    follows_743_10_reporting =
+      bool_f v "follows_743_10_reporting";
+    consignee_and_all_end_users_approved_in_uae =
+      bool_f v "consignee_and_all_end_users_approved_in_uae";
+    for_international_space_station =
+      bool_f v "for_international_space_station";
+    rs_entry_references_a_10 =
+      bool_f v "rs_entry_references_a_10";
+    rs_entry_references_a_15 =
+      bool_f v "rs_entry_references_a_15";
+    employed_as_of_2024_09_06 =
+      bool_f v "employed_as_of_2024_09_06";
+    prohibited_person_under_part_744 =
+      bool_f v "prohibited_person_under_part_744";
+    to_footnote_5_entity =
+      bool_f v "to_footnote_5_entity";
+    subject_under_734_4_a_9_or_734_9_e_3 =
+      bool_f v "subject_under_734_4_a_9_or_734_9_e_3";
+    military_deployment = deployment (field v "military_deployment");
+    entity_location = place (field v "entity_location");
+    entity_and_parent_headquarters = places v "entity_and_parent_headquarters";
+    for_items = to_array classification (field v "for_items");
+    exported_from = place (field v "exported_from");
+    developer_and_parent_headquarters = places v "developer_and_parent_headquarters";
+    ultimate_consignee_and_parent_headquarters =
+      places v "ultimate_consignee_and_parent_headquarters";
+    end_users_and_parents_headquarters = places v "end_users_and_parents_headquarters";
+  }
+
+let general_prohibitions (input : U.any) =
+  reset_trace ();
+  let chart_v = field input "chart" in
+  let result_or_error =
+    try
+      Ok
+        (S736_2.general_prohibitions
+           {
+             S736_2.GeneralProhibitions_in.item_in = item (field input "item");
+             destination_in = country (field input "destination");
+             activity_in = E.activity_of_string (to_str (field input "activity"));
+             deemed_in = bool_f input "deemed";
+             transaction_in = transaction (field input "transaction");
+             scope_facts_in = scope_facts (field input "facts");
+             de_minimis_facts_in = de_minimis (field input "de_minimis");
+             chart_facts_in =
+               {
+                 S736_2.ChartFacts.columns =
+                   to_array (fun x -> E.column_of_string (to_str x)) (field chart_v "columns");
+                 refers_to_other_provision = bool_f chart_v "refers_to_other_provision";
+                 listed_in_footnote_10 = bool_f chart_v "listed_in_footnote_10";
+               };
+             ns_facts_in = ns_facts (field input "ns_facts");
+             rs_facts_in = rs_facts (field input "rs_facts");
+           })
+    with
+    | Error (err, _, msg) ->
+      Stdlib.Error
+        (error_message err ^ match msg with Some m -> ": " ^ m | None -> "")
+    | Failure m -> Stdlib.Error m
+  in
+  let trace = Json.trace (retrieve_trace ()) in
+  match result_or_error with
+  | Ok r ->
+    let open S736_2.GeneralProhibitions in
+    let ns a = U.inject (js_strings (Array.map E.ns_requirement_to_string a)) in
+    let rs a = U.inject (js_strings (Array.map E.rs_requirement_to_string a)) in
+    let flag b = U.inject (Js.bool b) in
+    U.obj
+      [|
+        ( "prohibitions",
+          U.inject
+            (js_strings
+               (Array.map E.gp_outcome_to_string
+                  [| r.gp1; r.gp2; r.gp3; r.gp4; r.gp5; r.gp6; r.gp7; r.gp8; r.gp9; r.gp10 |])) );
+        ("subject_to_ear", flag r.subject_to_ear);
+        ("ns_requirements", ns r.ns_requirements);
+        ("rs_requirements", rs r.rs_requirements);
+        ("ns_hong_kong_not_determined", ns r.ns_hong_kong_not_determined);
+        ("rs_hong_kong_not_determined", rs r.rs_hong_kong_not_determined);
+        ("general_order_6_to_check", flag r.general_order_6_to_check);
+        ("license_to_all_destinations", flag r.license_to_all_destinations);
+        ("ccl_requirement_not_in_742_6", flag r.ccl_requirement_not_in_742_6);
+        ( "uncoded_chart_footnotes",
+          U.inject
+            (Js.array
+               (Array.map (fun z -> Js.number_of_float (Z.to_float z)) r.uncoded_chart_footnotes)) );
+        ("fdp_rules", U.inject (js_strings (Array.map E.fdp_rule_to_string r.fdp_rules)));
+        ("trace", U.inject (Js.string trace));
+      |]
+  | Stdlib.Error m ->
+    U.obj
+      [|
+        ("error", U.inject (Js.string m)); ("trace", U.inject (Js.string trace));
+      |]
+
 let country_groups (name : U.any) =
   let c = country name in
   E.country_group_names
@@ -326,6 +468,10 @@ let () =
        [|
          ("evaluate", U.inject (Js.wrap_callback evaluate));
          ("chart", U.inject (Js.wrap_callback chart));
+         ("generalProhibitions", U.inject (Js.wrap_callback general_prohibitions));
+         ("activities", U.inject (js_strings E.activity_names));
+         ("nsRequirements", U.inject (js_strings E.ns_requirement_names));
+         ("rsRequirements", U.inject (js_strings E.rs_requirement_names));
          ("countryGroups", U.inject (Js.wrap_callback country_groups));
          ("countries", U.inject (js_strings E.country_names));
          ("itemKinds", U.inject (js_strings E.item_kind_names));

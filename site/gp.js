@@ -1,0 +1,143 @@
+// Form fields, labels and input conversion for the General Prohibitions
+// (S736_2.GeneralProhibitions). Labels and plumbing only: which answers matter
+// for an item, and what follows from them, is for the model to say.
+//
+// Every fact here can be left blank. The model has no "unknown": a blank goes
+// in as "no" (or as nothing listed), which can hide a license requirement. So
+// blanks() reports them and the page shows them next to the result.
+(function (root) {
+  "use strict";
+
+  // Field types: "tri" (blank, yes, no), "place" (the United States or a
+  // country) and "places" (a list of those).
+  const GROUPS = [
+    { key: "camera", title: "Thermal cameras, 6A003.b.4.b (§§ 742.4(a)(2) and (3), 742.6(a)(2) and (4))", fields: [
+      { to: "rs", key: "frame_rate_over_60_hz", type: "tri", label: "The frame rate is over 60 Hz", help: "§§ 742.4(a)(3), 742.6(a)(2)." },
+      { to: "rs", key: "over_111000_elements", type: "tri", label: "The focal plane array has more than 111,000 elements", help: "§§ 742.4(a)(3), 742.6(a)(2)." },
+      { to: "rs", key: "to_be_embedded_in_civil_product", type: "tri", label: "It is being exported or reexported to be embedded in a civil product", help: "§ 742.6(a)(2)(ii), (iv)." },
+      { to: "rs", key: "fully_packaged_consumer_product", type: "tri", label: "It is fully packaged for use as a consumer-ready civil product", help: "§ 742.6(a)(4)(ii)." },
+      { to: "rs", key: "authorized_under_a_2_iii", type: "tri", label: "The export or reexport is authorized by the terms of a BIS license described in § 742.6(a)(2)(iii)", help: "Depends on the license, and on whether the recipient is a \"civil end-user\"." },
+      { to: "rs", key: "authorized_under_a_2_v", type: "tri", label: "The export or reexport is authorized by the terms of a BIS license described in § 742.6(a)(2)(v)", help: "Depends on the license, and on whether the recipient is an \"authorized company\"." },
+    ] },
+    { key: "military", title: "Military commodities, 0A919 (§ 742.6(a)(3))", fields: [
+      { to: "rs", key: "military_deployment", type: "place", extra: [["NotADeployment", "No, not part of a military deployment"]],
+        label: "Reexported as part of a military deployment by a unit of the government of", help: "§ 742.6(a)(3)." },
+    ] },
+    { key: "equipment", title: "Semiconductor manufacturing equipment (§§ 742.4(a)(4), 742.6(a)(6)(i)(A))", fields: [
+      { to: "rs", key: "subject_under_734_4_a_8_or_734_9_k", type: "tri", label: "The item is subject to the EAR pursuant to § 734.4(a)(8) or § 734.9(k)", help: "§§ 742.4(a)(4)(ii)(B) and (C), 742.6(a)(6)(i)(A)(2)(ii) and (iii)." },
+      { to: "rs", key: "entity_location", type: "place", label: "Where the entity reexporting or exporting from abroad is located", help: "Not where the item is shipped from, and not where the entity is headquartered." },
+      { to: "rs", key: "entity_in_equivalent_controls_country", type: "tri", label: "That country has implemented equivalent controls for these items", help: "A judgment: the item is on the country's export control list and the country applies the same license review policy." },
+      { to: "rs", key: "entity_and_parent_headquarters", type: "places", label: "Headquarters of that entity and of its ultimate parent company", help: "§§ 742.4(a)(4)(ii), 742.6(a)(6)(i)(A)(2)." },
+    ] },
+    { key: "abroad", title: "3E001 \"technology\" exported from abroad (§ 742.6(a)(6)(ii))", fields: [
+      { to: "rs", key: "exported_from", type: "place", label: "Where the export from abroad originates", help: "Enter an export from abroad as a reexport." },
+      { to: "rs", key: "developer_and_parent_headquarters", type: "places", label: "Headquarters of the entity that developed the \"technology\" and of its ultimate parent company" },
+      { to: "rs", key: "direct_product_of_software_subject_to_ear", type: "tri", label: "The \"technology\" is the direct product of \"software\" subject to the EAR" },
+      { to: "rs", key: "for_production_of_listed_commodities", type: "tri", label: "It is for the \"production\" of commodities in 3A090, 4A090, 3A001.z, 4A003.z, 4A004.z, 4A005.z, 5A002.z, 5A004.z or 5A992.z" },
+    ] },
+    { key: "computing", title: "Advanced computing items: consignee and end users (§ 742.6(a)(6)(iii))", fields: [
+      { to: "rs", key: "ultimate_consignee_and_parent_headquarters", type: "places", label: "Headquarters of the ultimate consignee and of its ultimate parent company", help: "Note 1 to § 742.6(a)(6)(iii)(A)(1)." },
+      { to: "rs", key: "end_users_and_parents_headquarters", type: "places", label: "Headquarters of the end users and of their ultimate parent companies", help: "Note 1 to § 742.6(a)(6)(iii)(A)(1)." },
+      { to: "rs", key: "follows_743_10_reporting", type: "tri", label: "The exporter, reexporter or transferor follows the reporting requirements in § 743.10", help: "Note 1 to § 742.6(a)(6)(iii)(A)(1)." },
+      { to: "rs", key: "consignee_and_all_end_users_approved_in_uae", type: "tri", label: "The ultimate consignee and all end users are approved entities in the United Arab Emirates listed in supplement no. 8 to part 740, approved to receive these items", help: "§ 742.6(a)(6)(iii)(A)(2)." },
+    ] },
+    { key: "worldwide", title: "ECCNs that reference a worldwide NS or RS requirement (§§ 742.4(a)(5), 742.6(a)(10) and (15))", fields: [
+      { to: "ns", key: "ns_entry_references_a_5", type: "tri", label: "The ECCN has an NS license requirement that references § 742.4(a)(5) for this item" },
+      { to: "rs", key: "rs_entry_references_a_10", type: "tri", label: "The ECCN has an RS license requirement that references § 742.6(a)(10) for this item" },
+      { to: "rs", key: "rs_entry_references_a_15", type: "tri", label: "The ECCN has an RS license requirement that references § 742.6(a)(15) for this item" },
+      { to: "ns", key: "for_items_named_in_a_5_ii_B", type: "tri", label: "For a deemed export or reexport: the \"software\" or \"technology\" is for the items § 742.4(a)(5)(ii)(B)(1) names" },
+      { to: "rs", key: "employed_as_of_2024_09_06", type: "tri", label: "For a deemed export or reexport: the person was already an employee or contractor, as of September 6, 2024, of an entity subject to the control", help: "§§ 742.4(a)(5)(ii)(A), 742.6(a)(10)(ii)(A)." },
+      { to: "rs", key: "prohibited_person_under_part_744", type: "tri", label: "For a deemed export or reexport: the person is a prohibited person under part 744", help: "For example, on the Entity List, the Unverified List or the Military End-User List. Part 744 is not modelled." },
+    ] },
+    { key: "other", title: "Space station and Footnote 5 entities (§ 742.6(a)(7) and (11))", fields: [
+      { to: "rs", key: "for_international_space_station", type: "tri", label: "It is for use in, with, or for the International Space Station, including launch to it", help: "§ 742.6(a)(7)." },
+      { to: "rs", key: "to_footnote_5_entity", type: "tri", label: "It goes to an entity with a Footnote 5 designation on the Entity List", help: "§ 742.6(a)(11). Section 2 asks the same for § 734.4(a)(9)." },
+      { to: "rs", key: "subject_under_734_4_a_9_or_734_9_e_3", type: "tri", label: "The item is subject to the EAR pursuant to § 734.4(a)(9) or § 734.9(e)(3)", help: "§ 742.6(a)(11). § 744.11 then applies instead, which is not modelled." },
+    ] },
+  ];
+
+  const ACTIVITIES = {
+    Export: "An export from the United States",
+    Reexport: "A reexport, or an export from abroad",
+    TransferInCountry: "A transfer (in-country)",
+  };
+  const OUTCOMES = { Applies: "Applies", DoesNotApply: "Does not apply, on your answers", NotModelled: "Not modelled" };
+  // The ten answers. Four to Ten have no name here because the model does not quote them yet.
+  const PROHIBITIONS = [
+    ["One", "Export and reexport of controlled items to listed countries", "§ 736.2(b)(1)"],
+    ["Two", "Reexport of foreign-made items with more than a de minimis amount of controlled U.S. content", "§ 736.2(b)(2)(i)"],
+    ["Three", "Foreign-direct product (FDP) rules", "§ 736.2(b)(3)(i)"],
+    ["Four"], ["Five"], ["Six"], ["Seven"], ["Eight"], ["Nine"], ["Ten"],
+  ];
+  // The model's requirement names: the paragraph each comes from, and a label.
+  const REQUIREMENTS = {
+    NsColumn1: ["§ 742.4(a)(1)", "NS Column 1"],
+    NsColumn2: ["§ 742.4(a)(2)", "NS Column 2"],
+    NsCameras: ["§ 742.4(a)(3)", "NS, certain 6A003.b.4.b cameras"],
+    NsSemiconductorEquipment: ["§ 742.4(a)(4)(i)", "NS, semiconductor manufacturing equipment and associated software and technology"],
+    NsWorldwide: ["§ 742.4(a)(5)(i)", "NS, any destination worldwide"],
+    RsColumn1: ["§ 742.6(a)(1)", "RS Column 1"],
+    RsThermalCameras: ["§ 742.6(a)(2)(i)", "RS Column 1, thermal imaging cameras"],
+    RsMilitaryCommodities: ["§ 742.6(a)(3)", "RS Column 1, military commodities"],
+    RsColumn2: ["§ 742.6(a)(4)(i)", "RS Column 2"],
+    RsConsumerCameras: ["§ 742.6(a)(4)(ii)", "RS Column 2, consumer-ready thermal imaging cameras"],
+    RsIraq: ["§ 742.6(a)(5)", "RS, Iraq"],
+    RsSemiconductorEquipment: ["§ 742.6(a)(6)(i)(A)(1)", "RS, semiconductor manufacturing equipment and associated software and technology"],
+    RsHighBandwidthMemory: ["§ 742.6(a)(6)(i)(B)", "RS, High Bandwidth Memory"],
+    RsExportFromMacauOrD5: ["§ 742.6(a)(6)(ii)", "RS, export from abroad originating in Macau or Country Group D:5"],
+    RsAdvancedComputing: ["§ 742.6(a)(6)(iii)(A)", "RS, advanced computing items"],
+    RsDotYItems: ["§ 742.6(a)(7)", "RS, .y items to China, Russia or Venezuela"],
+    RsSpacecraft: ["§ 742.6(a)(9)", "RS Column 1, spacecraft and related items"],
+    RsWorldwide: ["§ 742.6(a)(10)(i)", "RS, any destination worldwide"],
+    RsFootnote5Entity: ["§ 742.6(a)(11)", "RS, Footnote 5 entity"],
+    RsPakistan: ["§ 742.6(a)(12)", "RS, Pakistan"],
+    RsShotgunSilencers: ["§ 742.6(a)(14)", "RS, 0A502.f commodities"],
+    RsWorldwideWithTransfers: ["§ 742.6(a)(15)", "RS, any destination worldwide, transfers (in-country) included"],
+  };
+
+  function blankFacts() {
+    const s = {};
+    for (const g of GROUPS) {
+      s[g.key] = {};
+      for (const f of g.fields) s[g.key][f.key] = f.type === "places" ? [] : "";
+    }
+    return s;
+  }
+
+  // Answers read from a link: keeps those of a known field and the right type.
+  function readFacts(saved) {
+    const s = blankFacts();
+    for (const g of GROUPS) {
+      for (const f of g.fields) {
+        const v = ((saved || {})[g.key] || {})[f.key];
+        if (f.type === "places" ? Array.isArray(v) && v.every((x) => typeof x === "string") : typeof v === "string") s[g.key][f.key] = v;
+      }
+    }
+    return s;
+  }
+
+  // Form answers -> the engine's ns_facts and rs_facts. A blank becomes "no",
+  // the United States for a place, or not a deployment: no fact given.
+  function toFacts(facts) {
+    const out = { ns: {}, rs: {} };
+    for (const g of GROUPS) {
+      for (const f of g.fields) {
+        const v = facts[g.key][f.key];
+        out[f.to][f.key] = f.type === "tri" ? v === "yes"
+          : f.type === "places" ? v.slice()
+          : v || (f.extra ? f.extra[0][0] : "UnitedStates");
+      }
+    }
+    return out;
+  }
+
+  // The groups with blank answers: [{ title, blank, of }].
+  function blanks(facts) {
+    return GROUPS.map((g) => ({ title: g.title, of: g.fields.length,
+      blank: g.fields.filter((f) => !facts[g.key][f.key].length).length })).filter((g) => g.blank);
+  }
+
+  const api = { GROUPS, ACTIVITIES, OUTCOMES, PROHIBITIONS, REQUIREMENTS, blankFacts, readFacts, toFacts, blanks };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Prohibitions = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);

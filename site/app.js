@@ -6,6 +6,7 @@
   const E = window.EarAla;
   const LAW = window.EAR_LAW;
   const { parseEccn, parseEccnList, formatEccn } = window.Eccn;
+  const GP = window.Prohibitions;
 
   // ---------------------------------------------------------------- helpers
 
@@ -63,6 +64,7 @@
   // "CongoDemocraticRepublic" -> "Congo Democratic Republic"
   function countryName(c) {
     if (c === "OtherCountry") return "Any other country";
+    if (c === "UnitedStates") return "United States";
     if (c === "CrimeaRegionOfUkraine") return "Crimea region of Ukraine (temporarily occupied)";
     if (c === "DnrRegionOfUkraine") return "DNR region of Ukraine (so-called Donetsk People's Republic)";
     if (c === "LnrRegionOfUkraine") return "LNR region of Ukraine (so-called Luhansk People's Republic)";
@@ -97,8 +99,8 @@
       { key: "kind", type: "kind", label: "What kind of item it is", help: "Used by (h)(1)(i)(B)(2). Integrated circuits are also \"components\"; choose the most specific kind." },
       { key: "ns_controlled", type: "bool", label: "Its ECCN carries national security (NS) controls",
         help: "Used by (b). Stands in for a Commerce Control List lookup, which is not modelled yet." },
-      { key: "for_items", type: "eccns", label: "What the item is \"for\" (ECCNs, optional)", ph: "e.g. 3A090",
-        help: "Only where a list names an item by what it is for, as in \"3E001 (for 3A090)\". Leave empty otherwise." },
+      { key: "for_items", type: "eccns", label: "What the item is \"for\" (ECCNs)", ph: "e.g. 3A090.a, 5A001.f.1",
+        help: "Some lists name an item by what it is for, as in \"3E001 (for 3A090)\". Used by § 734.9(h), § 738.3(a)(1) (such as 5D001 or 5E001.a for 5A001.f.1) and § 742.6(a). List every one; one listed item can be enough for a requirement. For \"software\" or \"technology\" that is for other \"software\", list the commodities that \"software\" is for. Left blank, a license requirement can be missed." },
       { key: "in_supp6_part746", type: "bool", label: "Identified in supplement no. 6 to part 746", help: "Used by (f). A tariff-code lookup that is not modelled." },
       { key: "in_supp7_part746", type: "bool", label: "Identified in supplement no. 7 to part 746", help: "Used by (f) and (j). A tariff-code lookup that is not modelled." },
     ],
@@ -260,8 +262,8 @@
   };
   const columnName = (c) => c.replace(/^([A-Z]{2})(\d)$/, "$1 Column $2");
   const CHART_FIELDS = [
-    { key: "refers_to_other_provision", label: "The ECCN's \"License Requirements\" section also refers you to another section of the EAR",
-      help: "§ 738.4(a)(1). For example, 3A090 lists NS, RS and AT columns and also refers to § 742.6(a)(6). This page does not apply the other section; it only tells you to." },
+    { key: "refers_to_other_provision", label: "The ECCN's \"License Requirements\" section also refers you to a section of the EAR other than § 742.4(a) or § 742.6(a)",
+      help: "§ 738.4(a)(1). Leave it unticked if the only sections named are § 742.4(a) and § 742.6(a), such as § 742.6(a)(6) for 3A090: the model reads those itself. It does not apply any other section; it only tells you to." },
     { key: "listed_in_footnote_10", label: "The item is in the list of ECCNs in footnote 10 to the chart (certain firearms)",
       help: "Footnote 10 applies to Australia and the United Kingdom. Some entries depend on facts the ECCN does not carry, such as a shotgun's barrel length, so this is your call." },
   ];
@@ -277,6 +279,7 @@
     const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
       info: {}, retired: [],
+      gp: { activity: "", deemed: "", facts: GP.blankFacts() },
       dm: { form: "Commodity", total_value: "", us_content: [] },
       chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false } };
     for (const g of FACT_GROUPS) {
@@ -297,6 +300,7 @@
         s.item.classification = "9A515.x";
         s.lineage.direct_product_of = [{ ...blankTech(), classification: "9E515" }];
         s.destination = "China";
+        s.gp.activity = "Reexport";
       },
     },
     {
@@ -308,6 +312,7 @@
         s.destination = "China";
         s.transaction.destinations_known = ["China"];
         s.transaction.party_headquarters = ["China"];
+        s.gp.activity = "Reexport";
       },
     },
     {
@@ -326,6 +331,7 @@
         s.lineage.direct_product_of = [{ ...blankTech(), classification: "3E001" }];
         s.destination = "Russia";
         s.transaction.destinations_known = ["Russia"];
+        s.gp.activity = "Reexport";
       },
     },
     {
@@ -340,6 +346,7 @@
       set(s) {
         EXAMPLES[0].set(s);
         s.item.located_outside_us = false;
+        s.gp.activity = "Export";
       },
     },
     {
@@ -349,6 +356,7 @@
         s.dm.total_value = "1000";
         s.dm.us_content = [{ ...blankContent(), classification: "3A001", value: "300" }];
         s.destination = "Vietnam";
+        s.gp.activity = "Reexport";
       },
     },
     {
@@ -372,6 +380,7 @@
         s.dm.total_value = "1000";
         s.dm.us_content = [{ ...blankContent(), classification: "9A515.a", value: "1" }];
         s.destination = "China";
+        s.gp.activity = "Reexport";
       },
     },
     {
@@ -382,6 +391,7 @@
         s.origin.us_origin = true;
         s.destination = "Chad";
         s.chart.columns = ["NS2", "AT1"];
+        s.gp.activity = "Export";
       },
     },
     {
@@ -392,6 +402,32 @@
         s.origin.us_origin = true;
         s.destination = "India";
         s.chart.columns = ["RS2", "AT1"];
+        s.gp.activity = "Export";
+      },
+    },
+    {
+      label: "General Prohibitions: U.S.-origin 3A090.a chip transferred within China (no prohibition names it, but § 742.6(a) requires a license)",
+      set(s) {
+        s.item.classification = "3A090.a";
+        s.item.kind = "IntegratedCircuit";
+        s.origin.us_origin = true;
+        s.destination = "China";
+        s.chart.columns = ["NS1", "RS1", "AT1"];
+        s.gp.activity = "TransferInCountry";
+        s.gp.deemed = "no";
+      },
+    },
+    {
+      label: "General Prohibitions: 5D001 software for 5A001.f.1 exported to Germany (license for all destinations)",
+      set(s) {
+        s.item.classification = "5D001";
+        s.item.for_items = "5A001.f.1";
+        s.item.located_outside_us = false;
+        s.origin.us_origin = true;
+        s.destination = "Germany";
+        s.chart.columns = ["AT1"];
+        s.gp.activity = "Export";
+        s.gp.deemed = "no";
       },
     },
     {
@@ -400,6 +436,7 @@
         s.item.classification = "4D001";
         s.origin.us_origin = true;
         s.info.published.made_public_without_restriction = true;
+        s.gp.activity = "Export";
       },
     },
   ];
@@ -431,6 +468,15 @@
       const opts = [...E.forms].map((k) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(FORM_LABELS[k] || k)}</option>`).join("");
       return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
     }
+    if (f.type === "tri") {
+      const opts = [["", "Not answered"], ["yes", "Yes"], ["no", "No"]].map(([k, l]) => `<option value="${k}"${k === value ? " selected" : ""}>${l}</option>`).join("");
+      return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+    }
+    if (f.type === "place") {
+      const opts = [["", "Not answered"], ...(f.extra || []), ...["UnitedStates", ...E.countries].map((c) => [c, countryName(c)])]
+        .map(([k, l]) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(l)}</option>`).join("");
+      return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+    }
     if (f.type === "choice") {
       const opts = [...E[f.names]].map((k) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(CHOICE_LABELS[k] || k)}</option>`).join("");
       return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
@@ -442,12 +488,13 @@
     if (f.type === "money") {
       return `<div class="field"><label>${esc(f.label)}<input type="text" inputmode="decimal" data-path="${id}" value="${esc(value)}" placeholder="${esc(f.ph || "")}"></label><div class="err" data-err="${id}"></div>${help}</div>`;
     }
-    if (f.type === "countries") {
+    if (f.type === "countries" || f.type === "places") {
+      const all = f.type === "places" ? ["UnitedStates", ...E.countries] : E.countries;
       const chips = value.map((c, i) =>
         `<span class="chip">${esc(countryName(c))}<button type="button" data-remove="${id}" data-index="${i}" aria-label="Remove ${esc(countryName(c))}">×</button></span>`).join("");
       return `<div class="field"><div class="label">${esc(f.label)}</div><div class="chips">${chips || '<span class="none">none</span>'}</div>` +
         `<select data-add="${id}"><option value="">Add a country…</option>` +
-        E.countries.filter((c) => !value.includes(c)).map((c) => `<option value="${c}">${esc(countryName(c))}</option>`).join("") +
+        all.filter((c) => !value.includes(c)).map((c) => `<option value="${c}">${esc(countryName(c))}</option>`).join("") +
         `</select>${help}</div>`;
     }
     // eccn / eccns
@@ -533,6 +580,23 @@
       ${CHART_FIELDS.map((f) => fieldHtml("chart", { ...f, type: "bool" }, c[f.key])).join("")}`;
   }
 
+  function gpFormHtml(gp) {
+    const opts = [["", "Choose…"], ...[...E.activities].map((k) => [k, GP.ACTIVITIES[k] || k])]
+      .map(([k, l]) => `<option value="${k}"${k === gp.activity ? " selected" : ""}>${esc(l)}</option>`).join("");
+    const blank = GP.blankFacts();
+    return `<div class="field"><label>The transaction is<select data-path="gp.activity">${opts}</select></label>
+        <div class="help">§§ 734.13, 734.14 and 734.16 define these. The model quotes them, but this page does not work out which one applies.</div></div>
+      ${fieldHtml("gp", { key: "deemed", type: "tri", label: "It is a deemed export or a deemed reexport",
+        help: "§§ 734.13(b), 734.14(b). The destination is then the foreign person's most recent country of citizenship or permanent residency." }, gp.deemed)}
+      <div class="help">General Prohibition One also reads the license requirements of §§ 742.4(a) and 742.6(a). Answer the groups
+        below that fit the item. A blank counts as "no", which can hide a license requirement, so the result lists the blanks.</div>` +
+      GP.GROUPS.map((g) => {
+        const open = JSON.stringify(gp.facts[g.key]) !== JSON.stringify(blank[g.key]);
+        return `<details class="special"${open ? " open" : ""}><summary>${esc(g.title)}</summary>
+          ${g.fields.map((f) => fieldHtml("gp.facts." + g.key, f, gp.facts[g.key][f.key])).join("")}</details>`;
+      }).join("");
+  }
+
   function renderForm() {
     const s = state;
     const specialOpen = DM_SPECIAL.some((f) => s.dm[f.key]);
@@ -564,7 +628,8 @@
         ${FIELDS.transaction.map((f) => fieldHtml("transaction", f, s.transaction[f.key])).join("")}
       </fieldset>
       <fieldset><legend>6. Exclusions</legend>${factGroupsHtml(s.info)}${exclusionsHtml(s.origin.exclusions)}</fieldset>
-      <fieldset><legend>7. License requirement under the Commerce Country Chart (§ 738.4)</legend>${chartHtml(s.chart)}</fieldset>`;
+      <fieldset><legend>7. License requirement under the Commerce Country Chart (§ 738.4)</legend>${chartHtml(s.chart)}</fieldset>
+      <fieldset><legend>8. The transaction, for General Prohibitions One to Three (§ 736.2(b))</legend>${gpFormHtml(s.gp)}</fieldset>`;
     document.querySelectorAll("#fields details > summary").forEach((x) => { if (wasOpen.has(x.textContent)) x.parentElement.open = true; });
   }
 
@@ -633,7 +698,12 @@
     const chart = { destination: s.destination, classification: item.classification,
       columns: s.chart.columns.slice(), refers_to_other_provision: s.chart.refers_to_other_provision,
       listed_in_footnote_10: s.chart.listed_in_footnote_10 };
-    return { input: { item, destination: s.destination, transaction: { ...s.transaction }, facts, de_minimis }, chart, errors };
+    const input = { item, destination: s.destination, transaction: { ...s.transaction }, facts, de_minimis };
+    const gpFacts = GP.toFacts(s.gp.facts);
+    // Without an activity there is nothing to ask: the page says so.
+    const gp = s.gp.activity ? { ...input, activity: s.gp.activity, deemed: s.gp.deemed === "yes", chart,
+      ns_facts: gpFacts.ns, rs_facts: { ...gpFacts.rs, for_items: item.for_items } } : null;
+    return { input, chart, gp, errors };
   }
 
   // ---------------------------------------------------------------- result
@@ -672,6 +742,12 @@
     standards_related_activity: "Released for a standards-related activity, conditions met (§ 734.10(b))",
     b1_eligible_item: "A condition in § 734.10(b)(1) is met",
     b2_published_standard: "A condition in § 734.10(b)(2) is met",
+    // § 736.2(b)
+    gp1_in_scope: "One: an export of an item subject to the EAR, or a reexport of a U.S.-origin item",
+    controlled_for_a_reason: "One and Two: controlled for a reason indicated in its ECCN",
+    gp2_in_scope: "Two: a reexport of a foreign-made item subject to the EAR",
+    gp2_a_above_de_minimis: "Two: more than a de minimis amount of controlled U.S. content",
+    gp3_in_scope: "Three: a reexport or transfer (in-country) of an item subject to the EAR under § 734.9",
     // § 734.9(a)(3)
     informed_by_bis: "BIS has informed the person",
     // § 734.4
@@ -742,9 +818,11 @@
   }
 
   let lastResult = null;
+  let typing = 0;
 
   function renderResult() {
-    const { input, chart, errors } = buildInput();
+    clearTimeout(typing);
+    const { input, chart, gp, errors } = buildInput();
     document.querySelectorAll("[data-err]").forEach((el) => (el.textContent = ""));
     for (const [p, m] of Object.entries(errors)) {
       const el = document.querySelector(`[data-err="${CSS.escape(p)}"]`);
@@ -763,7 +841,8 @@
     }
     const trace = JSON.parse(r.trace);
     const cr = E.chart(chart);
-    lastResult = { input, result: r, chartInput: chart, chart: cr };
+    const gr = gp ? E.generalProhibitions(gp) : null;
+    lastResult = { input, result: r, chartInput: chart, chart: cr, gpInput: gp, gp: gr };
     const x = window.TraceExplain.explainItem(trace, KNOWN);
     // § 734.9(a)(3) is a test of the § 734.9 scope itself, not a rule with a scope of its own.
     const rules = [...x.rules, { title: "§ 734.9(a)(3)", label: "§ 734.9(a)(3) Informed by BIS",
@@ -802,6 +881,7 @@
         ${stepsHtml(y.steps, false)}
       </details>`).join("");
     out.innerHTML = retiredHtml() + head + bundled + `
+      <h3>General Prohibitions (§ 736.2(b))</h3>${gpResultHtml(input, gr)}
       <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
       <h3>Why it is or is not subject to the EAR</h3>` + `
       <p class="caveat">Applied to your answers on the left, which the model takes as given. Click a § to read its text.</p>
@@ -812,11 +892,66 @@
       <div class="quote-pop" id="quote-pop" hidden></div>
       <p class="small">Not modelled: § 734.9(e) (Entity List footnotes) and (g) (Russia/Belarus military end user),
         and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
-        For licensing, this page runs only the Commerce Country Chart (§ 738.4). It does not run the General Prohibitions
-        (part 736), the license requirements in §§ 742.4(a) and 742.6(a) or the License Exceptions (part 740), which ear-ala
-        models in part, or the Commerce Control List (part 774), which it does not model. So no result here means that no
-        license is required.</p>
+        For licensing, this page runs General Prohibitions One to Three, the Commerce Country Chart and the license
+        requirements in §§ 738.3(a)(1), 742.4(a) and 742.6(a). It does not run the License Exceptions (part 740), which ear-ala
+        models in part, or General Prohibitions Four to Ten and the Commerce Control List (part 774), which are not modelled.
+        So no result here means that no license is required.</p>
       <p class="small"><button type="button" class="link" id="dl-trace">Download the full execution trace (JSON)</button></p>`;
+  }
+
+  // The ten answers, with what §§ 742.4(a) and 742.6(a) require above them:
+  // General Prohibition One does not name transfers (in-country), so a
+  // requirement can stand although no prohibition modelled here applies.
+  function gpResultHtml(input, gr) {
+    if (!gr) {
+      return `<div class="verdict pending"><h2>Not run: choose the kind of transaction</h2>
+        <p>Say in section 8 whether it is an export, a reexport or a transfer (in-country).</p></div>`;
+    }
+    if (gr.error) return `<div class="verdict error"><h2>The General Prohibitions could not be run</h2><p>${esc(gr.error)}</p></div>`;
+    const reqs = (names) => "<ul>" + names.map((n) => {
+      const [cite, label] = GP.REQUIREMENTS[n] || [null, n];
+      return `<li>${esc(label)} ${cite ? chips([cite]) : ""}</li>`;
+    }).join("") + "</ul>";
+    const found = [...gr.ns_requirements, ...gr.rs_requirements];
+    const hk = [...gr.ns_hong_kong_not_determined, ...gr.rs_hong_kong_not_determined];
+    const box = found.length
+      ? `<div class="verdict yes"><h2>§§ 742.4(a) and 742.6(a): license required, unless a License Exception applies</h2>
+          <p>These stand whichever prohibition below applies, and even if none does:</p>${reqs(found)}</div>`
+      : `<div class="verdict no"><h2>§§ 742.4(a) and 742.6(a): no requirement found on your answers</h2>
+          <p>${gr.subject_to_ear ? "" : "They reach only items subject to the EAR. "}That is not the same as "no license required": other reasons
+            for control and other parts of the EAR are outside them.</p></div>`;
+
+    const s = state;
+    const blank = [
+      ...(input.item.for_items.length ? [] : ["<strong>what the item is \"for\"</strong> (section 1)"]),
+      ...(s.chart.columns.length ? [] : ["Country Chart columns (section 7; an EAR99 item has none)"]),
+      ...(s.gp.deemed ? [] : ["deemed export or reexport"]),
+      ...GP.blanks(s.gp.facts).map((g) => `${esc(g.title)}: ${g.blank} of ${g.of}`),
+    ];
+    const blankHtml = blank.length ? `<div class="note" id="gp-blanks"><strong>Blank answers count as "no", which can hide a license requirement.</strong>
+      Check that none of these matters for the item:<ul>${blank.map((b) => `<li>${b}</li>`).join("")}</ul></div>` : "";
+
+    const open = [];
+    if (hk.length) open.push(`These would also require a license if Hong Kong is to be treated as China, which the model does not decide:${reqs(hk)}`);
+    if (gr.license_to_all_destinations) open.push(`The item is in the list of ECCNs that need a license for all destinations ${chips(["§ 738.3(a)(1)"])}.`);
+    if (gr.ccl_requirement_not_in_742_6) open.push(`The Commerce Control List states a regional stability requirement for this item and destination that § 742.6(a) does not ${chips(["§ 736.2(b)(1)(ii)"])}. The model does not apply it.`);
+    if (gr.uncoded_chart_footnotes.length) open.push(`The destination's chart row has footnotes that the model does not apply: ${[...gr.uncoded_chart_footnotes].join(", ")}. They are quoted under the chart below.`);
+    if (gr.general_order_6_to_check) open.push("General Order No. 6 (supplement no. 1 to part 736) may authorize this deemed export or reexport. It is not modelled.");
+    if (gr.fdp_rules.length) open.push("§ 734.9 catches the item. Each of its rules has its own license requirement, most of them in parts that are not modelled.");
+    const openHtml = open.length ? `<ul class="footnotes">${open.map((x) => `<li>${x}</li>`).join("")}</ul>` : "";
+
+    const rows = [...gr.prohibitions].map((o, i) => {
+      const [n, name, cite] = GP.PROHIBITIONS[i];
+      return `<tr><th scope="row">${n}</th><td>${name ? esc(name) + " " + chips([cite]) : ""}</td><td class="${esc(o)}">${esc(GP.OUTCOMES[o] || o)}</td></tr>`;
+    }).join("");
+    const shown = ["gp1_in_scope", "controlled_for_a_reason", "gp2_in_scope", "gp2_a_above_de_minimis", "gp3_in_scope"];
+    const steps = window.TraceExplain.explainScope(JSON.parse(gr.trace), KNOWN, "GeneralProhibitions").steps.filter((st) => shown.includes(st.name));
+    return box + blankHtml + `
+      <table class="gps"><caption>The ten General Prohibitions</caption>${rows}</table>
+      <p class="small">"Applies" means that a license is needed unless a License Exception or other authorization overcomes the
+        prohibition; this page checks neither. "Not modelled" never means "no license required": Four to Ten turn on embargoes, end
+        users, end uses and denial orders, among others, which you must check.</p>` + openHtml +
+      `<details class="rule"><summary><span class="dot"></span>How the model read One to Three</summary>${stepsHtml(steps, false)}</details>`;
   }
 
   // An older link ticked an exclusion that the model now works out from facts.
@@ -882,8 +1017,8 @@
       .filter((st) => ["marked_columns", "footnote_7_applies", "footnote_10_applies"].includes(st.name));
     const marked = cr.marked_columns.length ? cr.marked_columns.map(columnName).join(", ") : "none";
     return (subject ? "" : `<p class="small">The item is not subject to the EAR under the modelled rules above; the chart matters only for items that are.</p>`) +
-      box + `<p class="small">Outside the chart, § 738.3(a)(1) lists ECCNs that need a license for all destinations. This page
-        does not check the item against that list ${P("§ 738.3(a)(1)")}.</p>` + notesHtml +
+      box + `<p class="small">Outside the chart, § 738.3(a)(1) lists ECCNs that need a license for all destinations
+        ${P("§ 738.3(a)(1)")}. General Prohibition One, above, counts them.</p>` + notesHtml +
       `<details class="rule"><summary><span class="dot"></span>How the model read the chart <span class="rv">marked: ${esc(marked)}</span></summary>
         ${stepsHtml(steps, false, new Set(["marked_columns"]))}</details>`;
   }
@@ -958,13 +1093,15 @@
       <h2>What this is</h2>
       <p>An executable reading of parts of the Export Administration Regulations: 15 CFR § 734.3 (items
         subject to the EAR), §§ 734.7, 734.8 and 734.10 (published information, fundamental research, patents and
-        standards), § 734.4 (de minimis U.S. content), § 734.9 (the Foreign-Direct Product rules), and
-        §§ 738.3 and 738.4 with the Commerce Country Chart. It answers two questions: given the facts you supply about
-        an item, is it "subject to the EAR", on which grounds, and does an exclusion in § 734.3(b) take it out? And,
-        given the item's Country Chart columns, does the chart require a license to the destination? Of § 734.9,
+        standards), § 734.4 (de minimis U.S. content), § 734.9 (the Foreign-Direct Product rules),
+        § 736.2(b)(1) to (3) (General Prohibitions One to Three), §§ 738.3 and 738.4 with the Commerce Country Chart, and the
+        license requirements in §§ 742.4(a) and 742.6(a). It answers three questions: given the facts you supply about
+        an item, is it "subject to the EAR", on which grounds, and does an exclusion in § 734.3(b) take it out? Given
+        the item's Country Chart columns, does the chart require a license to the destination? And do General Prohibitions One
+        to Three apply, and do §§ 742.4(a) and 742.6(a) require a license? Of § 734.9,
         paragraphs (a)(3), (b), (c), (d), (f), (h), (i), (j) and (k) are modelled. The page does not say whether a license is
-        needed in the end: it does not run the General Prohibitions, License Exceptions or the license requirements in
-        part 742, which ear-ala models only in part.</p>
+        needed in the end: General Prohibitions Four to Ten are not modelled, and it does not check License Exceptions,
+        which ear-ala models only in part.</p>
       <p>The rules are written in <a href="https://catala-lang.org/">Catala</a>, a language designed for translating
         legislation into code paragraph by paragraph. The same Catala code is compiled to JavaScript for this page, so
         everything runs in your browser. Nothing you enter leaves your computer.</p>
@@ -1020,6 +1157,8 @@
       const next = { ...b, ...s, origin: { ...b.origin, ...(s.origin || {}) }, dm: { ...b.dm, ...(s.dm || {}) },
         chart: { ...b.chart, ...(s.chart || {}) }, transaction: { ...b.transaction, ...(s.transaction || {}) } };
       next.info = Object.fromEntries(FACT_GROUPS.map((g) => [g.key, { ...b.info[g.key], ...((s.info || {})[g.key] || {}) }]));
+      const sg = s.gp || {};
+      next.gp = { ...b.gp, ...sg, facts: GP.readFacts(sg.facts) };
       const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
       next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);
       next.origin.exclusions = next.origin.exclusions.filter((k) => !isRetired(k));
@@ -1088,8 +1227,11 @@
       const p = e.target.dataset.path;
       if (!p) return;
       setPath(p, e.target.type === "checkbox" ? e.target.checked : e.target.value);
-      if (p === "destination" || e.target.tagName === "SELECT") renderForm();
-      renderResult();
+      if (p === "destination") renderForm();   // its Country Groups are shown
+      // A run takes about 0.1 s, so while text is typed, wait for a pause.
+      clearTimeout(typing);
+      if (e.target.type === "text") typing = setTimeout(renderResult, 200);
+      else renderResult();
     });
     form.addEventListener("change", (e) => {
       const add = e.target.dataset.add;
@@ -1123,7 +1265,8 @@
       if (t.id === "retired-done") { state.retired = []; renderResult(); return; }
       if (t.id === "dl-trace" && lastResult) {
         const blob = new Blob([JSON.stringify({ input: lastResult.input, trace: JSON.parse(lastResult.result.trace),
-          chart_input: lastResult.chartInput, chart_trace: JSON.parse(lastResult.chart.trace) }, null, 1)], { type: "application/json" });
+          chart_input: lastResult.chartInput, chart_trace: JSON.parse(lastResult.chart.trace),
+          general_prohibitions_input: lastResult.gpInput, general_prohibitions_trace: lastResult.gp ? JSON.parse(lastResult.gp.trace) : null }, null, 1)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = "ear-ala-trace.json";

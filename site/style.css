@@ -118,6 +118,14 @@ details.special summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 ul.footnotes { font-size: .9em; padding-left: 1.2rem; }
 ul.footnotes li { margin: .3rem 0; }
 
+/* § 736.2(b): the ten answers */
+table.gps { width: 100%; border-collapse: collapse; background: var(--card); font-size: 14px; margin: 6px 0; }
+table.gps caption { text-align: left; font-weight: 600; padding: 4px 0; }
+table.gps th, table.gps td { text-align: left; vertical-align: top; padding: 4px 8px; border: 1px solid var(--line); }
+table.gps th { white-space: nowrap; }
+table.gps .Applies { color: var(--yes); font-weight: 700; }
+table.gps .NotModelled { color: var(--warn); font-weight: 700; }
+
 /* Sync status strip, under the disclaimer */
 .sync { background: var(--card); border-bottom: 1px solid var(--line); border-left: 4px solid var(--no); padding: 8px 24px 8px 20px; font-size: 14px; }
 .sync.in_sync { border-left-color: var(--yes); }
