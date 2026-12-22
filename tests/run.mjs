@@ -208,6 +208,108 @@ test("bad input is reported, not thrown", () => {
   assert.match(r.error, /Atlantis/);
 });
 
+// ------------------------------------------------- the sync status strip
+// tests/status/ holds a sample of ear-ala's status file for each state.
+const Sync = require(site + "status.js");
+const sample = (name, over = {}) => ({
+  ...JSON.parse(readFileSync(new URL(`./status/${name}.json`, import.meta.url), "utf8")), ...over });
+const sameModel = (s) => ({ model_commit: s.model_commit, model_commit_date: s.model_commit_date, snapshot_date: s.pinned_date });
+const see = (s, today, model = sameModel(s)) => Sync.view(s, model, today);
+
+test("sync: in sync", () => {
+  const v = see(sample("in_sync"), "2026-12-23");
+  assert.equal(v.state, "in_sync");
+  assert.equal(v.text, "~7% of EAR section text implemented. Quoted text matches the eCFR as of 2026-12-18.");
+  assert.equal(v.version, null);
+});
+
+test("sync: drifted", () => {
+  const v = see(sample("drifted"), "2027-01-12");
+  assert.equal(v.state, "drifted");
+  assert.equal(v.text, "~7% of EAR section text implemented. Quoted text out of date by at least 12 days (2 paragraphs changed).");
+  const html = Sync.detailsHtml(v);
+  for (const x of ["§ 742.4(a)(5)(i), § 742.6(a)(7)", "eCFR as of 2026-12-15", "~10% of EAR section text", "No person has reviewed"]) {
+    assert.ok(html.includes(x), x);
+  }
+});
+
+test("sync: a number that is missing or zero is left out", () => {
+  const over = { days_out_of_date: 0, implemented_percent: null, changed_paragraphs: ["742.6(a)(7)"], changed_tables: ["Supplement No. 1 to Part 740"] };
+  assert.equal(see(sample("drifted", over), "2027-01-12").text, "Quoted text out of date (1 paragraph and 1 table changed).");
+});
+
+test("sync: unknown, with the drift found by the last successful check", () => {
+  const v = see(sample("unknown"), "2027-01-19");
+  assert.equal(v.state, "unknown");
+  assert.equal(v.text, "~7% of EAR section text implemented. Sync status unknown: last successful check was 2027-01-11.");
+  assert.deepEqual(v.rows[0], ["Last successful check found", "Quoted text out of date by at least 12 days (2 paragraphs changed)."]);
+});
+
+test("sync: a check over 15 days old is unknown", () => {
+  assert.equal(see(sample("in_sync"), "2027-01-06").state, "in_sync");   // 15 days
+  const v = see(sample("in_sync"), "2027-01-07");
+  assert.equal(v.state, "unknown");
+  assert.match(v.text, /unknown: last successful check was 2026-12-22\.$/);
+  assert.equal(see(sample("in_sync"), "2026-12-01").state, "unknown");    // dated in the future
+});
+
+test("sync: an unreadable file is unknown, never in sync", () => {
+  for (const s of [null, "x", [], {}, sample("in_sync", { schema_version: 2 }), sample("in_sync", { state: "constructor" })]) {
+    assert.equal(Sync.view(s, LAW, "2026-12-23").text, "Sync status unknown.");
+  }
+  for (const over of [{ ecfr_date_checked: null }, { last_successful_check: null }, { last_successful_check: "soon" }]) {
+    assert.equal(see(sample("in_sync", over), "2026-12-23").state, "unknown");
+  }
+});
+
+test("sync: another model with the same eCFR date keeps the result and says so", () => {
+  const s = sample("in_sync");
+  const v = see(s, "2026-12-23", { model_commit: "e1dae3ab", model_commit_date: "2026-12-21", snapshot_date: s.pinned_date });
+  assert.equal(v.state, "in_sync");
+  assert.match(v.version, /^This page runs an older model \(e1dae3a, 2026-12-21\) than the one described here/);
+  const sameDay = see(s, "2026-12-23", { ...sameModel(s), model_commit: "abc" });
+  assert.match(sameDay.version, /runs a different model/);
+});
+
+test("sync: a model quoting another eCFR date is unknown", () => {
+  const s = sample("in_sync");
+  const v = see(s, "2026-12-23", { ...sameModel(s), model_commit: "abc", snapshot_date: "2026-11-01" });
+  assert.equal(v.state, "unknown");
+  assert.match(v.version, /does not apply to this page/);
+});
+
+test("sync: every state has its own symbol and word, the disclaimer, and no overclaim", () => {
+  const seen = new Set();
+  for (const [name, today] of [["in_sync", "2026-12-23"], ["drifted", "2027-01-12"], ["unknown", "2027-01-19"]]) {
+    const v = see(sample(name), today);
+    const line = Sync.lineHtml(v);
+    seen.add(/<span class="st">.*?<\/span> (.*?)<\/span>/.exec(line)[1]);
+    assert.ok(line.includes("This project is not legal advice."));
+    assert.doesNotMatch(line + v.version + Sync.detailsHtml(v), /verified|current|up to date/i);
+  }
+  assert.equal(seen.size, 3);
+});
+
+test("sync: text from the file is escaped", () => {
+  const v = see(sample("drifted", { scope_note: "<img src=x>", changed_paragraphs: ["<b>"] }), "2027-01-12");
+  assert.doesNotMatch(Sync.detailsHtml(v), /<img|<b>/);
+});
+
+{
+  const ok = (body) => async () => ({ ok: true, json: async () => JSON.parse(body) });
+  const hang = (_, { signal }) => new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("aborted"))));
+  const results = {
+    good: await Sync.load(ok('{"state":"in_sync"}')),
+    offline: await Sync.load(async () => { throw new TypeError("Failed to fetch"); }),
+    notFound: await Sync.load(async () => ({ ok: false, status: 404 })),
+    notJson: await Sync.load(ok("<html>")),
+    timeout: await Sync.load(hang, 20),
+  };
+  test("sync: a failed load gives nothing, and so unknown", () => {
+    assert.deepEqual(results, { good: { state: "in_sync" }, offline: null, notFound: null, notJson: null, timeout: null });
+  });
+}
+
 if (failures) {
   console.log(`${failures} failed`);
   process.exit(1);

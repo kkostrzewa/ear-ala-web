@@ -28,6 +28,19 @@
   Security or qualified export-control counsel.
 </div>
 
+<!-- status.js fills this in. Until it does, or if it fails, it says unknown. -->
+<section id="sync" class="sync unknown" aria-label="Sync with the eCFR">
+  <p id="sync-line" role="status"><span class="st"><span aria-hidden="true">?</span> Unknown:</span>
+    Sync status unknown. <strong>This project is not legal advice.</strong></p>
+  <p id="sync-version" class="small" hidden></p>
+  <details>
+    <summary>Sync details</summary>
+    <div id="sync-details"><p class="small">Covers only the text the model quotes, not the Commerce Control
+      List (Part 774). No person has reviewed the code against the regulation. This project is not legal
+      advice.</p></div>
+  </details>
+</section>
+
 <main>
   <section id="tab-check" class="tab" role="tabpanel">
     <div class="check-layout">
@@ -75,6 +88,7 @@
 
 <script src="engine.js"></script>
 <script src="data/law.js"></script>
+<script src="status.js"></script>
 <script src="eccn.js"></script>
 <script src="trace.js"></script>
 <script src="app.js"></script>
