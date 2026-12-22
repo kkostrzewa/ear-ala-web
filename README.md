@@ -4,8 +4,8 @@ Browser interface for [ear-ala](https://github.com/kkostrzewa/ear-ala): enter
 the judgment calls, see whether an item is subject to the EAR under § 734.3
 (including de minimis, § 734.4, the Foreign-Direct Product rules, § 734.9, and
 the exclusions in §§ 734.7, 734.8 and 734.10)
-and whether the Commerce Country Chart (§ 738.4) requires a license to the
-destination, traced to the verbatim regulation text.
+whether the Commerce Country Chart (§ 738.4) requires a license to the
+destination, and whether General Prohibitions One to Three (§ 736.2(b)) apply, traced to the verbatim regulation text.
 
 > **Disclaimer.** This project is not legal advice. It is an experimental
 > model that no lawyer has reviewed, and its answers may be wrong, incomplete
@@ -27,16 +27,19 @@ The page has four tabs:
 * **Check an item.** A form for the facts and judgment calls the model takes
   as inputs (classification, U.S. origin, U.S. content and its value,
   "direct product" lineage, "knowledge", the destination, the § 734.3(b)
-  exclusions and the facts behind them, and the item's Country Chart column
-  identifiers). The result
+  exclusions and the facts behind them, the item's Country Chart column
+  identifiers, the kind of transaction, and the facts §§ 742.4(a) and 742.6(a)
+  ask about). The result
   gives the § 734.3(a) grounds that make the item subject to the EAR and any
-  exclusion that takes it out, then what the Commerce Country Chart says for
+  exclusion that takes it out, then what §§ 742.4(a) and 742.6(a) require and the
+  ten General Prohibitions (Four to Ten are always "not modelled"), then what the Commerce Country Chart says for
   the destination (§ 738.4: each "X" or footnote that requires a license, or
   why the chart does not answer), then the § 734.4 de minimis tests and every
   § 734.9 rule, each test with the paragraph it comes from. "No X" is not "no
-  license required": the page does not run the General Prohibitions,
-  License Exceptions or the license requirements in part 742, which ear-ala
-  models only in part.
+  license required": General Prohibitions Four to Ten are not modelled, and
+  the page does not run License Exceptions, which ear-ala models only in part.
+  A blank answer counts as "no", which can hide a license requirement, so the
+  result lists the blanks.
   Click a paragraph to read its text. "Copy a link to this scenario" puts the
   whole form in a link, so a result can be sent back for discussion. If a newer
   form asks for facts that an old link does not hold, the page says so.
@@ -72,7 +75,8 @@ ear-ala/*.catala_en, sync.toml, README  --tools/extract_law.py-->  site/data/law
   backend, so the model is compiled to OCaml by Catala and then to JavaScript
   by js_of_ocaml. `engine/src/engine.ml` only converts form values to the
   model's types and back, and runs `S734_3.ItemsSubjectToEar`, which calls the
-  § 734.4 and § 734.9 scopes, and `S738_4.CountryChart` for the chart. Money is entered in dollars and passed to the
+  § 734.4 and § 734.9 scopes, `S738_4.CountryChart` for the chart, and
+  `S736_2.GeneralProhibitions`. Money is entered in dollars and passed to the
   model in cents; the model does the de minimis arithmetic.
 * **The trace is Catala's own.** The OCaml is generated with `--trace`, so the
   compiled model records each definition it evaluates with its source

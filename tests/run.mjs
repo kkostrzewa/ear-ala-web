@@ -250,6 +250,93 @@ test("chart columns and every chart row come from the model", () => {
   assert.ok(E.countries.includes("Chad") && E.countries.includes("Liechtenstein"));
 });
 
+const GP = require(site + "gp.js");
+const gpRun = (over = {}, factsOver = {}) => {
+  const f = GP.toFacts({ ...GP.blankFacts(), ...factsOver });
+  const { for_items = [], columns = [], ...rest } = over;
+  const r = E.generalProhibitions({ destination: "Germany", activity: "Export", deemed: false, transaction: nothingKnown,
+    facts: facts({ us_origin: true }), de_minimis: dm(), item: item("EAR99", { located_outside_us: false }),
+    chart: { columns, refers_to_other_provision: false, listed_in_footnote_10: false },
+    ns_facts: f.ns, rs_facts: { ...f.rs, for_items: for_items.map(parseEccn) }, ...rest });
+  if (r.error) throw new Error("engine error: " + r.error);
+  return { ...r, trace: JSON.parse(r.trace) };
+};
+
+test("General Prohibitions: a transfer within China, with the requirement next to the answers", () => {
+  const r = gpRun({ destination: "China", activity: "TransferInCountry", item: item("3A090.a"), columns: ["NS1", "RS1", "AT1"] });
+  assert.deepEqual([...r.prohibitions].slice(0, 3), ["DoesNotApply", "DoesNotApply", "DoesNotApply"]);
+  assert.deepEqual([...r.rs_requirements], ["RsAdvancedComputing"]);
+  assert.deepEqual([...r.prohibitions].slice(3), Array(7).fill("NotModelled"));
+});
+
+test("General Prohibitions: what the item is for reaches the model", () => {
+  const over = { item: item("5D001", { located_outside_us: false }), columns: ["AT1"] };
+  assert.equal(gpRun(over).license_to_all_destinations, false);
+  const r = gpRun({ ...over, for_items: ["5A001.f.1"] });
+  assert.equal(r.license_to_all_destinations, true);
+  assert.equal(r.prohibitions[0], "Applies");
+});
+
+test("General Prohibitions: Hong Kong is left open", () => {
+  const r = gpRun({ destination: "HongKong", item: item("3A090.a", { located_outside_us: false }) });
+  assert.equal(r.prohibitions[0], "NotModelled");
+  assert.deepEqual([...r.rs_hong_kong_not_determined], ["RsAdvancedComputing"]);
+});
+
+test("General Prohibitions: places and yes/no answers reach the model", () => {
+  const b = GP.blankFacts();
+  const it = { item: item("0A919", { located_outside_us: true }), activity: "Reexport", columns: ["RS1"], destination: "Iraq" };
+  const by = (v) => [...gpRun(it, { military: { military_deployment: v } }).rs_requirements];
+  assert.deepEqual(by(""), ["RsMilitaryCommodities"]);
+  assert.deepEqual(by("NotADeployment"), ["RsMilitaryCommodities"]);
+  assert.deepEqual(by("Germany"), []);
+  assert.deepEqual(by("UnitedStates"), []);
+  const fn5 = (v) => [...gpRun({ item: item("3B993", { located_outside_us: false }) }, { other: { ...b.other, to_footnote_5_entity: v } }).rs_requirements];
+  assert.deepEqual([fn5(""), fn5("no"), fn5("yes")], [[], [], ["RsFootnote5Entity"]]);
+});
+
+test("General Prohibitions: every form field is one the engine reads, and the reverse", () => {
+  const src = readFileSync(new URL("../engine/src/engine.ml", import.meta.url), "utf8");
+  for (const [to, fn] of [["ns", "ns_facts"], ["rs", "rs_facts"]]) {
+    const body = new RegExp(`let ${fn} \\(v[\\s\\S]*?\\n  }`).exec(src)[0];
+    const read = [...body.matchAll(/v "(\w+)"/g)].map((m) => m[1]).filter((k) => k !== "for_items").sort();
+    const offered = GP.GROUPS.flatMap((g) => g.fields.filter((f) => f.to === to).map((f) => f.key)).sort();
+    assert.deepEqual(offered, read);
+  }
+});
+
+test("General Prohibitions: blanks are reported until answered, and \"no\" is an answer", () => {
+  const f = GP.blankFacts();
+  assert.equal(GP.blanks(f).length, GP.GROUPS.length);
+  for (const g of GP.GROUPS) for (const x of g.fields) f[g.key][x.key] = x.type === "tri" ? "no" : x.type === "places" ? ["China"] : "China";
+  assert.deepEqual(GP.blanks(f), []);
+});
+
+test("General Prohibitions: answers from a damaged link are dropped, good ones kept", () => {
+  for (const bad of [null, 5, { camera: null }, { equipment: { entity_and_parent_headquarters: "China" } }, { nonsense: { x: "yes" } }]) {
+    assert.deepEqual(GP.readFacts(bad), GP.blankFacts());
+  }
+  const f = GP.blankFacts();
+  f.equipment.entity_and_parent_headquarters = ["China"];
+  f.camera.frame_rate_over_60_hz = "no";
+  assert.deepEqual(GP.readFacts(JSON.parse(JSON.stringify(f))), f);
+});
+
+test("General Prohibitions: names, labels and paragraphs match the model", () => {
+  assert.deepEqual([...E.nsRequirements, ...E.rsRequirements].sort(), Object.keys(GP.REQUIREMENTS).sort());
+  assert.deepEqual([...E.activities].sort(), Object.keys(GP.ACTIVITIES).sort());
+  for (const [cite] of Object.values(GP.REQUIREMENTS)) assert.ok(paragraphs.has(cite), cite);
+  for (const [, , cite] of GP.PROHIBITIONS.slice(0, 3)) assert.ok(paragraphs.has(cite), cite);
+  for (const [, ...rest] of GP.PROHIBITIONS.slice(3)) assert.deepEqual(rest, []);
+  assert.doesNotMatch(Object.values(GP.OUTCOMES).join(), /no license/i);
+});
+
+test("General Prohibitions: every § heading in the trace exists in the extracted text", () => {
+  const r = gpRun({ destination: "China", item: item("3B001.c", { located_outside_us: false }), columns: ["NS2", "RS2", "AT1"] });
+  const missing = [...allHeadings(r.trace)].filter((h) => h.startsWith("§ ") && !allBlockHeadings.has(h));
+  assert.deepEqual(missing, []);
+});
+
 test("bad input is reported, not thrown", () => {
   const r = E.evaluate({ destination: "Atlantis", transaction: nothingKnown, item: item("EAR99"),
     facts: facts(), de_minimis: dm() });
