@@ -44,6 +44,15 @@ The page has four tabs:
 * **About.** Scope, what stays an input, and which model and eCFR snapshot the
   page was built from.
 
+Under the disclaimer, on every tab, a strip says how much of the EAR ear-ala
+implements and whether its quotes still match the eCFR: *in sync*, *out of
+date* or *unknown*. The page reads this from a file that ear-ala publishes on
+GitHub, which is the only request it makes to another site; it sends nothing
+you entered. If the file cannot be loaded, or its last successful check is over
+15 days old, the strip says *unknown*. It also says so if the page runs another
+model than the one the file describes. *In sync* is about the quoted text only:
+no person has reviewed the code against the regulation.
+
 ## How it works
 
 `ARCHITECTURE.md` describes the build, the runtime and the relationship with

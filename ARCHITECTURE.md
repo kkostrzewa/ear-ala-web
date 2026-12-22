@@ -122,7 +122,7 @@ flowchart TD
 
 ## Runtime: what happens in the browser
 
-There is no server. `index.html` loads five scripts in order, and nothing the
+There is no server. `index.html` loads six scripts in order, and nothing the
 user enters leaves the page (a shared scenario travels in the URL fragment,
 which browsers do not send to the server).
 
@@ -130,6 +130,9 @@ which browsers do not send to the server).
 flowchart LR
   idx["index.html"] --> e["engine.js<br/>window.EarAla"]
   idx --> l["data/law.js<br/>window.EAR_LAW"]
+  idx --> s["status.js<br/>sync status strip"]
+  gh["ear-ala status branch<br/>sync-status.json"] -. "fetched on load" .-> s
+  l --> s
   idx --> c["eccn.js<br/>parseEccn, formatEccn"]
   idx --> t["trace.js<br/>explain, explainItem, explainScope"]
   idx --> a["app.js<br/>form, tabs, rendering"]
@@ -174,6 +177,7 @@ sequenceDiagram
 |---|---|
 | `engine.js` | The model, compiled. Exposes `EarAla.evaluate`, `EarAla.chart`, `EarAla.countryGroups` and the constructor lists the form offers (`countries`, `itemKinds`, `exclusions`, `forms`, `encryptionAuthorizations`, `chartColumns`). |
 | `data/law.js` | `window.EAR_LAW`: `model_commit`, `model_commit_date`, `snapshot_date`, `docs` (per file: headings and paragraph blocks with `cite`, `quote`, `notes`, `code`, `sync`) and `readme_questions`. |
+| `status.js` | The sync status strip. Fetches `sync-status.json` from ear-ala's `status` branch (raw.githubusercontent.com, which allows cross-origin reads) and words it. Anything missing, unreadable or over 15 days old is shown as unknown. It compares the file's `model_commit` with `law.js`: a different commit is said on the page, and a different eCFR date makes the state unknown, because the result is then about other quotes. |
 | `eccn.js` | Parses ECCNs as typed ("3B001.c.1", "EAR99") into the paragraph-path shape the model uses (letters a–z as 1–26), and back. Syntax only: it says nothing about what an ECCN controls. |
 | `trace.js` | Groups the Catala trace by the innermost `#### § <cite>` heading of the code that ran. It knows the heading convention, not the regulation. |
 | `app.js` | The four tabs (Check an item, Read the rules, Questions for legal review, About), the form state, the scenario link (`#s=…`) and the rendering. |
@@ -215,6 +219,7 @@ submodule bump.
 | `sync.toml` fields (`text_hash`, `reviewed_by`, `drafting_notes`, …) | `extract_law.py`, "Read the rules" badges | Fields are renamed. |
 | `## Questions for legal review` section in README.md | `extract_law.py` | The heading is renamed. |
 | "as of YYYY-MM-DD" in VERSION.md | `extract_law.py` (About tab) | The wording changes. |
+| `sync-status.json` on the `status` branch, `schema_version` 1 (fields in ear-ala's README) | `site/status.js`, at run time and not at a submodule bump | The file moves or its version goes up: the strip says unknown. |
 | `Test_helpers` module | `build.sh` removes it from the build | It is renamed. |
 
 ## Moving to a newer model
