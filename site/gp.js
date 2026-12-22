@@ -4,7 +4,8 @@
 //
 // Every fact here can be left blank. The model has no "unknown": a blank goes
 // in as "no" (or as nothing listed), which can hide a license requirement. So
-// blanks() reports them and the page shows them next to the result.
+// blanks() reports them and the page shows them next to the result. Which of
+// them can matter for an item is the model's answer (E.factsThatMatter).
 (function (root) {
   "use strict";
 
@@ -131,10 +132,18 @@
     return out;
   }
 
-  // The groups with blank answers: [{ title, blank, of }].
-  function blanks(facts) {
-    return GROUPS.map((g) => ({ title: g.title, of: g.fields.length,
-      blank: g.fields.filter((f) => !facts[g.key][f.key].length).length })).filter((g) => g.blank);
+  // The blank answers that can matter, by group, and how many others are blank:
+  // { groups: [{ title, labels }], others }. `matter` is what the engine's
+  // factsThatMatter returned: the names of the facts, { ns, rs }.
+  function blanks(facts, matter) {
+    let others = 0;
+    const groups = GROUPS.map((g) => ({ title: g.title, labels: g.fields.filter((f) => {
+      if (facts[g.key][f.key].length) return false;
+      const can = [...matter[f.to]].includes(f.key);
+      if (!can) others++;
+      return can;
+    }).map((f) => f.label) })).filter((g) => g.labels.length);
+    return { groups, others };
   }
 
   const api = { GROUPS, ACTIVITIES, OUTCOMES, PROHIBITIONS, REQUIREMENTS, blankFacts, readFacts, toFacts, blanks };

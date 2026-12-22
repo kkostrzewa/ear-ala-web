@@ -18,6 +18,11 @@
      §§ 742.4(a) and 742.6(a) require in [ns_requirements] and
      [rs_requirements], the points left open, and [trace]. A place in
      [rs_facts] is "UnitedStates" or a country's name.
+   - [factsThatMatter(input)]: takes { classification, destination, activity,
+     deemed } ("yes", "no" or "" for not known) and returns { ns, rs }: the
+     fields of [ns_facts] and [rs_facts] that can change an answer of
+     [generalProhibitions], whatever the other answers are. It says nothing
+     about [for_items] and the other inputs.
    - [countryGroups(name)]: the Country Groups (Supp. 1 to Part 740) the
      model puts a destination in.
    - [countries], [itemKinds], [exclusions], [submissionRecipients],
@@ -453,6 +458,62 @@ let general_prohibitions (input : U.any) =
         ("error", U.inject (Js.string m)); ("trace", U.inject (Js.string trace));
       |]
 
+(* The model's names for the facts -> the fields of [ns_facts] and [rs_facts]
+   above. A new fact stops the build until it is added here. *)
+let ns_fact_field : S736_2.NsOnlyFact.t -> string = function
+  | NsEntryReferencesA5 -> "ns_entry_references_a_5"
+  | ForItemsNamedInA5IiB -> "for_items_named_in_a_5_ii_B"
+
+let rs_fact_field : S742_6.Fact.t -> string = function
+  | FrameRateOver60Hz -> "frame_rate_over_60_hz"
+  | Over111000Elements -> "over_111000_elements"
+  | ToBeEmbeddedInCivilProduct -> "to_be_embedded_in_civil_product"
+  | FullyPackagedConsumerProduct -> "fully_packaged_consumer_product"
+  | AuthorizedUnderA2Iii -> "authorized_under_a_2_iii"
+  | AuthorizedUnderA2V -> "authorized_under_a_2_v"
+  | MilitaryDeployment -> "military_deployment"
+  | SubjectUnder7344A8Or7349K -> "subject_under_734_4_a_8_or_734_9_k"
+  | EntityLocation -> "entity_location"
+  | EntityInEquivalentControlsCountry -> "entity_in_equivalent_controls_country"
+  | EntityAndParentHeadquarters -> "entity_and_parent_headquarters"
+  | ExportedFrom -> "exported_from"
+  | DeveloperAndParentHeadquarters -> "developer_and_parent_headquarters"
+  | DirectProductOfSoftwareSubjectToEar -> "direct_product_of_software_subject_to_ear"
+  | ForProductionOfListedCommodities -> "for_production_of_listed_commodities"
+  | UltimateConsigneeAndParentHeadquarters -> "ultimate_consignee_and_parent_headquarters"
+  | EndUsersAndParentsHeadquarters -> "end_users_and_parents_headquarters"
+  | Follows74310Reporting -> "follows_743_10_reporting"
+  | ConsigneeAndAllEndUsersApprovedInUae -> "consignee_and_all_end_users_approved_in_uae"
+  | ForInternationalSpaceStation -> "for_international_space_station"
+  | RsEntryReferencesA10 -> "rs_entry_references_a_10"
+  | RsEntryReferencesA15 -> "rs_entry_references_a_15"
+  | EmployedAsOf20240906 -> "employed_as_of_2024_09_06"
+  | ProhibitedPersonUnderPart744 -> "prohibited_person_under_part_744"
+  | ToFootnote5Entity -> "to_footnote_5_entity"
+  | SubjectUnder7344A9Or7349E3 -> "subject_under_734_4_a_9_or_734_9_e_3"
+
+let facts_that_matter (input : U.any) =
+  let r =
+    S736_2.facts_that_matter
+      {
+        S736_2.FactsThatMatter_in.classification_in =
+          classification (field input "classification");
+        destination_in = country (field input "destination");
+        activity_in = E.activity_of_string (to_str (field input "activity"));
+        deemed_in =
+          (match to_str (field input "deemed") with
+           | "yes" -> S736_2.Deemed.Yes
+           | "no" -> S736_2.Deemed.No
+           | "" -> S736_2.Deemed.NotKnown
+           | s -> failwith ("not yes, no or blank: " ^ s));
+      }
+  in
+  U.obj
+    [|
+      ("ns", U.inject (js_strings (Array.map ns_fact_field r.ns_facts)));
+      ("rs", U.inject (js_strings (Array.map rs_fact_field r.rs_facts)));
+    |]
+
 let country_groups (name : U.any) =
   let c = country name in
   E.country_group_names
@@ -469,6 +530,7 @@ let () =
          ("evaluate", U.inject (Js.wrap_callback evaluate));
          ("chart", U.inject (Js.wrap_callback chart));
          ("generalProhibitions", U.inject (Js.wrap_callback general_prohibitions));
+         ("factsThatMatter", U.inject (Js.wrap_callback facts_that_matter));
          ("activities", U.inject (js_strings E.activity_names));
          ("nsRequirements", U.inject (js_strings E.ns_requirement_names));
          ("rsRequirements", U.inject (js_strings E.rs_requirement_names));
