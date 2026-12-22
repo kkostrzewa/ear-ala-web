@@ -117,6 +117,7 @@ ARCHITECTURE.md          how the site is built and how it depends on ear-ala
 ear-ala/                 the model (git submodule)
 engine/src/engine.ml     JS <-> model types; exports window.EarAla
 tools/build.sh           model -> site/engine.js, site/data/law.js
+tools/fix_integers.py    keeps integers beyond 32 bits exact in JavaScript
 tools/gen_enums.py       string <-> constructor tables read from the generated .mli
 tools/extract_law.py     quotes, commentary, code, sync status -> site/data/law.js
 tools/check_disclaimer.py  fails if the disclaimer is missing
