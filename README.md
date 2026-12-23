@@ -5,7 +5,8 @@ the judgment calls, see whether an item is subject to the EAR under § 734.3
 (including de minimis, § 734.4, the Foreign-Direct Product rules, § 734.9, and
 the exclusions in §§ 734.7, 734.8 and 734.10),
 whether the Commerce Country Chart (§ 738.4) requires a license to the
-destination, whether General Prohibitions One to Three (§ 736.2(b)) apply, and
+destination, whether General Prohibitions One to Three and part of Six (§ 736.2(b)) apply,
+whether § 746.8(a)(1) to (a)(3) (Russia and Belarus) require a license, and
 what bars License Exceptions LVS (§ 740.3) and GBS (§ 740.4), traced to the
 verbatim regulation text.
 
@@ -30,15 +31,16 @@ The page has four tabs:
   as inputs (classification, U.S. origin, U.S. content and its value,
   "direct product" lineage, "knowledge", Entity List footnotes, the destination, the § 734.3(b)
   exclusions and the facts behind them, the item's Country Chart column
-  identifiers, the kind of transaction, and the facts §§ 742.4(a), 742.6(a) and
-  740.2 to 740.4 ask about). The result
+  identifiers, the kind of transaction, and the facts §§ 742.4(a), 742.6(a),
+  746.8(a)(12) and 740.2 to 740.4 ask about). The result
   gives the § 734.3(a) grounds that make the item subject to the EAR and any
-  exclusion that takes it out, then what §§ 742.4(a) and 742.6(a) require and the
-  ten General Prohibitions (Four to Ten are always "not modelled"), then License Exceptions LVS and GBS, then what the Commerce Country Chart says for
+  exclusion that takes it out, then what §§ 742.4(a), 742.6(a) and
+  746.8(a)(1) to (a)(3) require and the ten General Prohibitions (Four, Five and Seven
+  to Ten are always "not modelled", and Six never "does not apply"), then License Exceptions LVS and GBS, then what the Commerce Country Chart says for
   the destination (§ 738.4: each "X" or footnote that requires a license, or
   why the chart does not answer), then the § 734.4 de minimis tests and every
   § 734.9 rule, each test with the paragraph it comes from. "No X" is not "no
-  license required": General Prohibitions Four to Ten are not modelled.
+  license required": most of General Prohibitions Four to Ten is not modelled.
   For LVS and GBS the answer is "not available, on your answers", with each unmet
   term and each § 740.2 restriction, or "not determined": the model never says
   that a License Exception is available, and neither does the page, which also
@@ -54,7 +56,8 @@ The page has four tabs:
   Whether § 734.4(a)(8) excludes an item is the model's answer too, from the facts
   about the reexporting entity. The page says when it rests on missing answers, on
   Hong Kong or on a reading that may be wrong, and warns on an old link that
-  answered it directly.
+  answered it directly. A blank answer about the § 746.8(a)(12) exclusions lets the
+  requirement stand, and the page says when the country of shipment could change that.
   Click a paragraph to read its text. "Copy a link to this scenario" puts the
   whole form in a link, so a result can be sent back for discussion. If a newer
   form asks for facts that an old link does not hold, the page says so.

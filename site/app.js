@@ -236,6 +236,7 @@
     ] },
   ];
   const CHOICE_LABELS = {
+    ...GP.CIVIL_END_USERS,
     NotSubmitted: "Not submitted to any of these",
     CoAuthorsEditorsOrReviewers: "(a)(5)(i) Co-authors, or editors or reviewers of journals, magazines, newspapers or trade publications",
     FundamentalResearchers: "(a)(5)(ii) Researchers conducting fundamental research",
@@ -301,7 +302,7 @@
     const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
       info: {}, retired: [], beforeEntityList: false, beforeFootnote3: false, beforeA8: false,
-      gp: { activity: "", deemed: "", facts: GP.blankFacts() },
+      gp: { activity: "", deemed: "", facts: GP.blankFacts(), russia: GP.blankRussia() },
       le: X.blankAnswers(),
       dm: { form: "Commodity", total_value: "", us_content: [] },
       chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false } };
@@ -542,6 +543,11 @@
         .map(([k, l]) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(l)}</option>`).join("");
       return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
     }
+    if (f.type === "country") {
+      const opts = [["", "Not answered"], ...E.countries.map((c) => [c, countryName(c)])]
+        .map(([k, l]) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(l)}</option>`).join("");
+      return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+    }
     if (f.type === "choice") {
       const opts = [...E[f.names]].map((k) => `<option value="${k}"${k === value ? " selected" : ""}>${esc(CHOICE_LABELS[k] || k)}</option>`).join("");
       return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
@@ -660,7 +666,11 @@
         const open = JSON.stringify(gp.facts[g.key]) !== JSON.stringify(blank[g.key]);
         return `<details class="special"${open ? " open" : ""}><summary>${esc(g.title)}</summary>
           ${g.fields.map((f) => fieldHtml("gp.facts." + g.key, f, gp.facts[g.key][f.key])).join("")}</details>`;
-      }).join("");
+      }).join("") +
+      `<div class="help">General Prohibitions Three and Six also read the license requirements of § 746.8(a)(1) to (a)(3), on Russia, Belarus and
+        items that § 734.9(f) and (g) catch. The next group is for the exclusions from them. If you leave it blank, the requirements stand.</div>
+      <details class="special"${JSON.stringify(gp.russia) !== JSON.stringify(GP.blankRussia()) ? " open" : ""}><summary>Exclusions from § 746.8(a)(1) to (a)(3) (§ 746.8(a)(12))</summary>
+        ${GP.RUSSIA_FIELDS.map((f) => fieldHtml("gp.russia", f, gp.russia[f.key])).join("")}</details>`;
   }
 
   function leFormHtml(le) {
@@ -713,7 +723,7 @@
       </fieldset>
       <fieldset><legend>6. Exclusions</legend>${factGroupsHtml(s.info)}${exclusionsHtml(s.origin.exclusions)}</fieldset>
       <fieldset><legend>7. License requirement under the Commerce Country Chart (§ 738.4)</legend>${chartHtml(s.chart)}</fieldset>
-      <fieldset><legend>8. The transaction, for General Prohibitions One to Three (§ 736.2(b))</legend>${gpFormHtml(s.gp)}</fieldset>
+      <fieldset><legend>8. The transaction, for General Prohibitions One to Three and Six (§ 736.2(b))</legend>${gpFormHtml(s.gp)}</fieldset>
       <fieldset><legend>9. License Exceptions (part 740)</legend>${leFormHtml(s.le)}</fieldset>`;
     document.querySelectorAll("#fields details > summary").forEach((x) => { if (wasOpen.has(x.textContent)) x.parentElement.open = true; });
   }
@@ -782,7 +792,7 @@
     const gpFacts = GP.toFacts(s.gp.facts);
     // Without an activity there is nothing to ask: the page says so.
     const gp = s.gp.activity ? { ...input, activity: s.gp.activity, deemed: s.gp.deemed === "yes", chart,
-      ns_facts: gpFacts.ns, rs_facts: { ...gpFacts.rs, for_items: item.for_items } } : null;
+      ns_facts: gpFacts.ns, rs_facts: { ...gpFacts.rs, for_items: item.for_items }, russia_facts: { ...s.gp.russia } } : null;
     const leFields = (key, fields) => X.toFields(fields, s.le[key], (f, raw) => dollars(`le.${key}.${f}`, raw));
     const lvs_facts = leFields("lvs", X.LVS_FIELDS), gbs = leFields("gbs", X.GBS_FIELDS), restriction_facts = leFields("facts", X.FACTS);
     const le = s.gp.activity ? { ...chart, activity: s.gp.activity, restriction_facts, lvs_facts, ...gbs } : null;
@@ -994,11 +1004,33 @@
       <p class="small">Not modelled: the 50 percent ownership sentences of § 734.9(e) and (g)
         (stayed until January 10, 2027),
         and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
-        For licensing, this page runs General Prohibitions One to Three, the Commerce Country Chart and the license
-        requirements in §§ 738.3(a)(1), 742.4(a) and 742.6(a), and checks License Exceptions LVS and GBS in part. It checks any
-        other License Exception against § 740.2 only, if you name it. It does not check General Prohibitions Four to Ten or the Commerce Control List (part 774), which are not
-        modelled. So no result here means that no license is required, or that a License Exception is available.</p>
+        For licensing, this page runs General Prohibitions One to Three, part of Six, the Commerce Country Chart and the license
+        requirements in §§ 738.3(a)(1), 742.4(a), 742.6(a) and 746.8(a)(1) to (a)(3), and checks License Exceptions LVS and GBS in part. It checks any
+        other License Exception against § 740.2 only, if you name it. It does not check General Prohibitions Four, Five and Seven to Ten,
+        the rest of Six and of part 746, or the Commerce Control List (part 774), which are not modelled. So no result here means that no license is required, or that a License Exception is available.</p>
       <p class="small"><button type="button" class="link" id="dl-trace">Download the full execution trace (JSON)</button></p>`;
+  }
+
+  // What § 746.8(a)(1) to (a)(3) require, by the model's own answer. Finding none
+  // is never "no license required": (a)(4) to (a)(8) are not modelled.
+  function russiaHtml(gr) {
+    const label = (r) => { const [cite, text] = GP.RUSSIA_REQUIREMENTS[r] || [null, r]; return `${esc(text)} ${cite ? chips([cite]) : ""}`; };
+    const lifted = gr.russia_excluded.length ? `<p>An exclusion lifted these, on your answers:</p><ul>${gr.russia_excluded.map((x) => {
+      const [cite, text] = GP.RUSSIA_EXCLUSIONS[x.exclusion] || [null, x.exclusion];
+      return `<li>${label(x.requirement)}, by the exclusion for ${esc(text)} ${cite ? chips([cite]) : ""}</li>`;
+    }).join("")}</ul>
+      ${[...new Set(gr.russia_excluded.map((x) => (GP.RUSSIA_EXCLUSIONS[x.exclusion] || [])[2]).filter(Boolean))].map((t) => `<p>${esc(t)}</p>`).join("")}
+      <p>If one of those answers is wrong, a license may be required. The exclusion lifts requirements of § 746.8 only.</p>` : "";
+    const notes = (gr.russia_coalition_exclusion_not_determined ? `<p>${GP.RUSSIA_NOTES.notDetermined} ${chips(["§ 746.8(a)(12)(iii)"])}</p>` : "") +
+      (gr.russia_a_1_despite_coalition_exclusion ? `<p>${GP.RUSSIA_NOTES.a1DespiteCoalition}
+        <a href="#" data-tab-link="questions">Questions for legal review</a></p>` : "");
+    const rest = `§ 746.8(a)(4) to (a)(8), other sections of part 746 and part 744 can also require a license, and are not modelled.`;
+    return gr.russia_requirements.length
+      ? `<div class="verdict yes"><h2>§ 746.8(a)(1) to (a)(3), Russia and Belarus: license required</h2>
+          <ul>${[...gr.russia_requirements].map((r) => `<li>${label(r)}</li>`).join("")}</ul>
+          <p>§ 746.8(c) limits which License Exceptions can overcome these. It is not modelled.</p>${notes}${lifted}<p>${rest}</p></div>`
+      : `<div class="verdict no"><h2>§ 746.8(a)(1) to (a)(3), Russia and Belarus: no requirement found on your answers</h2>
+          <p>${gr.subject_to_ear ? "" : "They reach only items subject to the EAR. "}That is not the same as "no license required". ${rest}</p>${lifted}</div>`;
   }
 
   // The ten answers, with what §§ 742.4(a) and 742.6(a) require above them:
@@ -1063,13 +1095,14 @@
     }).join("");
     const shown = ["gp1_in_scope", "controlled_for_a_reason", "gp2_in_scope", "gp2_a_above_de_minimis", "gp3_in_scope"];
     const steps = window.TraceExplain.explainScope(JSON.parse(gr.trace), KNOWN, "GeneralProhibitions").steps.filter((st) => shown.includes(st.name));
-    return box + blankHtml + `
+    return box + russiaHtml(gr) + blankHtml + `
       <div class="scroll"><table class="gps"><caption>The ten General Prohibitions</caption>
         <thead><tr><th scope="col" colspan="2">Prohibition</th><th scope="col">Answer</th><th scope="col">License Exception that can overcome it ${chips(["§ 740.1(a)"])}</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
       <p class="small">"Applies" means that a license is needed unless a License Exception or other authorization overcomes the
         prohibition. The answers do not count any License Exception; the section below checks some of them, in part. "Not modelled" never means "no license required": Four to Ten turn on embargoes, end
-        users, end uses and denial orders, among others, which you must check.</p>` + openHtml +
+        users, end uses and denial orders, among others, which you must check. Of those, the model reads only part of Six: it applies where
+        § 746.8(a)(1) to (a)(3) require a license to Russia, Belarus or the temporarily occupied Crimea region of Ukraine.</p>` + openHtml +
       `<details class="rule"><summary><span class="dot"></span>How the model read One to Three</summary>${stepsHtml(steps, false)}</details>`;
   }
 
@@ -1338,16 +1371,16 @@
       <p>An executable reading of parts of the Export Administration Regulations: 15 CFR § 734.3 (items
         subject to the EAR), §§ 734.7, 734.8 and 734.10 (published information, fundamental research, patents and
         standards), § 734.4 (de minimis U.S. content), § 734.9 (the Foreign-Direct Product rules),
-        § 736.2(b)(1) to (3) (General Prohibitions One to Three), §§ 738.3 and 738.4 with the Commerce Country Chart, and the
-        license requirements in §§ 742.4(a) and 742.6(a), and License Exceptions LVS (§ 740.3) and GBS (§ 740.4) with the
+        § 736.2(b)(1) to (3) (General Prohibitions One to Three) and part of (b)(6) (Six), §§ 738.3 and 738.4 with the Commerce Country Chart, and the
+        license requirements in §§ 742.4(a), 742.6(a) and 746.8(a)(1) to (a)(3), and License Exceptions LVS (§ 740.3) and GBS (§ 740.4) with the
         restrictions of § 740.2. It answers four questions: given the facts you supply about
         an item, is it "subject to the EAR", on which grounds, and does an exclusion in § 734.3(b) take it out? Given
         the item's Country Chart columns, does the chart require a license to the destination? And do General Prohibitions One
-        to Three apply, and do §§ 742.4(a) and 742.6(a) require a license? And does an unmet term or a restriction make LVS or GBS
+        to Three and Six apply, and do §§ 742.4(a), 742.6(a) and 746.8(a)(1) to (a)(3) require a license? And does an unmet term or a restriction make LVS or GBS
         unavailable? Of § 734.9,
         paragraphs (a)(3) and (b) to (k) are modelled, but not the 50 percent ownership sentences of (e) and (g), which are
         stayed until January 10, 2027. The page does not say whether a license is
-        needed in the end: General Prohibitions Four to Ten are not modelled. It never says that a License Exception is available,
+        needed in the end: General Prohibitions Four, Five and Seven to Ten, and most of Six, are not modelled. It never says that a License Exception is available,
         and it checks the own terms of no exception but LVS and GBS. Any other
         provision of part 740 that you name is checked against § 740.2 only.</p>
       <p>The rules are written in <a href="https://catala-lang.org/">Catala</a>, a language designed for translating
@@ -1406,7 +1439,7 @@
         chart: { ...b.chart, ...(s.chart || {}) }, transaction: { ...b.transaction, ...(s.transaction || {}) } };
       next.info = Object.fromEntries(FACT_GROUPS.map((g) => [g.key, { ...b.info[g.key], ...((s.info || {})[g.key] || {}) }]));
       const sg = s.gp || {};
-      next.gp = { ...b.gp, ...sg, facts: GP.readFacts(sg.facts) };
+      next.gp = { ...b.gp, ...sg, facts: GP.readFacts(sg.facts), russia: GP.readRussia(sg.russia, [...E.countries], [...E.civilEndUsers]) };
       next.le = X.readAnswers(s.le);
       const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
       next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);

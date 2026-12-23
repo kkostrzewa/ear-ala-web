@@ -308,7 +308,7 @@ const gpRun = (over = {}, factsOver = {}) => {
   const r = E.generalProhibitions({ destination: "Germany", activity: "Export", deemed: false, transaction: nothingKnown,
     facts: facts({ us_origin: true }), de_minimis: dm(), item: item("EAR99", { located_outside_us: false }),
     chart: { columns, refers_to_other_provision: false, listed_in_footnote_10: false },
-    ns_facts: f.ns, rs_facts: { ...f.rs, for_items: for_items.map(parseEccn) }, ...rest });
+    ns_facts: f.ns, rs_facts: { ...f.rs, for_items: for_items.map(parseEccn) }, russia_facts: GP.blankRussia(), ...rest });
   if (r.error) throw new Error("engine error: " + r.error);
   return { ...r, trace: JSON.parse(r.trace) };
 };
@@ -377,7 +377,7 @@ test("§ 734.4(a)(8): the exclusion comes from the reexport facts, and the two r
       de_minimis: dm({ total_value: 100, us_content: [content("3A001", percent, { integrated_circuit: true })] }) };
     const gp = { ...input, activity: "Reexport", deemed: false,
       chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false },
-      ns_facts: f.ns, rs_facts: { ...f.rs, for_items: [] }, ...over };
+      ns_facts: f.ns, rs_facts: { ...f.rs, for_items: [] }, russia_facts: GP.blankRussia(), ...over };
     const r = run(gp), g = E.generalProhibitions(gp), alone = run(input);
     if (g.error) throw new Error("engine error: " + g.error);
     assert.equal(r.subject_to_ear, g.subject_to_ear);
@@ -413,6 +413,44 @@ test("General Prohibitions: the model works out the ground §§ 742.4(a)(4)(ii) 
   assert.equal(usOrigin.subject_under_734_4_a_8_or_734_9_k, false);
   assert.deepEqual([...usOrigin.ns_requirements, ...usOrigin.rs_requirements], ["NsSemiconductorEquipment", "RsSemiconductorEquipment"]);
   assert.equal(usOrigin.prohibitions[0], "Applies");
+});
+
+test("§ 746.8(a): each answer reaches the model, and the page has words for all it can return", () => {
+  const go = (over, russia = {}) => {
+    const r = gpRun({ destination: "Russia", activity: "Reexport", facts: facts(), item: item("3A001", { direct_product_of: [usTech("3E991")] }),
+      transaction: { ...nothingKnown, destinations_known: ["Russia"] }, russia_facts: { ...GP.blankRussia(), ...russia }, ...over });
+    return [[...r.russia_requirements], [...r.russia_excluded].map((x) => [x.requirement, x.exclusion]),
+      r.russia_coalition_exclusion_not_determined, r.russia_a_1_despite_coalition_exclusion, r.prohibitions[2], r.prohibitions[5]];
+  };
+  const fdp = "RussiaBelarusCrimeaFdp";
+  assert.deepEqual(go(), [["AnyEccn", fdp], [], true, false, "Applies", "Applies"]);
+  assert.deepEqual(go({}, { shipped_from: "China" }), [["AnyEccn", fdp], [], false, false, "Applies", "Applies"]);
+  assert.deepEqual(go({}, { shipped_from: "Germany" }), [["AnyEccn"], [[fdp, "CoalitionCountry"]], false, true, "Applies", "Applies"]);
+  const phone = { activity: "Export", facts: facts({ us_origin: true }), item: item("5A992.c", { located_outside_us: false }) };
+  assert.deepEqual(go(phone, { civil_end_user: "WhollyOwnedUs" })[0], ["AnyEccn"]);
+  assert.deepEqual(go(phone, { civil_end_user: "WhollyOwnedUs", classified_in_accordance_with_740_17: true }),
+    [[], [["AnyEccn", "MassMarketEncryption"]], false, false, "DoesNotApply", "NotModelled"]);
+  assert.deepEqual(go({ ...phone, item: item("EAR99", { located_outside_us: false }) }), [[], [], false, false, "DoesNotApply", "NotModelled"]);
+
+  assert.deepEqual(Object.keys(GP.CIVIL_END_USERS).sort(), [...E.civilEndUsers].sort());
+  assert.deepEqual(Object.keys(GP.RUSSIA_REQUIREMENTS).sort(), [...E.russiaRequirements].sort());
+  assert.deepEqual(Object.keys(GP.RUSSIA_EXCLUSIONS).sort(), [...E.russiaExclusions].sort());
+  for (const [cite] of [...Object.values(GP.RUSSIA_REQUIREMENTS), ...Object.values(GP.RUSSIA_EXCLUSIONS)]) assert.ok(paragraphs.has(cite), cite);
+  // The questions the page points to are the ones it means.
+  for (const words of ["157. The coalition exclusion, (a)(12)(iii)(A)", "158. (a)(12)(iii) excludes", "159. (a)(12)(ii) says"])
+    assert.ok(LAW.readme_questions.includes("\n" + words), words);
+});
+
+test("§ 746.8(a): the form's fields are the ones the engine reads; a damaged link gives blanks", () => {
+  const src = readFileSync(new URL("../engine/src/engine.ml", import.meta.url), "utf8");
+  const read = [.../let russia_facts \(v[\s\S]*?\n  }/.exec(src)[0].matchAll(/v "(\w+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(GP.RUSSIA_FIELDS.map((f) => f.key).sort(), read);
+  assert.deepEqual(Object.keys(GP.blankRussia()).sort(), read);
+  const from = (s) => GP.readRussia(s, [...E.countries], [...E.civilEndUsers]);
+  for (const bad of [undefined, null, 5, { shipped_from: "Atlantis", civil_end_user: ["WhollyOwnedUs"], classified_in_accordance_with_740_17: "yes" }])
+    assert.deepEqual(from(bad), GP.blankRussia());
+  const good = { shipped_from: "Germany", civil_end_user: "WhollyOwnedUs", classified_in_accordance_with_740_17: true };
+  assert.deepEqual(from(good), good);
 });
 
 test("General Prohibitions: every form field is one the engine reads, and the reverse", () => {
@@ -478,8 +516,8 @@ test("General Prohibitions: names, labels and paragraphs match the model", () =>
   assert.deepEqual([...E.nsRequirements, ...E.rsRequirements].sort(), Object.keys(GP.REQUIREMENTS).sort());
   assert.deepEqual([...E.activities].sort(), Object.keys(GP.ACTIVITIES).sort());
   for (const [cite] of Object.values(GP.REQUIREMENTS)) assert.ok(paragraphs.has(cite), cite);
-  for (const [, , cite] of GP.PROHIBITIONS.slice(0, 3)) assert.ok(paragraphs.has(cite), cite);
-  for (const [, ...rest] of GP.PROHIBITIONS.slice(3)) assert.deepEqual(rest, []);
+  for (const [, , cite] of GP.PROHIBITIONS.filter(([, name]) => name)) assert.ok(paragraphs.has(cite), cite);
+  assert.deepEqual(GP.PROHIBITIONS.filter(([, name]) => name).map(([n]) => n), ["One", "Two", "Three", "Six"]);
   assert.doesNotMatch(Object.values(GP.OUTCOMES).join(), /no license/i);
 });
 

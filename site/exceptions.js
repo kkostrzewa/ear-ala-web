@@ -47,7 +47,7 @@
     { key: "requirements", title: "Licenses required by parts 742 and 746 (§ 740.2(a)(4), (6), (10), (22))", fields: [
       { key: "subject_to_742_7", type: "tri", label: "The item is subject to the license requirements of § 742.7 (crime control)", help: "§ 740.2(a)(4). § 742.7 is not modelled." },
       { key: "subject_to_742_11", type: "tri", label: "The commodity is subject to the license requirements of § 742.11 (specially designed implements of torture and similar)", help: "§ 740.2(a)(10). § 742.11 is not modelled." },
-      { key: "license_required_by_limited_sanction", type: "tri", label: "A license is required based on the limited sanctions on Russia or Belarus", help: "§ 740.2(a)(6). Part 746 is not modelled." },
+      { key: "license_required_by_limited_sanction", type: "tri", label: "A license is required based on the limited sanctions on Russia or Belarus", help: "§ 740.2(a)(6). Of part 746, only § 746.8(a)(1) to (a)(3) are modelled, for the General Prohibitions; that answer is not used here." },
       { key: "listed_in_part_746", type: "tri", label: "Part 746 lists this License Exception, or the part of it relied on, for this destination", help: "§ 740.2(a)(6). It matters for sanctioned destinations. If the answer differs between License Exceptions, check them one at a time." },
       { key: "eligible_for_740_24", type: "tri", label: "The item is eligible for § 740.24 (License Exception IEC)", help: "§ 740.2(a)(22). § 740.24 is not modelled." },
     ] },
