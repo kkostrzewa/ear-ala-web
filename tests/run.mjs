@@ -368,12 +368,13 @@ test("§ 734.4(a)(8): the exclusion comes from the reexport facts, and the two r
     assert.equal(r.a8_status, g.a8_status);
     // Without the facts, the item is never taken out of the EAR.
     assert.deepEqual([alone.subject_to_ear, alone.a8_status], [true, "AppliesExclusionNotStated"]);
-    return [r.subject_to_ear, r.a8_status, g.ns_requirements.length, g.ns_hong_kong_not_determined.length, g.a_8_ground_but_for_exclusion];
+    return [r.subject_to_ear, r.a8_status, g.ns_requirements.length, g.ns_hong_kong_not_determined.length, g.a_8_exclusion_undone_by_other_ground];
   };
   assert.deepEqual(go(1, ["Japan"]), [false, "NotAppliedExcluded", 0, 0, false]);
-  assert.deepEqual(go(40, ["Japan"]), [true, "NotAppliedExcluded", 0, 0, true]);
+  assert.deepEqual(go(40, ["Japan"]), [true, "NotAppliedExcluded", 1, 0, true]);
   assert.deepEqual(go(1, ["China"]), [true, "Applies", 1, 0, false]);
-  assert.deepEqual(go(1, ["HongKong"]), [true, "AppliesIfHongKongIsChina", 0, 1, true]);
+  assert.deepEqual(go(1, ["HongKong"]), [true, "AppliesIfHongKongIsChina", 0, 1, false]);
+  assert.deepEqual(go(40, ["HongKong"]), [true, "AppliesIfHongKongIsChina", 1, 0, true]);
   assert.deepEqual(go(1, []), [true, "AppliesExclusionNotStated", 1, 0, false]);
   assert.deepEqual(go(1, ["Japan"], { deemed: true }), [true, "Applies", 0, 0, false]);
 });
