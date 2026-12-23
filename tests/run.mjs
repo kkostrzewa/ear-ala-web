@@ -13,6 +13,9 @@ const { parseEccn, formatEccn } = require(site + "eccn.js");
 const { explain, explainItem, explainScope, allHeadings } = require(site + "trace.js");
 const lawSrc = readFileSync(site + "data/law.js", "utf8");
 const LAW = JSON.parse(lawSrc.slice(lawSrc.indexOf("=") + 1).trim().replace(/;$/, ""));
+const cclSrc = readFileSync(site + "data/ccl.js", "utf8");
+const CCL = JSON.parse(cclSrc.slice(cclSrc.indexOf("=") + 1).trim().replace(/;$/, ""));
+const Ccl = require(site + "ccl.js");
 const paragraphs = new Set(
   LAW.docs.flatMap((d) => d.blocks.filter((b) => b.kind === "paragraph").map((b) => b.heading)),
 );
@@ -777,6 +780,74 @@ test("sync: text from the file is escaped", () => {
     assert.deepEqual(results, { good: { state: "in_sync" }, offline: null, notFound: null, notJson: null, timeout: null });
   });
 }
+
+// ------------------------------------------- suggestions from the CCL entry
+const suggest = (eccn) => Ccl.read(eccn, E.suggestions(parseEccn(eccn)), CCL.ecfr_date);
+const suggestedValues = (s) => Object.fromEntries(Object.entries(s.fields).map(([k, v]) => [k, v.value]));
+
+test("suggestions: a readable paragraph gives columns and references", () => {
+  assert.deepEqual(suggestedValues(suggest("3B001.c.1.a")),
+    { columns: ["AT1"], refers: "yes", beyond: "no", a5: "yes", a10: "yes", a15: "no" });
+  assert.equal(suggest("3B001.c.1.a").warnings.length, 1); // a requirement stated in words
+});
+
+test("suggestions: an unread field has no value and a reason", () => {
+  const why = { "1B233.a": /has no row for 1B233\.a/, "3B001.c": /Enter a deeper paragraph/, "2B001.a": /could not be read reliably/,
+    "9A999": /has no entry 9A999/, EAR99: /EAR99 items have no entry/, "3B001.z.9": /lists no paragraph 3B001\.z\.9/ };
+  for (const [eccn, re] of Object.entries(why)) {
+    const f = suggest(eccn).fields;
+    for (const k of ["columns", "refers", "beyond"]) {
+      assert.equal(f[k].value, null, eccn);
+      assert.match(f[k].why, re);
+    }
+  }
+  assert.equal(suggest("3B001.c").fields.a5.value, null);
+  assert.equal(suggest("3E001").fields.a15.value, null);
+});
+
+test("suggestions: every entry gives an answer, and the refused ones are those with a reason", () => {
+  const refused = [];
+  for (const eccn of Object.keys(CCL.entries)) {
+    const s = suggest(eccn);
+    assert.notEqual(s.chart, "NoEntry", eccn);
+    if (s.chart === "NotReadable") refused.push(eccn);
+    for (const f of Ccl.FIELDS) {
+      const { value, why } = s.fields[f.key];
+      assert.ok(value === null ? why : !why, eccn + " " + f.key);
+      const html = Ccl.noteHtml(f, s, f.key === "columns" ? [] : "", CCL.ecfr_date);
+      assert.doesNotMatch(html, /no license (is )?required|undefined|null/i);
+      if (value === null) assert.match(html, /No suggestion.*Left blank/);
+    }
+    const page = Ccl.summaryHtml(s, CCL) + Ccl.entryHtml(s, CCL);
+    assert.doesNotMatch(page, /undefined|\[object/, eccn);
+    // The page never says it, except to deny it.
+    assert.doesNotMatch(page.replace(/not the same as "no license required"/g, ""), /"no license required"/, eccn);
+  }
+  assert.deepEqual(refused.sort(), Object.keys(CCL.refused).sort());
+});
+
+test("suggestions: an empty list of columns, 9A604.y and 3E001 carry a warning", () => {
+  assert.match(suggest("0B999").warnings.join(), /names no Country Chart column.*not the same as "no license required"/s);
+  assert.match(suggest("9A604.y").warnings.join(), /question 167/);
+  assert.match(suggest("3E001").warnings.join(), /question 165/);
+  assert.match(LAW.readme_questions, /^165\. (?=[\s\S]*^167\. )/m);
+});
+
+test("suggestions: a changed answer is marked as the user's own, and can go back", () => {
+  const s = suggest("3B001.c.1.a"), f = Ccl.FIELDS[0];
+  assert.match(Ccl.noteHtml(f, s, ["AT1"], CCL.ecfr_date), /badge sugg/);
+  assert.match(Ccl.noteHtml(f, s, ["NS2"], CCL.ecfr_date), /your own answer[\s\S]*data-suggest="columns"/);
+  assert.match(Ccl.noteHtml(f, null, [], CCL.ecfr_date), /Enter the item's ECCN/);
+});
+
+test("entry text: superscripts, missing pictures and the date are shown", () => {
+  assert.equal(Ccl.rich(["2 × 10", { sup: "−4" }, " <ohm>"]), "2 × 10<sup>−4</sup> &lt;ohm&gt;");
+  assert.match(Ccl.entryHtml(suggest("3B001"), CCL), /formula stands here/);
+  assert.match(Ccl.entryHtml(suggest("9A005"), CCL), /88 FR 71936/);
+  assert.match(Ccl.entryHtml(suggest("3B001"), CCL), new RegExp("eCFR as of " + CCL.ecfr_date));
+  assert.equal(CCL.ecfr_date, LAW.snapshot_date);
+  assert.equal(CCL.disclaimer, "This project is not legal advice.");
+});
 
 if (failures) {
   console.log(`${failures} failed`);

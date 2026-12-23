@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build site/engine.js and site/data/law.js from the ear-ala model in ./ear-ala.
+# Build site/engine.js, site/data/law.js and site/data/ccl.js from the ear-ala model in ./ear-ala.
 #
 # Needs the Catala 1.3.2 toolchain (see ear-ala/tools/setup_catala.sh) plus
 # js_of_ocaml and zarith_stubs_js in the same opam switch:
@@ -41,6 +41,7 @@ test -s engine/_build/default/src/engine.bc.js
 
 # 3. Quoted text, commentary, code and sync status.
 python3 tools/extract_law.py ear-ala site/data/law.js
+python3 tools/extract_ccl.py ear-ala site/data/ccl.js
 
 # 4. Smoke tests against the built engine.
 node tests/run.mjs

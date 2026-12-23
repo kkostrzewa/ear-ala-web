@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write OCaml string <-> constructor tables for the constant enumerations the
 web form needs (countries, item kinds, product groups, FDP rules, and the
-§ 734.3, § 734.4, Part 736, Part 738, Part 740, Part 742 and
-§ 746.8 enumerations).
+§ 734.3, § 734.4, Part 736, Part 738, Part 740, Part 742,
+§ 746.8 and Part 774 enumerations).
 
 Reads the .mli files that Catala generated, so the tables always match the
 model. Usage: gen_enums.py GEN_DIR  (writes GEN_DIR/ear/Enum_tables.ml)
@@ -41,6 +41,7 @@ ENUMS = [
     ("S746_8", "Requirement", "russia_requirement"),
     ("S746_8", "Exclusion", "russia_exclusion"),
     ("S746_8", "CivilEndUser"),
+    ("Supp1_774_section_references", "Answer", "reference_answer"),
 ]
 
 
