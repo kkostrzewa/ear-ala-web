@@ -7,6 +7,7 @@
   const LAW = window.EAR_LAW;
   const { parseEccn, parseEccnList, formatEccn } = window.Eccn;
   const GP = window.Prohibitions;
+  const X = window.LicenseExceptions;
 
   // ---------------------------------------------------------------- helpers
 
@@ -280,6 +281,7 @@
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
       info: {}, retired: [],
       gp: { activity: "", deemed: "", facts: GP.blankFacts() },
+      le: X.blankAnswers(),
       dm: { form: "Commodity", total_value: "", us_content: [] },
       chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false } };
     for (const g of FACT_GROUPS) {
@@ -428,6 +430,35 @@
         s.chart.columns = ["AT1"];
         s.gp.activity = "Export";
         s.gp.deemed = "no";
+      },
+    },
+    {
+      label: "License Exceptions: the § 738.4(b)(3) sample to Chad, with a made-up LVS value and prices (LVS and GBS stay \"not determined\")",
+      set(s) {
+        EXAMPLES.find((x) => x.label.startsWith("Country Chart: the sample")).set(s);
+        s.gp.deemed = "no";
+        Object.assign(s.le.lvs, { has_lvs_value: "yes", lvs_value: "5000", selling_price: "4500", shipping_charges: "0",
+          market_price: "4500", annual_value_to_consignee: "4500", order_terms_finalized: "yes", order_split_or_structured: "no",
+          evasion: "no", ei_component_or_spare_part: "no", supports_previously_authorized_commodity: "no" });
+        s.le.gbs.gbs_yes = "yes";
+      },
+    },
+    {
+      label: "License Exceptions: \"600 series\" part to Germany under a contract with $25,000,000 of major defense equipment (§ 740.2(a)(16))",
+      set(s) {
+        s.item.classification = "9A610.x";
+        s.item.located_outside_us = false;
+        s.origin.us_origin = true;
+        s.destination = "Germany";
+        s.chart.columns = ["NS1", "RS1", "AT1"];
+        s.gp.activity = "Export";
+        s.gp.deemed = "no";
+        Object.assign(s.le.lvs, { has_lvs_value: "yes", lvs_value: "1500", selling_price: "1000", shipping_charges: "0",
+          market_price: "1000", annual_value_to_consignee: "1000", order_terms_finalized: "yes", order_split_or_structured: "no",
+          evasion: "no", ei_component_or_spare_part: "no", supports_previously_authorized_commodity: "no" });
+        s.le.gbs.gbs_yes = "no";
+        s.le.facts.contract_600_series_mde_value = "25,000,000";
+        s.le.facts.usg_end_user = "no";
       },
     },
     {
@@ -598,6 +629,22 @@
       }).join("");
   }
 
+  function leFormHtml(le) {
+    const blank = X.blankAnswers();
+    const group = (title, fields, path, answers, empty) => {
+      const open = fields.some((f) => JSON.stringify(answers[f.key]) !== JSON.stringify(empty[f.key]));
+      return `<details class="special"${open ? " open" : ""}><summary>${esc(title)}</summary>
+        ${fields.map((f) => fieldHtml(path, f, answers[f.key])).join("")}</details>`;
+    };
+    return `<div class="help">The model checks two License Exceptions, LVS and GBS, against their own terms and the restrictions
+        of § 740.2. Each runs once its own questions are answered. Part 740 has others, which this page does not check.</div>` +
+      X.EXCEPTIONS.map((x) => group(`${x.title}, ${x.cite}`, x.fields, "le." + x.key, le[x.key], blank[x.key])).join("") +
+      `<div class="help">The groups below are the facts § 740.2 asks about, for LVS and GBS alike. Some resemble questions above;
+        those answers are not used here, because the rules ask for different things. A blank counts as "no", as $0 or as no country,
+        so the result lists the blanks that can matter.</div>` +
+      X.GROUPS.map((g) => group(g.title, g.fields, "le.facts", le.facts, blank.facts)).join("");
+  }
+
   function renderForm() {
     const s = state;
     const specialOpen = DM_SPECIAL.some((f) => s.dm[f.key]);
@@ -630,7 +677,8 @@
       </fieldset>
       <fieldset><legend>6. Exclusions</legend>${factGroupsHtml(s.info)}${exclusionsHtml(s.origin.exclusions)}</fieldset>
       <fieldset><legend>7. License requirement under the Commerce Country Chart (§ 738.4)</legend>${chartHtml(s.chart)}</fieldset>
-      <fieldset><legend>8. The transaction, for General Prohibitions One to Three (§ 736.2(b))</legend>${gpFormHtml(s.gp)}</fieldset>`;
+      <fieldset><legend>8. The transaction, for General Prohibitions One to Three (§ 736.2(b))</legend>${gpFormHtml(s.gp)}</fieldset>
+      <fieldset><legend>9. License Exceptions LVS and GBS (part 740)</legend>${leFormHtml(s.le)}</fieldset>`;
     document.querySelectorAll("#fields details > summary").forEach((x) => { if (wasOpen.has(x.textContent)) x.parentElement.open = true; });
   }
 
@@ -672,12 +720,7 @@
       in_supp7_part746: s.item.in_supp7_part746,
       in_supp6_part746: s.item.in_supp6_part746,
     };
-    const dollars = (path, raw) => tryParse(path, () => {
-      const t = String(raw).replace(/[$,\s]/g, "");
-      const v = Number(t);
-      if (!t || !Number.isFinite(v) || v < 0) throw new Error("Enter an amount in US dollars, e.g. 150.");
-      return v;
-    });
+    const dollars = (path, raw) => tryParse(path, () => X.parseDollars(raw));
     const us_content = s.dm.us_content.map((r, i) => {
       const p = `dm.us_content.${i}`;
       return {
@@ -704,7 +747,10 @@
     // Without an activity there is nothing to ask: the page says so.
     const gp = s.gp.activity ? { ...input, activity: s.gp.activity, deemed: s.gp.deemed === "yes", chart,
       ns_facts: gpFacts.ns, rs_facts: { ...gpFacts.rs, for_items: item.for_items } } : null;
-    return { input, chart, gp, errors };
+    const leFields = (key, fields) => X.toFields(fields, s.le[key], (f, raw) => dollars(`le.${key}.${f}`, raw));
+    const lvs_facts = leFields("lvs", X.LVS_FIELDS), gbs = leFields("gbs", X.GBS_FIELDS), restriction_facts = leFields("facts", X.FACTS);
+    const le = s.gp.activity ? { ...chart, activity: s.gp.activity, restriction_facts, lvs_facts, ...gbs } : null;
+    return { input, chart, gp, le, errors };
   }
 
   // ---------------------------------------------------------------- result
@@ -751,6 +797,14 @@
     gp3_in_scope: "Three: a reexport or transfer (in-country) of an item subject to the EAR under § 734.9",
     // § 734.9(a)(3)
     informed_by_bis: "BIS has informed the person",
+    // §§ 740.3 and 740.4
+    eligible_commodity: "An eligible commodity",
+    eligible_destination: "An eligible destination",
+    net_value: "Net value",
+    within_value_limit: "Net value within the LVS value",
+    within_annual_limit: "Annual value to the consignee within 12 times the LVS value",
+    encryption_part_supporting: "Not an \"EI\" component or spare part of 5A002, or it supports a previously authorized commodity",
+    national_security_only: "The Country Chart indicates a requirement for national security reasons only",
     // § 734.4
     a1_high_performance_computer: "(a)(1) Computer above the APP level, with U.S. semiconductors",
     a2_encryption_technology: "(a)(2) Encryption technology with U.S. 5E002 technology",
@@ -786,7 +840,7 @@
     if (v === true) return '<span class="v yes">yes</span>';
     if (v === false) return '<span class="v no">no</span>';
     if (name === "us_content_share" && v != null) return `<span class="v">${pct(rational(v))}</span>`;
-    if (name === "counted_content_value" && v != null) return `<span class="v">$${esc(v)}</span>`;
+    if ((name === "counted_content_value" || name === "net_value") && v != null) return `<span class="v">$${esc(v)}</span>`;
     return "";
   }
   // The trace writes decimals as exact rationals, e.g. "3/10".
@@ -823,7 +877,7 @@
 
   function renderResult() {
     clearTimeout(typing);
-    const { input, chart, gp, errors } = buildInput();
+    const { input, chart, gp, le, errors } = buildInput();
     document.querySelectorAll("[data-err]").forEach((el) => (el.textContent = ""));
     for (const [p, m] of Object.entries(errors)) {
       const el = document.querySelector(`[data-err="${CSS.escape(p)}"]`);
@@ -831,7 +885,7 @@
     }
     const out = $("#result");
     if (Object.keys(errors).length) {
-      out.innerHTML = `<div class="verdict pending"><h2>Fix the highlighted fields</h2><p>The model runs once every ECCN is readable.</p></div>`;
+      out.innerHTML = `<div class="verdict pending"><h2>Fix the highlighted fields</h2><p>The model runs once every ECCN and amount is readable.</p></div>`;
       lastResult = null;
       return;
     }
@@ -843,7 +897,8 @@
     const trace = JSON.parse(r.trace);
     const cr = E.chart(chart);
     const gr = gp ? E.generalProhibitions(gp) : null;
-    lastResult = { input, result: r, chartInput: chart, chart: cr, gpInput: gp, gp: gr };
+    lastResult = { input, result: r, chartInput: chart, chart: cr, gpInput: gp, gp: gr, leInput: le, le: {} };
+    const leHtml = exceptionsResultHtml(le, r.subject_to_ear, lastResult.le);
     const x = window.TraceExplain.explainItem(trace, KNOWN);
     // § 734.9(a)(3) is a test of the § 734.9 scope itself, not a rule with a scope of its own.
     const rules = [...x.rules, { title: "§ 734.9(a)(3)", label: "§ 734.9(a)(3) Informed by BIS",
@@ -883,6 +938,7 @@
       </details>`).join("");
     out.innerHTML = retiredHtml() + head + bundled + `
       <h3>General Prohibitions (§ 736.2(b))</h3>${gpResultHtml(input, gr)}
+      <h3>License Exceptions (part 740)</h3>${leHtml}
       <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
       <h3>Why it is or is not subject to the EAR</h3>` + `
       <p class="caveat">Applied to your answers on the left, which the model takes as given. Click a § to read its text.</p>
@@ -894,9 +950,9 @@
       <p class="small">Not modelled: § 734.9(e) (Entity List footnotes) and (g) (Russia/Belarus military end user),
         and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
         For licensing, this page runs General Prohibitions One to Three, the Commerce Country Chart and the license
-        requirements in §§ 738.3(a)(1), 742.4(a) and 742.6(a). It does not run the License Exceptions (part 740), which ear-ala
-        models in part, or General Prohibitions Four to Ten and the Commerce Control List (part 774), which are not modelled.
-        So no result here means that no license is required.</p>
+        requirements in §§ 738.3(a)(1), 742.4(a) and 742.6(a), and checks License Exceptions LVS and GBS in part. It does not check
+        any other License Exception, General Prohibitions Four to Ten or the Commerce Control List (part 774), which are not
+        modelled. So no result here means that no license is required, or that a License Exception is available.</p>
       <p class="small"><button type="button" class="link" id="dl-trace">Download the full execution trace (JSON)</button></p>`;
   }
 
@@ -948,18 +1004,96 @@
     if (gr.fdp_rules.length) open.push("§ 734.9 catches the item. Each of its rules has its own license requirement, most of them in parts that are not modelled.");
     const openHtml = open.length ? `<ul class="footnotes">${open.map((x) => `<li>${x}</li>`).join("")}</ul>` : "";
 
+    const routes = [...E.exceptionRoutes];
     const rows = [...gr.prohibitions].map((o, i) => {
       const [n, name, cite] = GP.PROHIBITIONS[i];
-      return `<tr><th scope="row">${n}</th><td>${name ? esc(name) + " " + chips([cite]) : ""}</td><td class="${esc(o)}">${esc(GP.OUTCOMES[o] || o)}</td></tr>`;
+      return `<tr><th scope="row">${n}</th><td>${name ? esc(name) + " " + chips([cite]) : ""}</td><td class="${esc(o)}">${esc(GP.OUTCOMES[o] || o)}</td><td>${esc(X.ROUTES[routes[i]] || routes[i])}</td></tr>`;
     }).join("");
     const shown = ["gp1_in_scope", "controlled_for_a_reason", "gp2_in_scope", "gp2_a_above_de_minimis", "gp3_in_scope"];
     const steps = window.TraceExplain.explainScope(JSON.parse(gr.trace), KNOWN, "GeneralProhibitions").steps.filter((st) => shown.includes(st.name));
     return box + blankHtml + `
-      <table class="gps"><caption>The ten General Prohibitions</caption>${rows}</table>
+      <div class="scroll"><table class="gps"><caption>The ten General Prohibitions</caption>
+        <thead><tr><th scope="col" colspan="2">Prohibition</th><th scope="col">Answer</th><th scope="col">License Exception that can overcome it ${chips(["§ 740.1(a)"])}</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
       <p class="small">"Applies" means that a license is needed unless a License Exception or other authorization overcomes the
-        prohibition; this page checks neither. "Not modelled" never means "no license required": Four to Ten turn on embargoes, end
+        prohibition. The answers do not count any License Exception; the section below checks two of them, in part. "Not modelled" never means "no license required": Four to Ten turn on embargoes, end
         users, end uses and denial orders, among others, which you must check.</p>` + openHtml +
       `<details class="rule"><summary><span class="dot"></span>How the model read One to Three</summary>${stepsHtml(steps, false)}</details>`;
+  }
+
+  // LVS and GBS, and a reminder that part 740 has others. Nothing here changes an
+  // answer above. `ran` receives each result, for the trace download.
+  function exceptionsResultHtml(le, subject, ran) {
+    const others = `<div class="verdict pending"><h2>Every other License Exception: not modelled</h2>
+      <p>Part 740 has others, and one of them may apply. This page checks only LVS and GBS.</p></div>`;
+    if (!le) {
+      return `<div class="verdict pending"><h2>LVS and GBS: not run. Choose the kind of transaction</h2>
+        <p>Say in section 8 whether it is an export, a reexport or a transfer (in-country).</p></div>` + others;
+    }
+    const s = state;
+    const shown = [], couldBar = new Map();
+    const html = X.EXCEPTIONS.map((x) => {
+      const box = (cls, title, body) => `<div class="verdict ${cls}" id="le-${x.key}"><h2>${esc(x.name)} (${esc(x.cite)}): ${esc(title)}</h2>${body}</div>`;
+      const missing = X.missing(x.fields, s.le[x.key]);
+      if (missing.length) {
+        return box("pending", "not run", `<p>Section 9 still needs answers to:</p><ul>${missing.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`);
+      }
+      const r = E[x.key](le);
+      if (r.error) return box("error", "the model could not run", `<p>${esc(r.error)}</p>`);
+      ran[x.key] = r;
+      shown.push(x.name);
+      const restrictions = [...r.restrictions], unmet = [...r.unmet_terms];
+      const pairs = E.restrictionFactsThatMatter({ provision: x.provision, classification: le.classification,
+        destination: le.destination, activity: le.activity });
+      const b = X.blanks(s.le.facts, pairs, restrictions);
+      for (const c of b.couldBar) {
+        const m = couldBar.get(c.label) || {};
+        for (const q of c.restrictions) (m[q] = m[q] || []).push(x.name);
+        couldBar.set(c.label, m);
+      }
+      const item = ([cite, label], blanks) => `<li>${esc(label)} ${chips([cite])}${blanks
+        ? `<br><span class="small">This bar can rest on a blank answer: ${blanks.map(esc).join("; ")}.</span>` : ""}</li>`;
+      const reasons = [...unmet.map((t) => item(X.TERMS[x.key][t] || [x.cite, t])),
+        ...restrictions.map((q) => item(X.RESTRICTIONS[q] || ["§ 740.2(a)", q], b.onBars[q]))];
+      const body = r.availability === "NotAvailable"
+        ? (!unmet.length && restrictions.every((q) => b.onBars[q]) ? "<p><strong>Every reason can rest on a blank answer. Answer those first.</strong></p>" : "") +
+          `<p>Because:</p><ul>${reasons.join("")}</ul>`
+        : `<p>The model found no unmet term and no bar, but it <strong>cannot say that ${esc(x.name)} is available</strong>. It does not
+            check whether a General Prohibition bars it ${chips(["§ 740.2(a)(2)"])}, or parts 744 and 746 beyond what you answered.</p>`;
+      const chart = x.key === "gbs" ? `<p class="small">What it read from the Country Chart: ${esc(chartRead(r))}. "National security reasons
+          only" is read from the chart's columns and footnotes 7 and 10 alone (question 82 of the
+          <a href="#" data-tab-link="questions">questions for legal review</a>). So a requirement found elsewhere on this page, such as one for
+          regional stability under § 742.6(a), does not count against GBS here, although it might in law.</p>` : "";
+      const names = ["eligible_commodity", "eligible_destination", "net_value", "within_value_limit", "within_annual_limit",
+        "encryption_part_supporting", "national_security_only"];
+      const steps = window.TraceExplain.explainScope(JSON.parse(r.trace), KNOWN, x.name).steps.filter((st) => names.includes(st.name));
+      return box(r.availability === "NotAvailable" ? "no" : "pending", X.AVAILABILITY[r.availability] || r.availability, body + chart) +
+        `<details class="rule"><summary><span class="dot"></span>How the model read ${esc(x.cite)}</summary>${stepsHtml(steps, false)}</details>`;
+    }).join("");
+
+    const blank = [];
+    if (shown.length && !s.chart.columns.length) blank.push("<li>Country Chart columns (section 7; an EAR99 item has none)</li>");
+    for (const [label, byRestriction] of couldBar) {
+      const bars = Object.entries(byRestriction).map(([q, names]) => chips([(X.RESTRICTIONS[q] || ["§ 740.2(a)"])[0]]) +
+        (names.length < shown.length ? ` (${esc(names.join(", "))} only)` : "")).join(" ");
+      blank.push(`<li>${esc(label)}: ${bars}</li>`);
+    }
+    const blankHtml = blank.length ? `<div class="note" id="le-blanks"><strong>Blank answers count as "no", which can hide a bar.</strong>
+      These can matter, each to the paragraph named:<ul>${blank.join("")}</ul></div>` : "";
+    return (subject ? "" : `<p class="small">The item is not subject to the EAR under the modelled rules; License Exceptions matter only for items that are.</p>`) +
+      html + others + blankHtml;
+  }
+
+  // What GBS read from the Country Chart, in words.
+  function chartRead(r) {
+    const grounds = [...r.chart_grounds].map((g) => (g.column ? columnName(g.column) : `footnote ${g.footnote}`)).join(", ");
+    return {
+      LicenseRequired: `a license requirement (${grounds})`,
+      NoChartRequirement: "no requirement",
+      NoChartRequirementButSeeOtherProvision: "no requirement, but the ECCN refers to another provision",
+      CrossReference: "no cells for this destination, only a reference to other parts",
+      NotOnChart: "no row for this destination",
+    }[r.chart_outcome] || r.chart_outcome;
   }
 
   // An older link ticked an exclusion that the model now works out from facts.
@@ -993,7 +1127,7 @@
         ? `<li>an "X" in ${esc(columnName(g.column))} for ${dest} ${P("§ 738.3(d)", "§ 738.4(a)(2)(ii)(A)")}</li>`
         : `<li>footnote ${g.footnote} to the chart ${P(footnoteHeading(g.footnote))}</li>`).join("");
       box = `<div class="verdict yes"><h2>The chart requires a license, unless a License Exception applies</h2>
-        <p>Each of these must be overcome by a License Exception (part 740, which this page does not check):</p><ul>${items}</ul></div>`;
+        <p>Each of these must be overcome by a License Exception. This page checks only LVS and GBS, and only in part (above):</p><ul>${items}</ul></div>`;
     } else if (cr.outcome === "CrossReference") {
       const where = cr.cross_reference === "SeePart746" ? "part 746" : "§§ 742.19 and 746.4";
       box = `<div class="verdict pending"><h2>The chart does not answer this for ${dest}</h2>
@@ -1103,19 +1237,21 @@
         subject to the EAR), §§ 734.7, 734.8 and 734.10 (published information, fundamental research, patents and
         standards), § 734.4 (de minimis U.S. content), § 734.9 (the Foreign-Direct Product rules),
         § 736.2(b)(1) to (3) (General Prohibitions One to Three), §§ 738.3 and 738.4 with the Commerce Country Chart, and the
-        license requirements in §§ 742.4(a) and 742.6(a). It answers three questions: given the facts you supply about
+        license requirements in §§ 742.4(a) and 742.6(a), and License Exceptions LVS (§ 740.3) and GBS (§ 740.4) with the
+        restrictions of § 740.2. It answers four questions: given the facts you supply about
         an item, is it "subject to the EAR", on which grounds, and does an exclusion in § 734.3(b) take it out? Given
         the item's Country Chart columns, does the chart require a license to the destination? And do General Prohibitions One
-        to Three apply, and do §§ 742.4(a) and 742.6(a) require a license? Of § 734.9,
+        to Three apply, and do §§ 742.4(a) and 742.6(a) require a license? And does an unmet term or a restriction make LVS or GBS
+        unavailable? Of § 734.9,
         paragraphs (a)(3), (b), (c), (d), (f), (h), (i), (j) and (k) are modelled. The page does not say whether a license is
-        needed in the end: General Prohibitions Four to Ten are not modelled, and it does not check License Exceptions,
-        which ear-ala models only in part.</p>
+        needed in the end: General Prohibitions Four to Ten are not modelled. It never says that a License Exception is available,
+        and it checks no exception but LVS and GBS; part 740 has others.</p>
       <p>The rules are written in <a href="https://catala-lang.org/">Catala</a>, a language designed for translating
         legislation into code paragraph by paragraph. The same Catala code is compiled to JavaScript for this page, so
         everything runs in your browser. Nothing you enter leaves your computer.</p>
       <h2>What it does not decide</h2>
       <p>Classification and the Country Chart columns it gives, "direct product" lineage, "knowledge", Entity List
-        status, whether U.S. content is "controlled" and what it is worth, and the facts behind an exclusion are judgment calls. They are inputs you
+        status, what an ECCN entry says about LVS and GBS, whether U.S. content is "controlled" and what it is worth, and the facts behind an exclusion are judgment calls. They are inputs you
         supply, never computed. For de minimis the model only does the arithmetic. The answer is only as good as the
         inputs.</p>
       <h2>How to help</h2>
@@ -1167,6 +1303,7 @@
       next.info = Object.fromEntries(FACT_GROUPS.map((g) => [g.key, { ...b.info[g.key], ...((s.info || {})[g.key] || {}) }]));
       const sg = s.gp || {};
       next.gp = { ...b.gp, ...sg, facts: GP.readFacts(sg.facts) };
+      next.le = X.readAnswers(s.le);
       const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
       next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);
       next.origin.exclusions = next.origin.exclusions.filter((k) => !isRetired(k));
@@ -1274,7 +1411,9 @@
       if (t.id === "dl-trace" && lastResult) {
         const blob = new Blob([JSON.stringify({ input: lastResult.input, trace: JSON.parse(lastResult.result.trace),
           chart_input: lastResult.chartInput, chart_trace: JSON.parse(lastResult.chart.trace),
-          general_prohibitions_input: lastResult.gpInput, general_prohibitions_trace: lastResult.gp ? JSON.parse(lastResult.gp.trace) : null }, null, 1)], { type: "application/json" });
+          general_prohibitions_input: lastResult.gpInput, general_prohibitions_trace: lastResult.gp ? JSON.parse(lastResult.gp.trace) : null,
+          license_exceptions_input: lastResult.leInput,
+          license_exceptions_traces: Object.fromEntries(Object.entries(lastResult.le).map(([k, v]) => [k, JSON.parse(v.trace)])) }, null, 1)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = "ear-ala-trace.json";

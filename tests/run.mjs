@@ -379,7 +379,124 @@ test("General Prohibitions: every § heading in the trace exists in the extracte
   assert.deepEqual(missing, []);
 });
 
+const X = require(site + "exceptions.js");
+// `le(key, over, answers)` runs one exception on form answers, as the page does.
+const leInput = ({ eccn = "9A610", destination = "Germany", activity = "Export", columns = [], ...rest } = {}, answers = {}) => {
+  const b = X.blankAnswers();
+  return { classification: parseEccn(eccn), destination, activity, columns, refers_to_other_provision: false, listed_in_footnote_10: false,
+    restriction_facts: X.toFields(X.FACTS, { ...b.facts, ...answers.facts }),
+    lvs_facts: X.toFields(X.LVS_FIELDS, { ...b.lvs, ...answers.lvs }),
+    ...X.toFields(X.GBS_FIELDS, { ...b.gbs, ...answers.gbs }), ...rest };
+};
+const le = (key, over, answers) => {
+  const r = E[key](leInput(over, answers));
+  if (r.error) throw new Error("engine error: " + r.error);
+  return { ...r, restrictions: [...r.restrictions], unmet_terms: [...r.unmet_terms], trace: JSON.parse(r.trace) };
+};
+const order = { has_lvs_value: "yes", lvs_value: "5,000", selling_price: "4500", shipping_charges: "0", market_price: "4500",
+  annual_value_to_consignee: "4500", order_terms_finalized: "yes", order_split_or_structured: "no", evasion: "no",
+  ei_component_or_spare_part: "no", supports_previously_authorized_commodity: "no" };
+const leMatter = (over, provision = X.EXCEPTIONS[0].provision) => [...E.restrictionFactsThatMatter({ ...leInput(over), provision })];
+
+// Amounts keep their cents and may exceed 32 bits of cents: § 740.2(a)(16) turns on $25,000,000.
+test("License Exceptions: large amounts reach the model to the cent", () => {
+  const bars = (v) => le("lvs", {}, { lvs: order, facts: { contract_600_series_mde_value: v } }).restrictions;
+  assert.ok(!bars("24,999,999.99").includes("A16"));
+  assert.ok(bars("$25,000,000").includes("A16"));
+});
+
+test("License Exceptions: LVS and GBS answer \"not available\" or \"not modelled\", with the reasons", () => {
+  const sample = { eccn: "2A000.a", destination: "Chad", columns: ["NS2", "AT1"] };
+  const ok = le("lvs", sample, { lvs: order });
+  assert.deepEqual([ok.availability, ok.unmet_terms, ok.restrictions], ["NotModelled", [], []]);
+  const over = le("lvs", sample, { lvs: { ...order, market_price: "5000.01" } });
+  assert.deepEqual([over.availability, over.unmet_terms], ["NotAvailable", ["ValueLimitExceeded"]]);
+  assert.ok(le("lvs", sample, { lvs: { ...order, has_lvs_value: "no" } }).unmet_terms.includes("NotEligibleCommodity"));
+  const gbs = le("gbs", sample, { gbs: { gbs_yes: "yes" } });
+  assert.deepEqual([gbs.availability, gbs.chart_outcome, [...gbs.chart_grounds].map((g) => g.column)], ["NotModelled", "LicenseRequired", ["NS2"]]);
+  assert.deepEqual(le("gbs", sample).unmet_terms, ["NotGbsYesCommodity"]);
+});
+
+test("License Exceptions: every answer about § 740.2 reaches the model", () => {
+  const src = readFileSync(new URL("../engine/src/engine.ml", import.meta.url), "utf8");
+  const fn = (name) => new RegExp(`let ${name} [\\s\\S]*?\\n\\n`).exec(src)[0];
+  const keys = X.FACTS.map((f) => f.key).sort();
+  // The compiler checks that every field and every name of the model is there; these, that each is wired to its own.
+  const read = [...fn("restriction_facts").matchAll(/(\w+) =\s+(?:bool_f v|countries v|money \(field v) "(\w+)"/g)];
+  assert.deepEqual(read.map((m) => m[2]).sort(), keys);
+  for (const m of read) assert.equal(m[1], m[2]);
+  const camel = (k) => k.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  const named = [...fn("restriction_fact_field").matchAll(/\| (\w+) -> "(\w+)"/g)];
+  assert.deepEqual(named.map((m) => m[2]).sort(), keys);
+  for (const m of named) assert.equal(m[1], camel(m[2]));
+  const lvs = [...fn("lvs_facts").matchAll(/v "(\w+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(lvs, X.LVS_FIELDS.map((f) => f.key).sort());
+  // Places and yes/no.
+  const hk = { destination: "HongKong", eccn: "3A001", columns: ["NS1"] };
+  assert.ok(le("lvs", hk).restrictions.includes("A19"));
+  assert.ok(!le("lvs", hk, { facts: { hk_import_license_or_statement: "yes" } }).restrictions.includes("A19"));
+  const from = (c) => le("lvs", { activity: "Reexport" }, { facts: { shipped_from: c } }).restrictions.includes("A12");
+  assert.deepEqual([from([]), from(["UnitedStates"]), from(["China"])], [false, false, true]);
+});
+
+test("License Exceptions: names, labels and paragraphs match the model", () => {
+  assert.deepEqual([...E.restrictions].sort(), Object.keys(X.RESTRICTIONS).sort());
+  assert.deepEqual([...E.lvsTerms].sort(), Object.keys(X.TERMS.lvs).sort());
+  assert.deepEqual([...E.gbsTerms].sort(), Object.keys(X.TERMS.gbs).sort());
+  for (const t of [X.RESTRICTIONS, X.TERMS.lvs, X.TERMS.gbs]) for (const [cite] of Object.values(t)) assert.ok(paragraphs.has(cite), cite);
+  for (const c of ["§ 740.1(a)", "§ 740.2(a)(2)"]) assert.ok(paragraphs.has(c), c);
+  assert.deepEqual([...E.exceptionRoutes].map((r) => r in X.ROUTES), Array(10).fill(true));
+  assert.deepEqual([0, 3, 4, 5].map((i) => E.exceptionRoutes[i]), ["Part740", "NoException", "Part744", "Part746"]);
+});
+
+test("License Exceptions: no answer says that one is available", () => {
+  assert.deepEqual(Object.keys(X.AVAILABILITY), ["NotAvailable", "NotModelled"]);
+  assert.deepEqual(Object.values(X.AVAILABILITY), ["Not available, on your answers", "Not determined"]);
+  const src = readFileSync(new URL("../engine/src/engine.ml", import.meta.url), "utf8");
+  assert.match(src, /\| Available ->\s+failwith/);
+});
+
+test("License Exceptions: blanks are reported with the restriction they can matter to", () => {
+  const facts = X.blankAnswers().facts;
+  const b = X.blanks(facts, leMatter({ destination: "HongKong", eccn: "3A001" }), ["A19"]);
+  assert.deepEqual(Object.keys(b.onBars), ["A19"]);
+  assert.ok(b.couldBar.some((c) => c.restrictions.includes("A17")));
+  assert.ok(!b.couldBar.some((c) => c.restrictions.includes("A19")));
+  const none = X.blanks({ ...facts, hk_import_license_or_statement: "no", party_on_unverified_list: "no" }, leMatter({ destination: "HongKong", eccn: "3A001" }), ["A19"]);
+  assert.deepEqual(none.onBars, {});
+  assert.ok(!none.couldBar.some((c) => c.restrictions.includes("A17")));
+  // The provision, with its paragraph, reaches the model.
+  const p = (section, paragraph) => leMatter({}, { section, paragraph }).some((x) => x.fact === "usg_end_user");
+  assert.deepEqual([p(11, [["Lo", 2]]), p(11, [["Lo", 1]]), p(3, [])], [true, false, false]);
+  assert.throws(() => p(11, [["Xx", 1]]));
+});
+
+test("License Exceptions: an exception waits for its own answers", () => {
+  const b = X.blankAnswers();
+  assert.equal(X.missing(X.LVS_FIELDS, b.lvs).length, X.LVS_FIELDS.length - 1);   // the LVS value is asked for after "yes"
+  assert.equal(X.missing(X.LVS_FIELDS, { ...b.lvs, has_lvs_value: "yes" }).length, X.LVS_FIELDS.length - 1);
+  assert.deepEqual(X.missing(X.LVS_FIELDS, order), []);
+  assert.equal(X.missing(X.GBS_FIELDS, b.gbs).length, 1);
+});
+
+test("License Exceptions: answers from an old or damaged link", () => {
+  for (const bad of [undefined, null, 5, { facts: null }, { facts: { shipped_from: "China", usg_end_user: 1 } }, { nonsense: {} }]) {
+    assert.deepEqual(X.readAnswers(bad), X.blankAnswers());
+  }
+  const a = X.blankAnswers();
+  a.lvs.lvs_value = "5000"; a.facts.shipped_from = ["China"];
+  assert.deepEqual(X.readAnswers(JSON.parse(JSON.stringify(a))), a);
+  for (const bad of ["abc", "-1", "1e999"]) assert.throws(() => X.parseDollars(bad));
+});
+
+test("License Exceptions: every § heading in the traces exists in the extracted text", () => {
+  for (const r of [le("lvs", { columns: ["NS1", "RS1"] }, { lvs: order }), le("gbs", { columns: ["NS1", "RS1"] })]) {
+    assert.deepEqual([...allHeadings(r.trace)].filter((h) => h.startsWith("§ ") && !allBlockHeadings.has(h)), []);
+  }
+});
+
 test("bad input is reported, not thrown", () => {
+  assert.match(E.lvs(leInput({ destination: "Atlantis" })).error, /Atlantis/);
   const r = E.evaluate({ destination: "Atlantis", transaction: nothingKnown, item: item("EAR99"),
     facts: facts(), de_minimis: dm() });
   assert.match(r.error, /Atlantis/);
