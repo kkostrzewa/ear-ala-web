@@ -1,5 +1,6 @@
 // Form fields, labels and input conversion for the License Exceptions of part
-// 740: LVS (S740_3), GBS (S740_4) and the restrictions of § 740.2 (S740_2).
+// 740: LVS (S740_3), GBS (S740_4) and the restrictions of § 740.2 (S740_2), which
+// are also run alone on any other provision the user names.
 // Labels and plumbing only: whether a term is met, a restriction applies or a
 // fact can matter is for the model to say.
 //
@@ -10,7 +11,7 @@
 (function (root) {
   "use strict";
 
-  // Field types: "tri" (blank, yes, no), "money", and "places" (a list of
+  // Field types: "tri" (blank, yes, no), "money", "text", and "places" (a list of
   // countries and the United States).
   const LVS_FIELDS = [
     { key: "has_lvs_value", type: "tri", label: "The item's ECCN entry on the Commerce Control List gives an LVS value in dollars", help: "§ 740.3(a). Answer \"No\" for \"LVS: N/A\", or if there is no such line." },
@@ -27,6 +28,12 @@
   ];
   const GBS_FIELDS = [
     { key: "gbs_yes", type: "tri", label: "The item's ECCN entry on the Commerce Control List says \"GBS: Yes\"", help: "§ 740.4." },
+  ];
+
+  // Any other provision, checked against § 740.2 alone.
+  const OTHER_FIELDS = [
+    { key: "provision", type: "text", label: "Provision relied on", ph: "e.g. 740.9(a)(4)", help: "The section of part 740 and the paragraph that authorizes the transaction. The model does not check that it exists or that its own terms are met." },
+    { key: "exact", type: "tri", label: "That is the exact paragraph that authorizes the transaction, not one above it", help: "Some restrictions in § 740.2 allow only certain paragraphs. A provision given less exactly can look barred when the paragraph itself is not. Answer \"Yes\" if the section has no paragraph to name." },
   ];
 
   // The facts of § 740.2, for any License Exception.
@@ -133,9 +140,38 @@
     { key: "gbs", name: "GBS", title: "Shipments to Country Group B countries (GBS)", cite: "§ 740.4", fields: GBS_FIELDS,
       provision: { section: 4, paragraph: [] } },
   ];
+  // "740.9(a)(4)" -> { section: 9, paragraph: [["Lo", 1], ["Ar", 4]] }. The CFR's
+  // levels are (a), (1), (i), (A), so the place of a step says how to read it.
+  // Syntax only: whether the paragraph exists is not checked.
+  const ROMAN = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"];
+  const roman = (n) => "x".repeat(Math.floor(n / 10)) + ROMAN[n % 10];
+  const LEVELS = [
+    ["Lo", /^[a-z]$/, (t) => t.charCodeAt(0) - 96, (n) => String.fromCharCode(96 + n), "a lower-case letter, such as (a)"],
+    ["Ar", /^[1-9]\d?$/, (t) => +t, String, "a number, such as (1)"],
+    ["Ro", /^[ivx]+$/, (t) => Array.from({ length: 39 }, (_, i) => i + 1).find((n) => roman(n) === t), roman, "a roman numeral, such as (i)"],
+    ["Up", /^[A-Z]$/, (t) => t.charCodeAt(0) - 64, (n) => String.fromCharCode(64 + n), "a capital letter, such as (A)"],
+  ];
+  function parseProvision(raw) {
+    const s = String(raw).replace(/^\s*§/, "").replace(/\s+/g, "");
+    const m = /^740\.([1-9]\d?)((?:\([A-Za-z0-9]+\))*)$/.exec(s);
+    if (!m) throw new Error("Enter one provision of part 740, such as 740.9(a)(4).");
+    if (+m[1] <= 2) throw new Error("§§ 740.1 and 740.2 are not License Exceptions. Enter the section of the exception, such as 740.9(a)(4).");
+    const steps = [...m[2].matchAll(/\((\w+)\)/g)].map((x) => x[1]);
+    if (steps.length > LEVELS.length) throw new Error("Stop at the capital letter, such as (A): the model does not read lower levels.");
+    return { section: +m[1], paragraph: steps.map((t, i) => {
+      const [name, shape, read, , words] = LEVELS[i];
+      const n = shape.test(t) ? read(t) : undefined;
+      if (!n) throw new Error(`"(${t})" should be ${words}.`);
+      return [name, n];
+    }) };
+  }
+  const formatProvision = (p) => `§ 740.${p.section}` + p.paragraph.map(([, n], i) => `(${LEVELS[i][3](n)})`).join("");
+
   // The model's two answers. It has a third, "Available", which it never gives
   // and the engine reports as an error.
   const AVAILABILITY = { NotAvailable: "Not available, on your answers", NotModelled: "Not determined" };
+  // For a provision checked against § 740.2 alone.
+  const BARRED = "Barred by § 740.2, on your answers";
   // Which License Exceptions can overcome a General Prohibition (§ 740.1(a)).
   const ROUTES = {
     Part740: "One in part 740, if its terms are met",
@@ -145,12 +181,12 @@
   };
 
   const empty = (fields) => Object.fromEntries(fields.map((f) => [f.key, f.type === "places" ? [] : ""]));
-  const blankAnswers = () => ({ lvs: empty(LVS_FIELDS), gbs: empty(GBS_FIELDS), facts: empty(FACTS) });
+  const blankAnswers = () => ({ lvs: empty(LVS_FIELDS), gbs: empty(GBS_FIELDS), other: empty(OTHER_FIELDS), facts: empty(FACTS) });
 
   // Answers read from a link: keeps those of a known field and the right type.
   function readAnswers(saved) {
     const s = blankAnswers();
-    for (const [k, fields] of [["lvs", LVS_FIELDS], ["gbs", GBS_FIELDS], ["facts", FACTS]]) {
+    for (const [k, fields] of [["lvs", LVS_FIELDS], ["gbs", GBS_FIELDS], ["other", OTHER_FIELDS], ["facts", FACTS]]) {
       for (const f of fields) {
         const v = ((saved || {})[k] || {})[f.key];
         if (f.type === "places" ? Array.isArray(v) && v.every((x) => typeof x === "string") : typeof v === "string") s[k][f.key] = v;
@@ -203,8 +239,8 @@
     return { onBars, couldBar };
   }
 
-  const api = { LVS_FIELDS, GBS_FIELDS, GROUPS, FACTS, RESTRICTIONS, TERMS, EXCEPTIONS, AVAILABILITY, ROUTES,
-    blankAnswers, readAnswers, parseDollars, toFields, missing, blanks };
+  const api = { LVS_FIELDS, GBS_FIELDS, OTHER_FIELDS, GROUPS, FACTS, RESTRICTIONS, TERMS, EXCEPTIONS, AVAILABILITY, BARRED, ROUTES,
+    blankAnswers, readAnswers, parseDollars, parseProvision, formatProvision, toFields, missing, blanks };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LicenseExceptions = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

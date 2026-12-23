@@ -31,6 +31,10 @@
      { availability, unmet_terms, restrictions, trace }; gbs also returns what it
      read from the Country Chart. [availability] is "NotAvailable" or
      "NotModelled"; "Available" would be an error.
+   - [restrictionsOn(input)]: runs S740_2.RestrictionsOnLicenseExceptions
+     alone, for any provision of part 740, on { provision, classification,
+     columns, destination, activity, restriction_facts }. Returns
+     { availability, restrictions, trace }.
    - [restrictionFactsThatMatter(input)]: takes { provision, classification,
      destination, activity }, a provision being { section, paragraph }, and
      returns pairs { restriction, fact }: the fields of [restriction_facts] that
@@ -749,6 +753,24 @@ let gbs (input : U.any) =
         ("uncoded_chart_footnotes", js_integers r.uncoded_chart_footnotes);
       ])
 
+(* § 740.2 alone, for any provision of part 740: its own terms are not checked. *)
+let restrictions_on (input : U.any) =
+  with_trace (fun () ->
+      let r =
+        S740_2.restrictions_on_license_exceptions
+          {
+            S740_2.RestrictionsOnLicenseExceptions_in.provision_in =
+              provision (field input "provision");
+            classification_in = classification (field input "classification");
+            columns_in = chart_columns input;
+            destination_in = country (field input "destination");
+            activity_in = activity input;
+            facts_in = restriction_facts (field input "restriction_facts");
+          }
+      in
+      let open S740_2.RestrictionsOnLicenseExceptions in
+      [ availability_out r.availability; restrictions_out r.restrictions ])
+
 let restriction_facts_that_matter (input : U.any) =
   let r =
     S740_2.facts_that_matter
@@ -794,6 +816,7 @@ let () =
          ("factsThatMatter", U.inject (Js.wrap_callback facts_that_matter));
          ("lvs", U.inject (Js.wrap_callback lvs));
          ("gbs", U.inject (Js.wrap_callback gbs));
+         ("restrictionsOn", U.inject (Js.wrap_callback restrictions_on));
          ( "restrictionFactsThatMatter",
            U.inject (Js.wrap_callback restriction_facts_that_matter) );
          ("exceptionRoutes", U.inject (exception_routes ()));
