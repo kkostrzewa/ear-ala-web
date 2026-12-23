@@ -36,6 +36,14 @@ const nothingKnown = {
   known_supercomputer_part_locations: [], known_cat3to9_incorporation_locations: [],
   known_government_parties: [], known_ccl_or_supp6_7_incorporation_locations: [],
   informed_by_bis_subject_to_ear: false,
+  known_footnote1_incorporation_or_use: false,
+  known_footnote1_party: false,
+  known_footnote4_incorporation_or_use: false,
+  known_footnote4_party: false,
+  known_footnote5_incorporation: false,
+  known_footnote5_party: false,
+  known_advanced_node_facility_incorporation_locations: [],
+  known_advanced_node_facility_party_locations: [],
 };
 const usTech = (eccn) => ({
   classification: parseEccn(eccn), us_origin: true, subject_to_ear: true,
@@ -189,6 +197,33 @@ test("a BIS notice is a ground of its own, traced to § 734.9(a)(3)", () => {
   assert.deepEqual(s.paragraphs, ["§ 734.9(a)(3)"]);
 });
 
+test("§ 734.9(e): each Entity List fact reaches the model, traced to its paragraph", () => {
+  const rules = (eccn, tech, over) => {
+    const r = run({ destination: "Germany", transaction: { ...nothingKnown, ...over }, item: item(eccn, { direct_product_of: [usTech(tech)] }) });
+    const applied = explainItem(r.trace, paragraphs).rules.filter((x) => x.applies).map((x) => x.title);
+    return [[...r.fdp_rules], applied];
+  };
+  const [f1, f4, f5] = ["(e)(1) Footnote 1", "(e)(2) Footnote 4"].map((t) => "§ 734.9" + t)
+    .concat("§ 734.9(e)(3) Footnote 5 and \"advanced-node integrated circuits\"");
+  assert.deepEqual(rules("EAR99", "5E991", {}), [[], []]);
+  for (const k of ["known_footnote1_incorporation_or_use", "known_footnote1_party"])
+    assert.deepEqual(rules("EAR99", "5E991", { [k]: true }), [["EntityListFootnote1"], [f1]], k);
+  for (const k of ["known_footnote4_incorporation_or_use", "known_footnote4_party"])
+    assert.deepEqual(rules("EAR99", "5E002", { [k]: true }), [["EntityListFootnote4"], [f4]], k);
+  for (const k of ["known_footnote5_incorporation", "known_footnote5_party"])
+    assert.deepEqual(rules("3B993", "3E993", { [k]: true }), [["EntityListFootnote5"], [f5]], k);
+  for (const k of ["known_advanced_node_facility_incorporation_locations", "known_advanced_node_facility_party_locations"])
+    assert.deepEqual(rules("3B993", "3E993", { [k]: ["China"] }), [["EntityListFootnote5"], [f5]], k);
+});
+
+test("every transaction field the form offers is one the engine reads, and the reverse", () => {
+  const src = readFileSync(new URL("../engine/src/engine.ml", import.meta.url), "utf8");
+  const read = [.../let transaction \(v[\s\S]*?\n  }/.exec(src)[0].matchAll(/v "(\w+)"/g)].map((m) => m[1]).sort();
+  const form = /\n    transaction: \[([\s\S]*?)\n    \],/.exec(readFileSync(site + "app.js", "utf8"))[1];
+  assert.deepEqual([...form.matchAll(/\{ key: "(\w+)"/g)].map((m) => m[1]).sort(), read);
+  assert.deepEqual(Object.keys(nothingKnown).sort(), read);
+});
+
 test("enumerations the form offers come from the model", () => {
   assert.ok(E.exclusions.includes("CatalogCourse"));
   // Older links may hold these; app.js asks for the new facts instead (RETIRED).
@@ -303,6 +338,19 @@ test("General Prohibitions: places and yes/no answers reach the model", () => {
   assert.deepEqual(by("UnitedStates"), []);
   const fn5 = (v) => [...gpRun({ item: item("3B993", { located_outside_us: false }) }, { other: { ...b.other, to_footnote_5_entity: v } }).rs_requirements];
   assert.deepEqual([fn5(""), fn5("no"), fn5("yes")], [[], [], ["RsFootnote5Entity"]]);
+});
+
+test("General Prohibitions: the model works out the ground § 742.6(a)(11) asks about", () => {
+  const b = GP.blankFacts();
+  const other = { other: { ...b.other, to_footnote_5_entity: "yes" } };
+  const go = (over) => gpRun({ activity: "Reexport", destination: "Germany", facts: facts(), item: item("3B993", { direct_product_of: [usTech("3E993")] }),
+    transaction: { ...nothingKnown, ...over } }, other);
+  const e3 = go({ known_footnote5_party: true });
+  assert.equal(e3.subject_under_734_4_a_9_or_734_9_e_3, true);
+  assert.deepEqual([[...e3.rs_requirements], e3.prohibitions[2]], [[], "NotModelled"]);
+  const notice = go({ informed_by_bis_subject_to_ear: true });
+  assert.equal(notice.subject_under_734_4_a_9_or_734_9_e_3, false);
+  assert.deepEqual([[...notice.rs_requirements], notice.prohibitions[2]], [["RsFootnote5Entity"], "Applies"]);
 });
 
 test("General Prohibitions: every form field is one the engine reads, and the reverse", () => {

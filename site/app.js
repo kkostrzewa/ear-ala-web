@@ -111,7 +111,7 @@
       { key: "produced_by_plant_from", label: "\"Technology\" or \"software\" that the plant (or 'major component' of a plant) that made the item is a \"direct product\" of",
         help: "Prong (ii) of every rule." },
       { key: "contains_produced_by_foreign_plant_from", label: "For commodities the item contains that a plant outside the United States made: the \"technology\" or \"software\" behind that plant",
-        help: "Used by (k)(1)(ii)(B). List only plants outside the United States." },
+        help: "Used by (e)(3)(i)(B)(2) and (k)(1)(ii)(B). List only plants outside the United States." },
     ],
     transaction: [
       { key: "destinations_known", type: "countries", label: "Destinations there is \"knowledge\" the item is headed to",
@@ -136,6 +136,22 @@
         help: "Used by (f)(2)." },
       { key: "informed_by_bis_subject_to_ear", type: "bool", label: "BIS has informed the person that the item is subject to the EAR under § 734.9",
         help: "§ 734.9(a)(3): by specific notice, or by amending the EAR. A ground of its own, for an item outside the United States. The absence of a notice excuses nothing." },
+      { key: "known_footnote1_incorporation_or_use", type: "bool", label: "Known to be incorporated into, or used in the \"production\" or \"development\" of, a \"part\", \"component\" or \"equipment\" produced, purchased or ordered by an entity with a footnote 1 designation on the Entity List",
+        help: "Used by (e)(1)(ii)(A). Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_footnote1_party", type: "bool", label: "An entity with a footnote 1 designation on the Entity List is known to be a party to any transaction involving the item",
+        help: "Used by (e)(1)(ii)(B). For example as purchaser, intermediate or ultimate consignee, or end user. Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_footnote4_incorporation_or_use", type: "bool", label: "Known to be incorporated into, or used in the \"production\" or \"development\" of, a \"part\", \"component\" or \"equipment\" produced, purchased or ordered by an entity with a footnote 4 designation on the Entity List",
+        help: "Used by (e)(2)(ii)(A). Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_footnote4_party", type: "bool", label: "An entity with a footnote 4 designation on the Entity List is known to be a party to any transaction involving the item",
+        help: "Used by (e)(2)(ii)(B). Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_footnote5_incorporation", type: "bool", label: "Known to be going to be incorporated into a \"part\", \"component\" or \"equipment\" produced, purchased or ordered by an entity with a footnote 5 designation on the Entity List",
+        help: "Used by (e)(3)(ii)(A), which names incorporation only, not use in production. Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_footnote5_party", type: "bool", label: "An entity with a footnote 5 designation on the Entity List is known to be a party to any transaction involving the item",
+        help: "Used by (e)(3)(ii)(B). Sections 2 and 8 ask about footnote 5 entities too, for other paragraphs. Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_advanced_node_facility_incorporation_locations", type: "countries", label: "Where a \"facility\" that produces logic or DRAM \"advanced-node integrated circuits\" is located, if the item is known to be going into a \"part\", \"component\" or \"equipment\" produced, purchased or ordered by an entity located there",
+        help: "Used by (e)(3)(ii)(A). What a facility makes is a judgment." },
+      { key: "known_advanced_node_facility_party_locations", type: "countries", label: "Where a \"facility\" that produces logic or DRAM \"advanced-node integrated circuits\" is located, if an entity located there is known to be a party to any transaction involving the item",
+        help: "Used by (e)(3)(ii)(B). What a facility makes is a judgment." },
     ],
   };
 
@@ -279,7 +295,7 @@
   function blankState() {
     const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
-      info: {}, retired: [],
+      info: {}, retired: [], beforeEntityList: false,
       gp: { activity: "", deemed: "", facts: GP.blankFacts() },
       le: X.blankAnswers(),
       dm: { form: "Commodity", total_value: "", us_content: [] },
@@ -936,7 +952,8 @@
         <p>But this exclusion takes it out: ${chips(firedExcl)}</p></div>`;
     } else {
       head = `<div class="verdict no"><h2>Not subject to the EAR under the modelled rules</h2>
-        <p>No ground in § 734.3(a) is met. § 734.9(e) and (g) are not modelled yet, so this does not cover them.</p></div>`;
+        <p>No ground in § 734.3(a) is met. This does not cover § 734.9(g), which is not modelled yet, or the 50 percent
+          ownership sentences of § 734.9(e), which are stayed until January 10, 2027 and not applied here.</p></div>`;
     }
     const bundled = r.bundled_software_needs_own_assessment
       ? `<p class="note">The commodity is excluded, but bundled U.S.-origin software that is neither AT-only nor EAR99 must be assessed on its own ${chips(["§ 734.4(c)(1) Note (3)"])}.</p>` : "";
@@ -955,7 +972,7 @@
         <summary><span class="dot"></span>${esc(y.label || y.title)} <span class="rv">${y.applies ? "applies" : "does not apply"}</span></summary>
         ${stepsHtml(y.steps, false)}
       </details>`).join("");
-    out.innerHTML = retiredHtml() + head + bundled + `
+    out.innerHTML = retiredHtml() + beforeEntityListHtml() + head + bundled + `
       <h3>General Prohibitions (§ 736.2(b))</h3>${gpResultHtml(input, gr)}
       <h3>License Exceptions (part 740)</h3>${leHtml}
       <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
@@ -966,7 +983,8 @@
       <h3>§ 734.4: de minimis</h3>${dmCard}
       <h3>§ 734.9: Foreign-Direct Product rules</h3>${cards}
       <div class="quote-pop" id="quote-pop" hidden></div>
-      <p class="small">Not modelled: § 734.9(e) (Entity List footnotes) and (g) (Russia/Belarus military end user),
+      <p class="small">Not modelled: § 734.9(g) (Russia/Belarus military end user), the 50 percent ownership sentences of § 734.9(e)
+        (stayed until January 10, 2027),
         and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
         For licensing, this page runs General Prohibitions One to Three, the Commerce Country Chart and the license
         requirements in §§ 738.3(a)(1), 742.4(a) and 742.6(a), and checks License Exceptions LVS and GBS in part. It checks any
@@ -990,12 +1008,16 @@
     }).join("") + "</ul>";
     const found = [...gr.ns_requirements, ...gr.rs_requirements];
     const hk = [...gr.ns_hong_kong_not_determined, ...gr.rs_hong_kong_not_determined];
+    // The model's own finding. Its license requirement is in part 744, so say so in the box itself.
+    const see744 = gr.subject_under_734_4_a_9_or_734_9_e_3
+      ? `<p><strong>Check § 744.11 for a license requirement: it is not modelled.</strong> The item is subject to the EAR under § 734.4(a)(9) or
+          § 734.9(e)(3), so § 742.6(a)(11) does not apply and refers to § 744.11 instead ${chips(["§ 742.6(a)(11)"])}.</p>` : "";
     const box = found.length
       ? `<div class="verdict yes"><h2>§§ 742.4(a) and 742.6(a): license required, unless a License Exception applies</h2>
-          <p>These stand whichever prohibition below applies, and even if none does:</p>${reqs(found)}</div>`
+          <p>These stand whichever prohibition below applies, and even if none does:</p>${reqs(found)}${see744}</div>`
       : `<div class="verdict no"><h2>§§ 742.4(a) and 742.6(a): no requirement found on your answers</h2>
           <p>${gr.subject_to_ear ? "" : "They reach only items subject to the EAR. "}That is not the same as "no license required": other reasons
-            for control and other parts of the EAR are outside them.</p></div>`;
+            for control and other parts of the EAR are outside them.</p>${see744}</div>`;
 
     const s = state;
     const blank = [
@@ -1143,6 +1165,18 @@
       <p><button type="button" class="link" id="retired-done">I have answered them</button></p></div>`;
   }
 
+  // A link made before the form asked about § 734.9(e). Its answers do not cover
+  // that paragraph, so say so until the user has dealt with it.
+  function beforeEntityListHtml() {
+    if (!state.beforeEntityList) return "";
+    return `<div class="verdict pending" role="alert"><h2>This link needs new answers</h2>
+      <p>It was made before the form asked about the Entity List rules, § 734.9(e). <strong>The result below counts those
+        questions as "no"</strong>, which can hide that the item is subject to the EAR. Answer them in section 5 of the form.
+        The model now also works out whether § 734.4(a)(9) or § 734.9(e)(3) applies, which section 8 used to ask; any answer in the
+        link is not used.</p>
+      <p><button type="button" class="link" id="entity-list-done">I have answered them</button></p></div>`;
+  }
+
   // A footnote's text, as quoted in the generated chart module ("7 Note that ...").
   function footnoteText(n) {
     for (const d of LAW.docs) for (const b of d.blocks) for (const t of b.notes || []) {
@@ -1279,7 +1313,8 @@
         the item's Country Chart columns, does the chart require a license to the destination? And do General Prohibitions One
         to Three apply, and do §§ 742.4(a) and 742.6(a) require a license? And does an unmet term or a restriction make LVS or GBS
         unavailable? Of § 734.9,
-        paragraphs (a)(3), (b), (c), (d), (f), (h), (i), (j) and (k) are modelled. The page does not say whether a license is
+        paragraphs (a)(3), (b) to (f) and (h) to (k) are modelled, but not the 50 percent ownership sentences of (e), which are
+        stayed until January 10, 2027. The page does not say whether a license is
         needed in the end: General Prohibitions Four to Ten are not modelled. It never says that a License Exception is available,
         and it checks the own terms of no exception but LVS and GBS. Any other
         provision of part 740 that you name is checked against § 740.2 only.</p>
@@ -1343,6 +1378,7 @@
       next.le = X.readAnswers(s.le);
       const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
       next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);
+      next.beforeEntityList = Boolean(s.beforeEntityList) || !Object.hasOwn(s.transaction || {}, "known_footnote1_party");
       next.origin.exclusions = next.origin.exclusions.filter((k) => !isRetired(k));
       state = next;
       return true;
@@ -1441,9 +1477,10 @@
     });
 
     document.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace, #retired-done");
+      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace, #retired-done, #entity-list-done");
       if (!t) return;
       if (t.id === "pop-close") { $("#quote-pop").hidden = true; return; }
+      if (t.id === "entity-list-done") { state.beforeEntityList = false; renderResult(); return; }
       if (t.id === "retired-done") { state.retired = []; renderResult(); return; }
       if (t.id === "dl-trace" && lastResult) {
         const blob = new Blob([JSON.stringify({ input: lastResult.input, trace: JSON.parse(lastResult.result.trace),
