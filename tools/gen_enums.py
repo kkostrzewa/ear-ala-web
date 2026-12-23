@@ -21,6 +21,7 @@ ENUMS = [
     ("S734_4", "Form"),
     ("S734_4", "EncryptionAuthorization"),
     ("S734_4", "NoDeMinimisLevel"),
+    ("S734_4", "A8Status", "a8_status"),
     ("S734_3", "Exclusion"),
     ("S734_3", "SubmissionRecipient"),
     ("S734_3", "PrepublicationReview"),

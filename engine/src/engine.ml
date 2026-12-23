@@ -47,6 +47,7 @@
    - [countries], [itemKinds], [exclusions], [submissionRecipients],
      [prepublicationReviews], [patentDocuments], [forms],
      [encryptionAuthorizations], [chartColumns], [activities],
+     [a8Statuses],
      [nsRequirements], [rsRequirements], [restrictions], [lvsTerms],
      [gbsTerms]: the constructor names the form and
      the result use.
@@ -240,7 +241,6 @@ let de_minimis (v : U.any) : S734_4.DeMinimisFacts.t =
     for_advanced_node_ic_production = bool_f v "for_advanced_node_ic_production";
     first_exporting_country_controls_it = bool_f v "first_exporting_country_controls_it";
     military_commodity = bool_f v "military_commodity";
-    excluded_by_742_4a4_or_742_6a6 = bool_f v "excluded_by_742_4a4_or_742_6a6";
     to_footnote5_entity = bool_f v "to_footnote5_entity";
     known_advanced_node_logic_or_dram_production =
       bool_f v "known_advanced_node_logic_or_dram_production";
@@ -249,6 +249,31 @@ let de_minimis (v : U.any) : S734_4.DeMinimisFacts.t =
 
 let js_strings (a : string array) =
   Js.array (Array.map (fun s -> Js.string s) a)
+
+let place (v : U.any) : S734_13.Place.t =
+  match to_str v with
+  | "UnitedStates" -> S734_13.Place.UnitedStates
+  | s -> S734_13.Place.Abroad (E.country_of_string s)
+
+let places o k = to_array place (field o k)
+
+(* What the exclusion in § 734.4(a)(8) turns on: the members of the same names that
+   [general_prohibitions] reads. Without an activity they are not stated. *)
+let reexport_facts (input : U.any) : S734_3.StatedReexportFacts.t =
+  match Js.Optdef.to_option (Js.def (field input "activity")) with
+  | None -> S734_3.StatedReexportFacts.NotStated
+  | Some activity ->
+    let rs = field input "rs_facts" in
+    S734_3.StatedReexportFacts.Stated
+      {
+        S734_3.ReexportFacts.activity =
+          S736_2.activity_734_13 (E.activity_of_string (to_str activity));
+        deemed = bool_f input "deemed";
+        entity_location = place (field rs "entity_location");
+        entity_in_equivalent_controls_country =
+          bool_f rs "entity_in_equivalent_controls_country";
+        entity_and_parent_headquarters = places rs "entity_and_parent_headquarters";
+      }
 
 let evaluate (input : U.any) =
   reset_trace ();
@@ -262,6 +287,7 @@ let evaluate (input : U.any) =
             transaction_in = transaction (field input "transaction");
             facts_in = scope_facts (field input "facts");
             de_minimis_facts_in = de_minimis (field input "de_minimis");
+            reexport_facts_in = reexport_facts input;
           }
       in
       Ok r
@@ -285,6 +311,7 @@ let evaluate (input : U.any) =
           U.inject
             (js_strings
                (Array.map E.no_de_minimis_level_to_string r.no_de_minimis_reasons)) );
+        ("a8_status", U.inject (Js.string (E.a8_status_to_string r.a8_status)));
         ( "us_content_share",
           U.inject (Js.number_of_float (decimal_to_float r.us_content_share)) );
         ( "bundled_software_needs_own_assessment",
@@ -366,13 +393,6 @@ let chart (input : U.any) =
       |]
 
 (* § 736.2(b): the General Prohibitions. *)
-let place (v : U.any) : S734_13.Place.t =
-  match to_str v with
-  | "UnitedStates" -> S734_13.Place.UnitedStates
-  | s -> S734_13.Place.Abroad (E.country_of_string s)
-
-let places o k = to_array place (field o k)
-
 let deployment (v : U.any) : S742_6.Deployment.t =
   match to_str v with
   | "NotADeployment" -> S742_6.Deployment.NotADeployment
@@ -487,6 +507,8 @@ let general_prohibitions (input : U.any) =
           flag r.subject_under_734_4_a_9_or_734_9_e_3 );
         ( "subject_under_734_4_a_8_or_734_9_k",
           flag r.subject_under_734_4_a_8_or_734_9_k );
+        ("a_8_ground_but_for_exclusion", flag r.a_8_ground_but_for_exclusion);
+        ("a8_status", U.inject (Js.string (E.a8_status_to_string r.a8_status)));
         ("uncoded_chart_footnotes", js_integers r.uncoded_chart_footnotes);
         ("fdp_rules", U.inject (js_strings (Array.map E.fdp_rule_to_string r.fdp_rules)));
         ("trace", U.inject (Js.string trace));
@@ -838,6 +860,7 @@ let () =
          ("lvsTerms", U.inject (js_strings E.lvs_term_names));
          ("gbsTerms", U.inject (js_strings E.gbs_term_names));
          ("activities", U.inject (js_strings E.activity_names));
+         ("a8Statuses", U.inject (js_strings E.a8_status_names));
          ("nsRequirements", U.inject (js_strings E.ns_requirement_names));
          ("rsRequirements", U.inject (js_strings E.rs_requirement_names));
          ("countryGroups", U.inject (Js.wrap_callback country_groups));

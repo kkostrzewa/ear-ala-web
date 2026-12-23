@@ -70,7 +70,7 @@ const dm = (over = {}) => ({
   form: "Commodity", total_value: 1000, us_content: [], app_exceeds_4a003b: false,
   app_exceeds_4a994b: false, destination_computer_tier3: false,
   for_advanced_node_ic_production: false, first_exporting_country_controls_it: false,
-  military_commodity: false, excluded_by_742_4a4_or_742_6a6: false, to_footnote5_entity: false,
+  military_commodity: false, to_footnote5_entity: false,
   known_advanced_node_logic_or_dram_production: false, one_time_report_filed: false, ...over,
 });
 const content = (eccn, value, over = {}) => ({
@@ -351,6 +351,36 @@ test("General Prohibitions: the model works out the ground § 742.6(a)(11) asks 
   const notice = go({ informed_by_bis_subject_to_ear: true });
   assert.equal(notice.subject_under_734_4_a_9_or_734_9_e_3, false);
   assert.deepEqual([[...notice.rs_requirements], notice.prohibitions[2]], [["RsFootnote5Entity"], "Applies"]);
+});
+
+test("§ 734.4(a)(8): the exclusion comes from the reexport facts, and the two results agree", () => {
+  const b = GP.blankFacts();
+  const go = (percent, hq, over = {}) => {
+    const f = GP.toFacts({ ...b, equipment: { ...b.equipment, entity_location: "Japan", entity_and_parent_headquarters: hq } });
+    const input = { destination: "China", transaction: nothingKnown, facts: facts(), item: item("3B001.c"),
+      de_minimis: dm({ total_value: 100, us_content: [content("3A001", percent, { integrated_circuit: true })] }) };
+    const gp = { ...input, activity: "Reexport", deemed: false,
+      chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false },
+      ns_facts: f.ns, rs_facts: { ...f.rs, for_items: [] }, ...over };
+    const r = run(gp), g = E.generalProhibitions(gp), alone = run(input);
+    if (g.error) throw new Error("engine error: " + g.error);
+    assert.equal(r.subject_to_ear, g.subject_to_ear);
+    assert.equal(r.a8_status, g.a8_status);
+    // Without the facts, the item is never taken out of the EAR.
+    assert.deepEqual([alone.subject_to_ear, alone.a8_status], [true, "AppliesExclusionNotStated"]);
+    return [r.subject_to_ear, r.a8_status, g.ns_requirements.length, g.ns_hong_kong_not_determined.length, g.a_8_ground_but_for_exclusion];
+  };
+  assert.deepEqual(go(1, ["Japan"]), [false, "NotAppliedExcluded", 0, 0, false]);
+  assert.deepEqual(go(40, ["Japan"]), [true, "NotAppliedExcluded", 0, 0, true]);
+  assert.deepEqual(go(1, ["China"]), [true, "Applies", 1, 0, false]);
+  assert.deepEqual(go(1, ["HongKong"]), [true, "AppliesIfHongKongIsChina", 0, 1, true]);
+  assert.deepEqual(go(1, []), [true, "AppliesExclusionNotStated", 1, 0, false]);
+  assert.deepEqual(go(1, ["Japan"], { deemed: true }), [true, "Applies", 0, 0, false]);
+});
+
+test("§ 734.4(a)(8): the page has words for every status the model can give, and never clears the item", () => {
+  assert.deepEqual([...E.a8Statuses].sort(), Object.keys(GP.A8).sort());
+  assert.doesNotMatch(Object.values(GP.A8).join() + GP.A8_READING, /no license|excluded_by/i);
 });
 
 test("General Prohibitions: the model works out the ground §§ 742.4(a)(4)(ii) and 742.6(a)(6)(i)(A)(2) ask about", () => {

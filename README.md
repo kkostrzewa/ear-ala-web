@@ -51,6 +51,10 @@ The page has four tabs:
   result lists the blanks that can matter for the item. Which ones can is the
   model's answer (`S736_2.FactsThatMatter`, `S740_2.FactsThatMatter`), for the
   ECCN exactly as entered. A bar that can rest on a blank answer says so.
+  Whether § 734.4(a)(8) excludes an item is the model's answer too, from the facts
+  about the reexporting entity. The page says when it rests on missing answers, on
+  Hong Kong or on a reading that may be wrong, and warns on an old link that
+  answered it directly.
   Click a paragraph to read its text. "Copy a link to this scenario" puts the
   whole form in a link, so a result can be sent back for discussion. If a newer
   form asks for facts that an old link does not hold, the page says so.
