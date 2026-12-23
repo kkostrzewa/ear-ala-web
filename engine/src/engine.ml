@@ -23,12 +23,28 @@
      fields of [ns_facts] and [rs_facts] that can change an answer of
      [generalProhibitions], whatever the other answers are. It says nothing
      about [for_items] and the other inputs.
+   - [lvs(input)] and [gbs(input)]: run S740_3.LicenseExceptionLvs (§ 740.3) and
+     S740_4.LicenseExceptionGbs (§ 740.4), each with the restrictions of
+     § 740.2, on { classification, columns, destination, activity,
+     restriction_facts } plus { lvs_facts } or { gbs_yes,
+     refers_to_other_provision, listed_in_footnote_10 }. They return
+     { availability, unmet_terms, restrictions, trace }; gbs also returns what it
+     read from the Country Chart. [availability] is "NotAvailable" or
+     "NotModelled"; "Available" would be an error.
+   - [restrictionFactsThatMatter(input)]: takes { provision, classification,
+     destination, activity }, a provision being { section, paragraph }, and
+     returns pairs { restriction, fact }: the fields of [restriction_facts] that
+     can change whether that restriction of § 740.2 applies, whatever the other
+     answers are.
+   - [exceptionRoutes]: for each of the ten General Prohibitions, which Part's
+     License Exceptions can overcome it (§ 740.1(a)).
    - [countryGroups(name)]: the Country Groups (Supp. 1 to Part 740) the
      model puts a destination in.
    - [countries], [itemKinds], [exclusions], [submissionRecipients],
      [prepublicationReviews], [patentDocuments], [forms],
      [encryptionAuthorizations], [chartColumns], [activities],
-     [nsRequirements], [rsRequirements]: the constructor names the form and
+     [nsRequirements], [rsRequirements], [restrictions], [lvsTerms],
+     [gbsTerms]: the constructor names the form and
      the result use.
 
    Nothing here decides anything about the regulation: it only converts
@@ -261,6 +277,29 @@ let evaluate (input : U.any) =
         ("error", U.inject (Js.string m)); ("trace", U.inject (Js.string trace));
       |]
 
+let js_integers (a : integer array) =
+  U.inject (Js.array (Array.map (fun z -> Js.number_of_float (Z.to_float z)) a))
+
+(* A Country Chart outcome: its name, its grounds and its cross-reference. *)
+let chart_outcome (o : S738_4.Outcome.t) =
+  let ground (g : S738_4.Ground.t) =
+    match g with
+    | ChartColumn c ->
+      U.obj [| ("column", U.inject (Js.string (E.column_to_string c))) |]
+    | ChartFootnote n ->
+      U.obj [| ("footnote", U.inject (Js.number_of_float (Z.to_float n))) |]
+  in
+  let name, grounds, xref =
+    match o with
+    | LicenseRequired gs -> ("LicenseRequired", gs, None)
+    | NoChartRequirement -> ("NoChartRequirement", [||], None)
+    | NoChartRequirementButSeeOtherProvision ->
+      ("NoChartRequirementButSeeOtherProvision", [||], None)
+    | CrossReference n -> ("CrossReference", [||], Some (E.no_cells_to_string n))
+    | NotOnChart -> ("NotOnChart", [||], None)
+  in
+  (name, U.inject (Js.array (Array.map ground grounds)), xref)
+
 (* § 738.4: the Commerce Country Chart. *)
 let chart (input : U.any) =
   reset_trace ();
@@ -284,26 +323,10 @@ let chart (input : U.any) =
     | Failure m -> Stdlib.Error m
   in
   let trace = Json.trace (retrieve_trace ()) in
-  let int_of (z : integer) = Js.number_of_float (Z.to_float z) in
   let columns a = js_strings (Array.map E.column_to_string a) in
-  let ground (g : C.Ground.t) =
-    match g with
-    | C.Ground.ChartColumn c ->
-      U.obj [| ("column", U.inject (Js.string (E.column_to_string c))) |]
-    | C.Ground.ChartFootnote n -> U.obj [| ("footnote", U.inject (int_of n)) |]
-  in
   match result_or_error with
   | Ok r ->
-    let outcome, grounds, xref =
-      match r.C.CountryChart.outcome with
-      | C.Outcome.LicenseRequired gs -> ("LicenseRequired", gs, None)
-      | C.Outcome.NoChartRequirement -> ("NoChartRequirement", [||], None)
-      | C.Outcome.NoChartRequirementButSeeOtherProvision ->
-        ("NoChartRequirementButSeeOtherProvision", [||], None)
-      | C.Outcome.CrossReference n ->
-        ("CrossReference", [||], Some (E.no_cells_to_string n))
-      | C.Outcome.NotOnChart -> ("NotOnChart", [||], None)
-    in
+    let outcome, grounds, xref = chart_outcome r.C.CountryChart.outcome in
     U.obj
       [|
         ("outcome", U.inject (Js.string outcome));
@@ -311,10 +334,9 @@ let chart (input : U.any) =
           match xref with
           | Some x -> U.inject (Js.string x)
           | None -> U.inject Js.null );
-        ("grounds", U.inject (Js.array (Array.map ground grounds)));
+        ("grounds", grounds);
         ("marked_columns", U.inject (columns r.C.CountryChart.marked_columns));
-        ( "footnotes_to_check",
-          U.inject (Js.array (Array.map int_of r.C.CountryChart.footnotes_to_check)) );
+        ("footnotes_to_check", js_integers r.C.CountryChart.footnotes_to_check);
         ("trace", U.inject (Js.string trace));
       |]
   | Stdlib.Error m ->
@@ -445,10 +467,7 @@ let general_prohibitions (input : U.any) =
         ("general_order_6_to_check", flag r.general_order_6_to_check);
         ("license_to_all_destinations", flag r.license_to_all_destinations);
         ("ccl_requirement_not_in_742_6", flag r.ccl_requirement_not_in_742_6);
-        ( "uncoded_chart_footnotes",
-          U.inject
-            (Js.array
-               (Array.map (fun z -> Js.number_of_float (Z.to_float z)) r.uncoded_chart_footnotes)) );
+        ("uncoded_chart_footnotes", js_integers r.uncoded_chart_footnotes);
         ("fdp_rules", U.inject (js_strings (Array.map E.fdp_rule_to_string r.fdp_rules)));
         ("trace", U.inject (Js.string trace));
       |]
@@ -514,6 +533,248 @@ let facts_that_matter (input : U.any) =
       ("rs", U.inject (js_strings (Array.map rs_fact_field r.rs_facts)));
     |]
 
+(* Part 740: License Exceptions. *)
+let restriction_facts (v : U.any) : S740_2.RestrictionFacts.t =
+  {
+    S740_2.RestrictionFacts.authorization_suspended_or_revoked =
+      bool_f v "authorization_suspended_or_revoked";
+    interception_item =
+      bool_f v "interception_item";
+    interception_technology =
+      bool_f v "interception_technology";
+    consigned_to_usg_official_use =
+      bool_f v "consigned_to_usg_official_use";
+    subject_to_742_7 =
+      bool_f v "subject_to_742_7";
+    mt_part_of_vehicle_or_replacement_quantities =
+      bool_f v "mt_part_of_vehicle_or_replacement_quantities";
+    mt_one_for_one_replacement =
+      bool_f v "mt_one_for_one_replacement";
+    license_required_by_limited_sanction =
+      bool_f v "license_required_by_limited_sanction";
+    listed_in_part_746 =
+      bool_f v "listed_in_part_746";
+    infrared_or_image_intensifier_technology =
+      bool_f v "infrared_or_image_intensifier_technology";
+    associated_3d_3e_software_or_technology =
+      bool_f v "associated_3d_3e_software_or_technology";
+    a9_ii_other_listed_item =
+      bool_f v "a9_ii_other_listed_item";
+    recipient_headquarters =
+      countries v "recipient_headquarters";
+    subject_to_742_11 =
+      bool_f v "subject_to_742_11";
+    shipped_from =
+      countries v "shipped_from";
+    manufactured_in =
+      countries v "manufactured_in";
+    item_specific_0y521_exception =
+      bool_f v "item_specific_0y521_exception";
+    contract_600_series_mde_value =
+      money (field v "contract_600_series_mde_value");
+    usg_end_user =
+      bool_f v "usg_end_user";
+    party_on_unverified_list =
+      bool_f v "party_on_unverified_list";
+    hk_import_license_or_statement =
+      bool_f v "hk_import_license_or_statement";
+    hk_export_license_or_statement =
+      bool_f v "hk_export_license_or_statement";
+    usml_i_h_2_defense_article =
+      bool_f v "usml_i_h_2_defense_article";
+    eligible_for_740_24 =
+      bool_f v "eligible_for_740_24";
+    firearms_value =
+      money (field v "firearms_value");
+    to_usg_personnel_or_agencies =
+      bool_f v "to_usg_personnel_or_agencies";
+    nato_agency_official_use =
+      bool_f v "nato_agency_official_use";
+    uae_parties_approved_for_sta =
+      bool_f v "uae_parties_approved_for_sta";
+    a27_technology_for_listed_commodities =
+      bool_f v "a27_technology_for_listed_commodities";
+    exclusive_jurisdiction_of_other_agency =
+      bool_f v "exclusive_jurisdiction_of_other_agency";
+    bis_notice_required_not_submitted =
+      bool_f v "bis_notice_required_not_submitted";
+  }
+
+(* The model's names for the facts -> the fields of [restriction_facts] above. A
+   new fact stops the build until it is added here. *)
+let restriction_fact_field : S740_2.Fact.t -> string = function
+  | AuthorizationSuspendedOrRevoked -> "authorization_suspended_or_revoked"
+  | InterceptionItem -> "interception_item"
+  | InterceptionTechnology -> "interception_technology"
+  | ConsignedToUsgOfficialUse -> "consigned_to_usg_official_use"
+  | SubjectTo7427 -> "subject_to_742_7"
+  | MtPartOfVehicleOrReplacementQuantities -> "mt_part_of_vehicle_or_replacement_quantities"
+  | MtOneForOneReplacement -> "mt_one_for_one_replacement"
+  | LicenseRequiredByLimitedSanction -> "license_required_by_limited_sanction"
+  | ListedInPart746 -> "listed_in_part_746"
+  | InfraredOrImageIntensifierTechnology -> "infrared_or_image_intensifier_technology"
+  | Associated3d3eSoftwareOrTechnology -> "associated_3d_3e_software_or_technology"
+  | A9IiOtherListedItem -> "a9_ii_other_listed_item"
+  | RecipientHeadquarters -> "recipient_headquarters"
+  | SubjectTo74211 -> "subject_to_742_11"
+  | ShippedFrom -> "shipped_from"
+  | ManufacturedIn -> "manufactured_in"
+  | ItemSpecific0y521Exception -> "item_specific_0y521_exception"
+  | Contract600SeriesMdeValue -> "contract_600_series_mde_value"
+  | UsgEndUser -> "usg_end_user"
+  | PartyOnUnverifiedList -> "party_on_unverified_list"
+  | HkImportLicenseOrStatement -> "hk_import_license_or_statement"
+  | HkExportLicenseOrStatement -> "hk_export_license_or_statement"
+  | UsmlIH2DefenseArticle -> "usml_i_h_2_defense_article"
+  | EligibleFor74024 -> "eligible_for_740_24"
+  | FirearmsValue -> "firearms_value"
+  | ToUsgPersonnelOrAgencies -> "to_usg_personnel_or_agencies"
+  | NatoAgencyOfficialUse -> "nato_agency_official_use"
+  | UaePartiesApprovedForSta -> "uae_parties_approved_for_sta"
+  | A27TechnologyForListedCommodities -> "a27_technology_for_listed_commodities"
+  | ExclusiveJurisdictionOfOtherAgency -> "exclusive_jurisdiction_of_other_agency"
+  | BisNoticeRequiredNotSubmitted -> "bis_notice_required_not_submitted"
+
+let cfr_step (v : U.any) : S740_2.CfrStep.t =
+  let n = to_int (U.get v 1) in
+  match to_str (U.get v 0) with
+  | "Lo" -> S740_2.CfrStep.Lo n
+  | "Ar" -> S740_2.CfrStep.Ar n
+  | "Ro" -> S740_2.CfrStep.Ro n
+  | "Up" -> S740_2.CfrStep.Up n
+  | s -> failwith ("unknown paragraph step: " ^ s)
+
+let provision (v : U.any) : S740_2.Provision.t =
+  {
+    S740_2.Provision.section = to_int (field v "section");
+    paragraph = to_array cfr_step (field v "paragraph");
+  }
+
+(* The model never answers "available". If a later one does, the page has no words
+   for it, and must not show it as something else. *)
+let availability : S740_2.Availability.t -> string = function
+  | NotAvailable -> "NotAvailable"
+  | NotModelled -> "NotModelled"
+  | Available ->
+    failwith "the model answered that a License Exception is available, which this page does not expect"
+
+(* Runs [f] and converts its result to fields, with the trace; an error of the
+   model becomes { error, trace }. *)
+let with_trace (f : unit -> (string * U.any) list) =
+  reset_trace ();
+  let fields =
+    try f () with
+    | Error (err, _, msg) ->
+      [ ( "error",
+          U.inject
+            (Js.string
+               (error_message err ^ match msg with Some m -> ": " ^ m | None -> "")) ) ]
+    | Failure m -> [ ("error", U.inject (Js.string m)) ]
+  in
+  let trace = Json.trace (retrieve_trace ()) in
+  U.obj (Array.of_list (fields @ [ ("trace", U.inject (Js.string trace)) ]))
+
+let restrictions_out a =
+  ("restrictions", U.inject (js_strings (Array.map E.restriction_to_string a)))
+let availability_out a =
+  ("availability", U.inject (Js.string (availability a)))
+
+let chart_columns (input : U.any) =
+  to_array (fun x -> E.column_of_string (to_str x)) (field input "columns")
+let activity (input : U.any) = E.activity_of_string (to_str (field input "activity"))
+
+let lvs_facts (v : U.any) : S740_3.LvsFacts.t =
+  {
+    S740_3.LvsFacts.lvs =
+      (if bool_f v "has_lvs_value" then
+         S740_3.LvsValue.LvsLimit (money (field v "lvs_value"))
+       else S740_3.LvsValue.NoLvsValue);
+    selling_price = money (field v "selling_price");
+    shipping_charges = money (field v "shipping_charges");
+    market_price = money (field v "market_price");
+    order_terms_finalized = bool_f v "order_terms_finalized";
+    order_split_or_structured = bool_f v "order_split_or_structured";
+    annual_value_to_consignee = money (field v "annual_value_to_consignee");
+    evasion = bool_f v "evasion";
+    ei_component_or_spare_part = bool_f v "ei_component_or_spare_part";
+    supports_previously_authorized_commodity =
+      bool_f v "supports_previously_authorized_commodity";
+  }
+
+let lvs (input : U.any) =
+  with_trace (fun () ->
+      let r =
+        S740_3.license_exception_lvs
+          {
+            S740_3.LicenseExceptionLvs_in.classification_in =
+              classification (field input "classification");
+            columns_in = chart_columns input;
+            destination_in = country (field input "destination");
+            activity_in = activity input;
+            facts_in = lvs_facts (field input "lvs_facts");
+            restriction_facts_in = restriction_facts (field input "restriction_facts");
+          }
+      in
+      let open S740_3.LicenseExceptionLvs in
+      [
+        availability_out r.availability;
+        ("unmet_terms", U.inject (js_strings (Array.map E.lvs_term_to_string r.unmet_terms)));
+        restrictions_out r.restrictions;
+      ])
+
+let gbs (input : U.any) =
+  with_trace (fun () ->
+      let r =
+        S740_4.license_exception_gbs
+          {
+            S740_4.LicenseExceptionGbs_in.classification_in =
+              classification (field input "classification");
+            columns_in = chart_columns input;
+            destination_in = country (field input "destination");
+            activity_in = activity input;
+            gbs_yes_in = bool_f input "gbs_yes";
+            refers_to_other_provision_in = bool_f input "refers_to_other_provision";
+            listed_in_footnote_10_in = bool_f input "listed_in_footnote_10";
+            restriction_facts_in = restriction_facts (field input "restriction_facts");
+          }
+      in
+      let open S740_4.LicenseExceptionGbs in
+      let outcome, grounds, _ = chart_outcome r.chart_outcome in
+      [
+        availability_out r.availability;
+        ("unmet_terms", U.inject (js_strings (Array.map E.gbs_term_to_string r.unmet_terms)));
+        restrictions_out r.restrictions;
+        ("chart_outcome", U.inject (Js.string outcome));
+        ("chart_grounds", grounds);
+        ("uncoded_chart_footnotes", js_integers r.uncoded_chart_footnotes);
+      ])
+
+let restriction_facts_that_matter (input : U.any) =
+  let r =
+    S740_2.facts_that_matter
+      {
+        S740_2.FactsThatMatter_in.provision_in = provision (field input "provision");
+        classification_in = classification (field input "classification");
+        destination_in = country (field input "destination");
+        activity_in = activity input;
+      }
+  in
+  Js.array
+    (Array.map
+       (fun (p : S740_2.FactForRestriction.t) ->
+         U.obj
+           [|
+             ("restriction", U.inject (Js.string (E.restriction_to_string p.restriction)));
+             ("fact", U.inject (Js.string (restriction_fact_field p.fact)));
+           |])
+       r.facts)
+
+(* § 740.1(a), for General Prohibitions One to Ten. *)
+let exception_routes () =
+  js_strings
+    (Array.init 10 (fun i ->
+         E.exception_route_to_string (S740_2.exception_route (Z.of_int (i + 1)))))
+
 let country_groups (name : U.any) =
   let c = country name in
   E.country_group_names
@@ -531,6 +792,14 @@ let () =
          ("chart", U.inject (Js.wrap_callback chart));
          ("generalProhibitions", U.inject (Js.wrap_callback general_prohibitions));
          ("factsThatMatter", U.inject (Js.wrap_callback facts_that_matter));
+         ("lvs", U.inject (Js.wrap_callback lvs));
+         ("gbs", U.inject (Js.wrap_callback gbs));
+         ( "restrictionFactsThatMatter",
+           U.inject (Js.wrap_callback restriction_facts_that_matter) );
+         ("exceptionRoutes", U.inject (exception_routes ()));
+         ("restrictions", U.inject (js_strings E.restriction_names));
+         ("lvsTerms", U.inject (js_strings E.lvs_term_names));
+         ("gbsTerms", U.inject (js_strings E.gbs_term_names));
          ("activities", U.inject (js_strings E.activity_names));
          ("nsRequirements", U.inject (js_strings E.ns_requirement_names));
          ("rsRequirements", U.inject (js_strings E.rs_requirement_names));

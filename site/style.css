@@ -137,3 +137,7 @@ table.gps .NotModelled { color: var(--warn); font-weight: 700; }
 .sync summary { cursor: pointer; color: var(--accent); font-size: 13px; width: fit-content; padding: 3px 0; }
 .sync table.meta { font-size: 13px; margin: 2px 0 6px; }
 .sync table.meta th, .sync table.meta td { vertical-align: top; overflow-wrap: anywhere; }
+
+/* Tables wider than a phone scroll on their own. */
+.scroll { overflow-x: auto; }
+table.gps thead th { white-space: normal; font-size: 13px; }
