@@ -141,3 +141,18 @@ table.gps .NotModelled { color: var(--warn); font-weight: 700; }
 /* Tables wider than a phone scroll on their own. */
 .scroll { overflow-x: auto; }
 table.gps thead th { white-space: normal; font-size: 13px; }
+
+/* Suggestions from the Commerce Control List entry, and the entry's text */
+.suggest { font-size: 13px; }
+#ccl-summary { background: #eef4fb; border: 1px solid #c5d8ee; border-radius: 6px; padding: 8px 12px; margin: 8px 0 14px; font-size: 14px; }
+#ccl-summary p { margin: 4px 0; } #ccl-summary ul { margin: 4px 0; padding-left: 18px; }
+.suggest.line { margin-top: 4px; }
+.badge.sugg { background: #dfeafa; color: var(--accent); font-weight: 600; }
+.entry { max-height: 340px; overflow: auto; background: #fbfaf5; border: 1px solid #e6dcb8; border-left: 3px solid #c9b77a; border-radius: 4px; padding: 4px 12px; margin-top: 4px; font-size: 14px; }
+.entry p { margin: 6px 0; } .entry .missing { color: var(--warn); font-style: italic; }
+.cclnote { margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--line); }
+table.ccl { border-collapse: collapse; margin: 6px 0; }
+table.ccl th, table.ccl td { border: 1px solid #ddd3b5; padding: 3px 8px; text-align: left; vertical-align: top; }
+.note p { margin: 4px 0; }
+#entry-warnings { margin-bottom: 10px; }
+#ccl-entry { scroll-margin-top: 10px; }

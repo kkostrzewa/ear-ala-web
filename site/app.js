@@ -8,6 +8,8 @@
   const { parseEccn, parseEccnList, formatEccn } = window.Eccn;
   const GP = window.Prohibitions;
   const X = window.LicenseExceptions;
+  const CCL = window.EAR_CCL;
+  const S = window.Ccl;
 
   // ---------------------------------------------------------------- helpers
 
@@ -285,9 +287,11 @@
   };
   const columnName = (c) => c.replace(/^([A-Z]{2})(\d)$/, "$1 Column $2");
   const CHART_FIELDS = [
-    { key: "refers_to_other_provision", label: "The ECCN's \"License Requirements\" section also refers you to a section of the EAR other than § 742.4(a) or § 742.6(a)",
-      help: "§ 738.4(a)(1). Leave it unticked if the only sections named are § 742.4(a) and § 742.6(a), such as § 742.6(a)(6) for 3A090: the model reads those itself. It does not apply any other section; it only tells you to." },
-    { key: "listed_in_footnote_10", label: "The item is in the list of ECCNs in footnote 10 to the chart (certain firearms)",
+    { key: "refers_to_any_other_provision", type: "tri", label: "The ECCN's entry refers you to another section of the EAR for a license requirement",
+      help: "§ 738.4(a)(1). Any section counts, § 742.4(a) and § 742.6(a) included. A blank counts as \"no\"." },
+    { key: "refers_to_other_provision", type: "tri", label: "It refers you to one other than § 742.4(a) or § 742.6(a)",
+      help: "§ 738.4(a)(1). Answer \"no\" if the only sections named are § 742.4(a) and § 742.6(a), such as § 742.6(a)(6) for 3A090: the model reads those itself. It does not apply any other section; it only tells you to. A blank counts as \"no\"." },
+    { key: "listed_in_footnote_10", type: "bool", label: "The item is in the list of ECCNs in footnote 10 to the chart (certain firearms)",
       help: "Footnote 10 applies to Australia and the United Kingdom. Some entries depend on facts the ECCN does not carry, such as a shotgun's barrel length, so this is your call." },
   ];
 
@@ -305,7 +309,7 @@
       gp: { activity: "", deemed: "", facts: GP.blankFacts(), russia: GP.blankRussia() },
       le: X.blankAnswers(),
       dm: { form: "Commodity", total_value: "", us_content: [] },
-      chart: { columns: [], refers_to_other_provision: false, listed_in_footnote_10: false } };
+      chart: { columns: [], refers_to_any_other_provision: "", refers_to_other_provision: "", listed_in_footnote_10: false } };
     for (const g of FACT_GROUPS) {
       s.info[g.key] = {};
       for (const f of g.fields) s.info[g.key][f.key] = f.type === "bool" ? Boolean(f.def) : f.type === "checks" ? [] : E[f.names][0];
@@ -520,6 +524,60 @@
     return gs.length ? `<span class="groups">Country Groups ${gs.join(", ")}</span>` : `<span class="groups">in no Country Group</span>`;
   }
 
+  // ---------------------------------------------------------- suggestions
+
+  // What the model's tables read from the entry of the ECCN in section 1, or
+  // null while there is no readable ECCN.
+  let suggested = null;
+  const suggestionSlot = (key) => `<div class="suggest line" data-sugg="${key}"></div>`;
+
+  function readSuggestions() {
+    try {
+      const c = parseEccn(state.item.classification);
+      return S.read(formatEccn(c), E.suggestions(c), CCL.ecfr_date);
+    } catch {
+      return null;
+    }
+  }
+
+  // Puts a value in the state and in the form, without drawing the form again:
+  // the user may be typing in it.
+  function setSuggested(f, value) {
+    setPath(f.path, Array.isArray(value) ? value.slice() : value);
+    if (f.key === "columns") document.querySelectorAll("[data-col]").forEach((x) => (x.checked = value.includes(x.dataset.col)));
+    else {
+      const el = document.querySelector(`[data-path="${f.path}"]`);
+      el.value = value;
+      if (value) el.closest("details")?.setAttribute("open", "");
+    }
+  }
+  const blankFor = (f) => (f.key === "columns" ? [] : "");
+
+  // The ECCN changed: these answers were about the old one, so each becomes the
+  // new suggestion, or blank if there is none.
+  function eccnChanged() {
+    const next = readSuggestions();
+    if ((next && next.eccn) === (suggested && suggested.eccn)) return;
+    suggested = next;
+    for (const f of S.FIELDS) setSuggested(f, next && next.fields[f.key].value !== null ? next.fields[f.key].value : blankFor(f));
+    showSuggestions();
+  }
+
+  function showSuggestions() {
+    for (const f of S.FIELDS) {
+      const el = document.querySelector(`[data-sugg="${f.key}"]`);
+      if (el) el.innerHTML = S.noteHtml(f, suggested, getPath(f.path), CCL.ecfr_date);
+    }
+    const summary = $("#ccl-summary"), html = S.summaryHtml(suggested, CCL);
+    summary.hidden = !html;
+    summary.innerHTML = html;
+    const box = $("#ccl-entry"), shown = suggested ? suggested.eccn : "";
+    if (box.dataset.eccn !== shown) {
+      box.dataset.eccn = shown;
+      box.innerHTML = S.entryHtml(suggested, CCL);
+    }
+  }
+
   function fieldHtml(path, f, value) {
     const id = path + "." + f.key;
     const help = f.help ? `<div class="help">${inline(f.help)}</div>` : "";
@@ -536,7 +594,8 @@
     }
     if (f.type === "tri") {
       const opts = [["", "Not answered"], ["yes", "Yes"], ["no", "No"]].map(([k, l]) => `<option value="${k}"${k === value ? " selected" : ""}>${l}</option>`).join("");
-      return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${help}</div>`;
+      const sugg = S.FIELDS.find((x) => x.path === id);
+      return `<div class="field"><label>${esc(f.label)}<select data-path="${id}">${opts}</select></label>${sugg ? suggestionSlot(sugg.key) : ""}${help}</div>`;
     }
     if (f.type === "place") {
       const opts = [["", "Not answered"], ...(f.extra || []), ...["UnitedStates", ...E.countries].map((c) => [c, countryName(c)])]
@@ -569,7 +628,8 @@
         `</select>${help}</div>`;
     }
     // eccn / eccns
-    return `<div class="field"><label>${esc(f.label)}<input type="text" data-path="${id}" value="${esc(value)}" placeholder="${esc(f.ph || "")}" spellcheck="false"></label><div class="err" data-err="${id}"></div>${help}</div>`;
+    return `<div class="field"><label>${esc(f.label)}<input type="text" data-path="${id}" value="${esc(value)}" placeholder="${esc(f.ph || "")}" spellcheck="false"></label><div class="err" data-err="${id}"></div>${help}</div>` +
+      (id === "item.classification" ? '<div class="suggest" id="ccl-summary" role="status"></div>' : "");
   }
 
   function techRowsHtml(f, rows) {
@@ -643,12 +703,14 @@
       `<div class="colgroup"><span class="reason">${esc(REASONS[r] || r)}</span>` +
       cols.map((col) => `<label class="b"><input type="checkbox" data-col="${col}"${c.columns.includes(col) ? " checked" : ""}> ${esc(col.slice(0, 2) + " " + col.slice(2))}</label>`).join("") +
       "</div>").join("");
-    return `<div class="field"><div class="label">Country Chart column identifiers in the item's ECCN</div>
-        <div class="columns">${boxes}</div>
+    return `<div class="field" id="ccl-entry"></div>
+      <div class="field"><div class="label">Country Chart column identifiers in the item's ECCN</div>
+        <div class="columns">${boxes}</div>${suggestionSlot("columns")}
         <div class="help">§ 738.4(a)(2)(i). Read them from the "License Requirements" section of the ECCN, keeping only the
           reasons for control that cover the item's own paragraph (in the § 738.4(b)(3) sample, NP applies to 2A000.b
-          but not to 2A000.a). EAR99 items have none. The Commerce Control List is not modelled, so this is your input.</div></div>
-      ${CHART_FIELDS.map((f) => fieldHtml("chart", { ...f, type: "bool" }, c[f.key])).join("")}`;
+          but not to 2A000.a). EAR99 items have none. The Commerce Control List is not modelled, so this is your input, even where the
+          page suggests it. Changing the ECCN in section 1 replaces the columns and the answers below that have a suggestion.</div></div>
+      ${CHART_FIELDS.map((f) => fieldHtml("chart", f, c[f.key])).join("")}`;
   }
 
   function gpFormHtml(gp) {
@@ -726,6 +788,8 @@
       <fieldset><legend>8. The transaction, for General Prohibitions One to Three and Six (§ 736.2(b))</legend>${gpFormHtml(s.gp)}</fieldset>
       <fieldset><legend>9. License Exceptions (part 740)</legend>${leFormHtml(s.le)}</fieldset>`;
     document.querySelectorAll("#fields details > summary").forEach((x) => { if (wasOpen.has(x.textContent)) x.parentElement.open = true; });
+    suggested = readSuggestions();
+    showSuggestions();
   }
 
   function setPath(path, value) {
@@ -786,12 +850,16 @@
     const facts = { us_origin: s.origin.us_origin, from_enc_items: s.origin.from_enc_items, exclusions: s.origin.exclusions.slice(),
       ...s.info };
     const chart = { destination: s.destination, classification: item.classification,
-      columns: s.chart.columns.slice(), refers_to_other_provision: s.chart.refers_to_other_provision,
+      columns: s.chart.columns.slice(), 
+      // A reference to a section other than those two is also a reference.
+      refers_to_other_provision: [s.chart.refers_to_any_other_provision, s.chart.refers_to_other_provision].includes("yes"),
       listed_in_footnote_10: s.chart.listed_in_footnote_10 };
     const input = { item, destination: s.destination, transaction: { ...s.transaction }, facts, de_minimis };
     const gpFacts = GP.toFacts(s.gp.facts);
     // Without an activity there is nothing to ask: the page says so.
-    const gp = s.gp.activity ? { ...input, activity: s.gp.activity, deemed: s.gp.deemed === "yes", chart,
+    const gp = s.gp.activity ? { ...input, activity: s.gp.activity, deemed: s.gp.deemed === "yes",
+      // The General Prohibitions read §§ 742.4(a) and 742.6(a) themselves, and ask only about others.
+      chart: { ...chart, refers_to_other_provision: s.chart.refers_to_other_provision === "yes" },
       ns_facts: gpFacts.ns, rs_facts: { ...gpFacts.rs, for_items: item.for_items }, russia_facts: { ...s.gp.russia } } : null;
     const leFields = (key, fields) => X.toFields(fields, s.le[key], (f, raw) => dollars(`le.${key}.${f}`, raw));
     const lvs_facts = leFields("lvs", X.LVS_FIELDS), gbs = leFields("gbs", X.GBS_FIELDS), restriction_facts = leFields("facts", X.FACTS);
@@ -990,7 +1058,7 @@
         <summary><span class="dot"></span>${esc(y.label || y.title)} <span class="rv">${y.applies ? "applies" : "does not apply"}</span></summary>
         ${stepsHtml(y.steps, false)}
       </details>`).join("");
-    out.innerHTML = retiredHtml() + beforeEntityListHtml() + beforeFootnote3Html() + beforeA8Html() + head + a8 + bundled + `
+    out.innerHTML = retiredHtml() + entryWarningsHtml() + beforeEntityListHtml() + beforeFootnote3Html() + beforeA8Html() + head + a8 + bundled + `
       <h3>General Prohibitions (§ 736.2(b))</h3>${gpResultHtml(input, gr)}
       <h3>License Exceptions (part 740)</h3>${leHtml}
       <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
@@ -1066,6 +1134,8 @@
     const blank = [
       ...(input.item.for_items.length ? [] : ["<strong>what the item is \"for\"</strong> (section 1)"]),
       ...(s.chart.columns.length ? [] : ["Country Chart columns (section 7; an EAR99 item has none)"]),
+      // An EAR99 item has no entry to refer anywhere.
+      ...(s.chart.refers_to_other_provision || !input.item.classification ? [] : ["whether the ECCN's entry refers you to a section other than § 742.4(a) or § 742.6(a) (section 7)"]),
       ...(s.gp.deemed ? [] : ["deemed export or reexport"]),
     ];
     // Which facts can matter is the model's answer, for the ECCN as entered.
@@ -1198,6 +1268,13 @@
     }[r.chart_outcome] || r.chart_outcome;
   }
 
+  // What the entry says that no answer in the form can carry.
+  function entryWarningsHtml() {
+    if (!suggested || !suggested.warnings.length) return "";
+    return `<div class="note" id="entry-warnings"><strong>Before you rely on this, read the text of the entry in section 7.</strong>
+      ${suggested.warnings.map((w) => `<p>${w}</p>`).join("")}</div>`;
+  }
+
   // An older link ticked an exclusion that the model now works out from facts.
   // The answer below does not count it, so say so until the user has dealt with it.
   function retiredHtml() {
@@ -1276,13 +1353,17 @@
         <p>A territory, possession, dependency or department takes the row of its country ${P("§ 738.3(b)")}. Choose that country as the destination.</p></div>`;
     } else if (!input.columns.length) {
       box = `<div class="verdict pending"><h2>No column identifiers entered</h2>
-        <p>Tick the item's Country Chart columns in section 7 to read the chart. An EAR99 item has none, and the chart does not apply to it.</p></div>`;
+        <p>${suggested && suggested.chart === "Read" && !suggested.fields.columns.value.length
+          ? `The item's entry names no column for its paragraph, so the chart does not answer this. That is not the same as "no license required": read the entry in section 7.`
+          : "Tick the item's Country Chart columns in section 7 to read the chart. An EAR99 item has none, and the chart does not apply to it."}</p></div>`;
     } else {
       const other = cr.outcome === "NoChartRequirementButSeeOtherProvision";
+      const unanswered = !other && !state.chart.refers_to_any_other_provision;
       box = `<div class="verdict no"><h2>No "X" for these columns and ${dest}</h2>
         <p>The chart does not require a license ${P("§ 738.4(a)(2)(ii)(B)")}. That is not the same as "no license required":
           the text adds "Provided that General Prohibitions Four through Ten do not apply" (part 736, not modelled)${other
-            ? `, and the ECCN refers you to another section of the EAR, which you must check ${P("§ 738.4(a)(1)")}` : ""}.</p></div>`;
+            ? `, and the ECCN refers you to another section of the EAR, which you must check ${P("§ 738.4(a)(1)")}` : ""}.</p>${unanswered
+            ? `<p>Section 7 does not say whether the ECCN's entry refers you to another section of the EAR. If it does, a license may be required under that section ${P("§ 738.4(a)(1)")}.</p>` : ""}</div>`;
     }
     const notes = cr.footnotes_to_check.filter((n) => !cr.grounds.some((g) => g.footnote === n));
     const notesHtml = notes.length ? `<p>Footnotes on the row for ${dest}, which this page does not apply:</p><ul class="footnotes">` +
@@ -1387,10 +1468,13 @@
         legislation into code paragraph by paragraph. The same Catala code is compiled to JavaScript for this page, so
         everything runs in your browser. Nothing you enter leaves your computer.</p>
       <h2>What it does not decide</h2>
-      <p>Classification and the Country Chart columns it gives, "direct product" lineage, "knowledge", Entity List
+      <p>Classification, the Country Chart columns it gives, "direct product" lineage, "knowledge", Entity List
         status, what an ECCN entry says about LVS and GBS, whether U.S. content is "controlled" and what it is worth, and the facts behind an exclusion are judgment calls. They are inputs you
         supply, never computed. For de minimis the model only does the arithmetic. The answer is only as good as the
         inputs.</p>
+      <p>For six fields about the item's entry on the Commerce Control List, the page suggests a value that a program read from the entry's text
+        (eCFR as of ${esc(CCL.ecfr_date)}). Where it could not read the entry reliably, it leaves the fields blank and says so. Check each
+        suggestion against the text shown beside it. No suggestion, and no blank, means "no license required".</p>
       <h2>How to help</h2>
       <p>The most useful review is of the <a href="#" data-tab-link="questions">questions for legal review</a>: each is a
         reading the model takes where the text is unclear. Next is whether the plain-English reading under each quoted
@@ -1441,6 +1525,11 @@
       const sg = s.gp || {};
       next.gp = { ...b.gp, ...sg, facts: GP.readFacts(sg.facts), russia: GP.readRussia(sg.russia, [...E.countries], [...E.civilEndUsers]) };
       next.le = X.readAnswers(s.le);
+      // Older links hold a tick box here: ticked is "yes", and unticked is not an answer.
+      const was = next.chart.refers_to_other_provision;
+      next.chart.refers_to_other_provision = was === true ? "yes" : ["yes", "no"].includes(was) ? was : "";
+      const any = next.chart.refers_to_any_other_provision;
+      next.chart.refers_to_any_other_provision = was === true ? "yes" : ["yes", "no"].includes(any) ? any : "";
       const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
       next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);
       next.beforeEntityList = Boolean(s.beforeEntityList) || !Object.hasOwn(s.transaction || {}, "known_footnote1_party");
@@ -1462,6 +1551,9 @@
       if (e.target.value === "") return;
       state = blankState();
       EXAMPLES[+e.target.value].set(state);
+      // The example's own answers stay; the blanks get the suggestions.
+      const s = readSuggestions();
+      for (const f of S.FIELDS) if (s && S.isBlank(getPath(f.path)) && s.fields[f.key].value !== null) setPath(f.path, s.fields[f.key].value);
       renderForm();
       renderResult();
     });
@@ -1492,6 +1584,7 @@
         if (!e.target.checked) list.splice(list.indexOf(col), 1);
         // Keep the chart's column order, so results list grounds in that order.
         list.sort((a, b) => E.chartColumns.indexOf(a) - E.chartColumns.indexOf(b));
+        showSuggestions();
         renderResult();
         return;
       }
@@ -1514,6 +1607,8 @@
       if (!p) return;
       setPath(p, e.target.type === "checkbox" ? e.target.checked : e.target.value);
       if (p === "destination") renderForm();   // its Country Groups are shown
+      if (p === "item.classification") eccnChanged();
+      else if (S.FIELDS.some((f) => f.path === p)) showSuggestions();
       // A run takes about 0.1 s, so while text is typed, wait for a pause.
       clearTimeout(typing);
       if (e.target.type === "text") typing = setTimeout(renderResult, 200);
@@ -1529,6 +1624,17 @@
     });
     form.addEventListener("click", (e) => {
       const t = e.target;
+      if (t.dataset.showEntry) {
+        $("#ccl-entry").scrollIntoView({ block: "start" });
+        return;
+      }
+      if (t.dataset.suggest) {
+        const f = S.FIELDS.find((x) => x.key === t.dataset.suggest);
+        setSuggested(f, suggested.fields[f.key].value);
+        showSuggestions();
+        renderResult();
+        return;
+      }
       if (t.dataset.remove) {
         getPath(t.dataset.remove).splice(+t.dataset.index, 1);
       } else if (t.dataset.addTech) {
@@ -1574,8 +1680,8 @@
 
   // ------------------------------------------------------------------ start
 
-  if (!E || !LAW) {
-    $("#result").innerHTML = '<div class="verdict error"><h2>The model did not load</h2><p>engine.js or data/law.js is missing.</p></div>';
+  if (!E || !LAW || !CCL) {
+    $("#result").innerHTML = '<div class="verdict error"><h2>The model did not load</h2><p>engine.js, data/law.js or data/ccl.js is missing.</p></div>';
     return;
   }
   loadFromHash();

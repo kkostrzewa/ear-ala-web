@@ -58,6 +58,16 @@ The page has four tabs:
   Hong Kong or on a reading that may be wrong, and warns on an old link that
   answered it directly. A blank answer about the § 746.8(a)(12) exclusions lets the
   requirement stand, and the page says when the country of shipment could change that.
+  When you enter the item's ECCN, the page suggests six answers read from the text of its
+  entry on the Commerce Control List: the Country Chart columns, whether the entry
+  refers to another provision (and to one other than §§ 742.4(a) and 742.6(a)), and
+  whether it references § 742.4(a)(5), § 742.6(a)(10) or (a)(15). Each is marked as a
+  suggestion, can be changed, and stands beside the entry's own text and its eCFR date.
+  Where the entry could not be read reliably, where paragraphs within the one entered
+  differ, or where no row covers it, the field stays blank and the page says which: that
+  is never "no license required". Changing the ECCN replaces all six. Opening a link does not:
+  its answers stay, and the page shows where they differ from the suggestions. The
+  classification itself stays your call.
   Click a paragraph to read its text. "Copy a link to this scenario" puts the
   whole form in a link, so a result can be sent back for discussion. If a newer
   form asks for facts that an old link does not hold, the page says so.
@@ -87,6 +97,7 @@ ear-ala in more detail, with diagrams.
 ear-ala/ (git submodule)  --clerk build -b ocaml --trace-->  OCaml
 OCaml  --dune + js_of_ocaml-->  site/engine.js
 ear-ala/*.catala_en, sync.toml, README  --tools/extract_law.py-->  site/data/law.js
+ear-ala/ear/part_774 (entry text)  --tools/extract_ccl.py-->  site/data/ccl.js
 ```
 
 * **The model is not re-implemented here.** Catala 1.3.2 has no JavaScript
@@ -122,7 +133,7 @@ Then:
 ```bash
 git submodule update --init
 git -C ear-ala pull origin main   # only to move to a newer model
-tools/build.sh                    # writes site/engine.js and site/data/law.js, runs the tests
+tools/build.sh                    # writes site/engine.js, site/data/law.js and ccl.js, runs the tests
 python3 tools/check_disclaimer.py
 ```
 
@@ -136,10 +147,11 @@ download, with no build. Each push to `main` publishes `site/` to GitHub Pages
 ARCHITECTURE.md          how the site is built and how it depends on ear-ala
 ear-ala/                 the model (git submodule)
 engine/src/engine.ml     JS <-> model types; exports window.EarAla
-tools/build.sh           model -> site/engine.js, site/data/law.js
+tools/build.sh           model -> site/engine.js, site/data/law.js, site/data/ccl.js
 tools/fix_integers.py    keeps integers beyond 32 bits exact in JavaScript
 tools/gen_enums.py       string <-> constructor tables read from the generated .mli
 tools/extract_law.py     quotes, commentary, code, sync status -> site/data/law.js
+tools/extract_ccl.py     text of the Commerce Control List entries -> site/data/ccl.js
 tools/check_disclaimer.py  fails if the disclaimer is missing
 site/                    the static site (open index.html)
 tests/run.mjs            smoke tests of the built engine and the trace wiring

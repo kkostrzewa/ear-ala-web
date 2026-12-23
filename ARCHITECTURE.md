@@ -61,7 +61,7 @@ its source files (listed under "Coupling" below).
 
 ## Build: from the model to `site/`
 
-`tools/build.sh` turns the pinned model into two generated files. Both are
+`tools/build.sh` turns the pinned model into three generated files. All are
 committed, so the site works from a plain clone or download with no build
 step, and the Pages workflow only uploads `site/`.
 
@@ -85,14 +85,19 @@ flowchart TD
     extract["tools/extract_law.py"]
     ljs["site/data/law.js<br/>window.EAR_LAW"]
     extract --> ljs
+    extractccl["tools/extract_ccl.py"]
+    cjs["site/data/ccl.js<br/>window.EAR_CCL"]
+    extractccl --> cjs
   end
   smoke["4. node tests/run.mjs"]
   sub --> clerk
   gen --> dune
   tables --> dune
   sub --> extract
+  sub --> extractccl
   ejs --> smoke
   ljs --> smoke
+  cjs --> smoke
 ```
 
 1. **Catala to OCaml.** Catala 1.3.2 has no JavaScript backend, so
@@ -117,7 +122,10 @@ flowchart TD
 4. **Text and status.** `tools/extract_law.py` reads the `.catala_en` files
    listed in its `ROOTS`, each Part's `sync.toml`, ear-ala's README ("Questions
    for legal review") and `VERSION.md`, and writes `site/data/law.js`. It copies
-   quotes exactly; it never edits regulation text.
+   quotes exactly; it never edits regulation text. `tools/extract_ccl.py` copies
+   the text of the Commerce Control List entries and the reasons why the model's
+   Country Chart table refuses some of them to `site/data/ccl.js`. It stops if the
+   text and the table are of different eCFR dates.
 5. **Smoke tests.** `tests/run.mjs` loads the built files in Node and checks
    the wiring: the ECCN parser, the enumeration tables, known scenarios end to
    end, that every `§` heading in a trace exists in the extracted text, that
@@ -127,7 +135,7 @@ flowchart TD
 
 ## Runtime: what happens in the browser
 
-There is no server. `index.html` loads eight scripts in order, and nothing the
+There is no server. `index.html` loads ten scripts in order, and nothing the
 user enters leaves the page (a shared scenario travels in the URL fragment,
 which browsers do not send to the server).
 
@@ -135,6 +143,8 @@ which browsers do not send to the server).
 flowchart LR
   idx["index.html"] --> e["engine.js<br/>window.EarAla"]
   idx --> l["data/law.js<br/>window.EAR_LAW"]
+  idx --> cd["data/ccl.js<br/>window.EAR_CCL"]
+  idx --> cc["ccl.js<br/>suggestions, entry text"]
   idx --> s["status.js<br/>sync status strip"]
   gh["ear-ala status branch<br/>sync-status.json"] -. "fetched on load" .-> s
   l --> s
@@ -149,6 +159,8 @@ flowchart LR
   a --> t
   a --> g
   a --> x
+  a --> cc
+  a --> cd
   t --> l
 ```
 
@@ -192,8 +204,10 @@ sequenceDiagram
 
 | File | Role |
 |---|---|
-| `engine.js` | The model, compiled. Exposes `EarAla.evaluate`, `EarAla.chart`, `EarAla.generalProhibitions`, `EarAla.factsThatMatter`, `EarAla.lvs`, `EarAla.gbs`, `EarAla.restrictionsOn`, `EarAla.restrictionFactsThatMatter`, `EarAla.exceptionRoutes`, `EarAla.countryGroups` and the constructor lists the form offers (`countries`, `itemKinds`, `exclusions`, `submissionRecipients`, `prepublicationReviews`, `patentDocuments`, `forms`, `encryptionAuthorizations`, `chartColumns`, `activities`, `nsRequirements`, `rsRequirements`, `restrictions`, `lvsTerms`, `gbsTerms`). |
+| `engine.js` | The model, compiled. Exposes `EarAla.evaluate`, `EarAla.chart`, `EarAla.generalProhibitions`, `EarAla.factsThatMatter`, `EarAla.lvs`, `EarAla.gbs`, `EarAla.restrictionsOn`, `EarAla.restrictionFactsThatMatter`, `EarAla.exceptionRoutes`, `EarAla.suggestions`, `EarAla.countryGroups` and the constructor lists the form offers (`countries`, `itemKinds`, `exclusions`, `submissionRecipients`, `prepublicationReviews`, `patentDocuments`, `forms`, `encryptionAuthorizations`, `chartColumns`, `activities`, `nsRequirements`, `rsRequirements`, `restrictions`, `lvsTerms`, `gbsTerms`). |
 | `data/law.js` | `window.EAR_LAW`: `model_commit`, `model_commit_date`, `snapshot_date`, `docs` (per file: headings and paragraph blocks with `cite`, `quote`, `notes`, `code`, `sync`) and `readme_questions`. |
+| `data/ccl.js` | `window.EAR_CCL`: the text of the Commerce Control List `entries`, their `ecfr_date`, and `refused`: why the Country Chart table could not read an entry. |
+| `ccl.js` | Words the suggestions that `EarAla.suggestions` gives for an ECCN, compares them with the answers in the form, and draws the entry's text. It says nothing about what an ECCN controls. No suggestion is given where the model gives none, with the reason. |
 | `status.js` | The sync status strip. Fetches `sync-status.json` from ear-ala's `status` branch (raw.githubusercontent.com, which allows cross-origin reads) and words it. Anything missing, unreadable or over 15 days old is shown as unknown. It compares the file's `model_commit` with `law.js`: a different commit is said on the page, and a different eCFR date makes the state unknown, because the result is then about other quotes. |
 | `eccn.js` | Parses ECCNs as typed ("3B001.c.1", "EAR99") into the paragraph-path shape the model uses (letters a–z as 1–26), and back. Syntax only: it says nothing about what an ECCN controls. |
 | `gp.js` | The form fields, labels and input conversion for the General Prohibitions. The model has no "unknown", so a blank goes in as "no"; this file lists the blanks and the page shows them. It never says which facts matter for an ECCN. |
@@ -235,6 +249,9 @@ submodule bump.
 | Enumerations listed in `ENUMS` (module and type names) | `tools/gen_enums.py` | An enumeration is renamed or moved to another module. |
 | The `.catala_en` files listed in `ROOTS` | `tools/extract_law.py` | A file is renamed, or a new top-level file is added and not listed (its paragraphs are then missing from the page). |
 | `#### § <cite>` headings, quote as the first paragraph after them | `extract_law.py`, `trace.js` | The heading convention changes. |
+| `Supp1_774_chart_columns.requirements` and the functions of `Supp1_774_section_references` | `engine.ml` (`suggestions`) | An answer or a field is added or renamed: the OCaml no longer compiles, or `site/ccl.js` has no words for it. |
+| `ear/part_774/supp1_774_entries.json` and the list under "## Entries refused" in the chart columns module | `tools/extract_ccl.py` | A block of a new kind is added, or the list changes its form (the build then stops). |
+| Questions 165 and 167 in the README | warnings in `site/ccl.js` | The questions are renumbered. |
 | `sync.toml` fields (`text_hash`, `reviewed_by`, `drafting_notes`, …) | `extract_law.py`, "Read the rules" badges | Fields are renamed. |
 | `## Questions for legal review` section in README.md | `extract_law.py` | The heading is renamed. |
 | "as of YYYY-MM-DD" in VERSION.md | `extract_law.py` (About tab) | The wording changes. |
@@ -253,14 +270,14 @@ sequenceDiagram
   Note over M: model change merged (clerk test, sync check pass in CI)
   W->>M: git -C ear-ala pull origin main
   W->>B: tools/build.sh
-  B-->>W: site/engine.js, site/data/law.js rebuilt, smoke tests pass
+  B-->>W: site/engine.js, law.js, ccl.js rebuilt, smoke tests pass
   Note over W: update engine.ml, app.js, ROOTS or ENUMS if the model's interface changed
   W->>W: python3 tools/check_disclaimer.py
   W->>W: commit submodule bump + rebuilt files together, PR, merge
   W->>P: push to main runs pages.yml (disclaimer, smoke tests, deploy)
 ```
 
-The submodule bump and the rebuilt `engine.js` and `law.js` go in one
+The submodule bump and the rebuilt `engine.js`, `law.js` and `ccl.js` go in one
 commit, so the committed site always matches the commit it names.
 
 ## Extending the page to new parts of the model

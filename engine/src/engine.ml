@@ -43,6 +43,15 @@
      returns pairs { restriction, fact }: the fields of [restriction_facts] that
      can change whether that restriction of § 740.2 applies, whatever the other
      answers are.
+   - [suggestions(classification)]: what the generated Commerce Control List
+     tables read from the entry's text for a classification (null for EAR99).
+     Suggestions for form fields, never an answer. Returns { chart, columns,
+     refers_to_other_provision, refers_beyond_742_4_a_and_742_6_a,
+     states_requirement_in_words, literal_reading_of_9a604_y,
+     cites_742_4_a_5, cites_742_6_a_10, cites_742_6_a_15,
+     named_by_742_4_a_5_and_742_6_a_10_but_not_citing }. [chart] is the name of
+     the table's answer; the four fields after [columns], and [columns], are
+     null unless it is "Read". The three [cites_...] are names of answers.
    - [exceptionRoutes]: for each of the ten General Prohibitions, which Part's
      License Exceptions can overcome it (§ 740.1(a)).
    - [countryGroups(name)]: the Country Groups (Supp. 1 to Part 740) the
@@ -861,6 +870,46 @@ let restriction_facts_that_matter (input : U.any) =
            |])
        r.facts)
 
+(* What the generated tables read from the item's entry on the Commerce Control
+   List. No scope uses them, so there is no trace. *)
+let suggestions (v : U.any) =
+  let module Q = Supp1_774_chart_columns in
+  let module S = Supp1_774_section_references in
+  let c = classification v in
+  let name, read =
+    match Q.requirements c with
+    | Q.Answer.Read r -> ("Read", Some r)
+    | NoRow -> ("NoRow", None)
+    | DeeperParagraphNeeded -> ("DeeperParagraphNeeded", None)
+    | ParagraphNotListed -> ("ParagraphNotListed", None)
+    | NotReadable -> ("NotReadable", None)
+    | NoEntry -> ("NoEntry", None)
+  in
+  (* null, not false, where the entry was not read *)
+  let of_read f = match read with Some r -> f r | None -> U.inject Js.null in
+  let flag f = of_read (fun r -> U.inject (Js.bool (f r))) in
+  let cites f = U.inject (Js.string (E.reference_answer_to_string (f c))) in
+  U.obj
+    [|
+      ("chart", U.inject (Js.string name));
+      ( "columns",
+        of_read (fun r ->
+            U.inject (js_strings (Array.map E.column_to_string r.Q.Requirements.columns))) );
+      ( "refers_to_other_provision",
+        flag (fun r -> r.Q.Requirements.refers_to_other_provision) );
+      ( "refers_beyond_742_4_a_and_742_6_a",
+        flag (fun r -> r.Q.Requirements.refers_beyond_742_4_a_and_742_6_a) );
+      ( "states_requirement_in_words",
+        flag (fun r -> r.Q.Requirements.states_requirement_in_words) );
+      ( "literal_reading_of_9a604_y",
+        flag (fun r -> r.Q.Requirements.literal_reading_of_9a604_y) );
+      ("cites_742_4_a_5", cites S.cites_742_4_a_5);
+      ("cites_742_6_a_10", cites S.cites_742_6_a_10);
+      ("cites_742_6_a_15", cites S.cites_742_6_a_15);
+      ( "named_by_742_4_a_5_and_742_6_a_10_but_not_citing",
+        U.inject (Js.bool (S.named_by_742_4_a_5_and_742_6_a_10_but_not_citing c)) );
+    |]
+
 (* § 740.1(a), for General Prohibitions One to Ten. *)
 let exception_routes () =
   js_strings
@@ -889,6 +938,7 @@ let () =
          ("restrictionsOn", U.inject (Js.wrap_callback restrictions_on));
          ( "restrictionFactsThatMatter",
            U.inject (Js.wrap_callback restriction_facts_that_matter) );
+         ("suggestions", U.inject (Js.wrap_callback suggestions));
          ("exceptionRoutes", U.inject (exception_routes ()));
          ("restrictions", U.inject (js_strings E.restriction_names));
          ("lvsTerms", U.inject (js_strings E.lvs_term_names));
