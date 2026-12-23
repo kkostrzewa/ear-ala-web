@@ -439,6 +439,31 @@ test("License Exceptions: every answer about § 740.2 reaches the model", () => 
   assert.deepEqual([from([]), from(["UnitedStates"]), from(["China"])], [false, false, true]);
 });
 
+test("License Exceptions: a provision as typed", () => {
+  const paths = { "740.9(a)(4)": [["Lo", 1], ["Ar", 4]], "§ 740.11 (b)(2)(ii)": [["Lo", 2], ["Ar", 2], ["Ro", 2]],
+    "740.17(b)(3)(iii)(B)": [["Lo", 2], ["Ar", 3], ["Ro", 3], ["Up", 2]], "740.12(i)": [["Lo", 9]], "740.9(a)(1)(xiv)": [["Lo", 1], ["Ar", 1], ["Ro", 14]], "740.10": [] };
+  for (const [s, path] of Object.entries(paths)) {
+    const p = X.parseProvision(s);
+    assert.deepEqual(p.paragraph, path);
+    assert.equal(X.formatProvision(p), "§ " + s.replace(/[§\s]/g, ""));
+  }
+  for (const bad of ["", "TMP", "740", "740.2(a)", "740.9(4)", "740.9(A)", "740.9(a)(0)", "740.9(a)(1)(iiii)", "740.9(a)(1)(i)(A)(1)", "740.9(a)(4), 740.10", "744.9(a)"]) {
+    assert.throws(() => X.parseProvision(bad), undefined, bad);
+  }
+});
+
+test("License Exceptions: another provision is checked against § 740.2, by its exact paragraph", () => {
+  const on = (s) => {
+    const r = E.restrictionsOn({ ...leInput({ eccn: "3A992", destination: "Pakistan", columns: ["AT1"] }), provision: X.parseProvision(s) });
+    if (r.error) throw new Error("engine error: " + r.error);
+    assert.deepEqual([...allHeadings(JSON.parse(r.trace))].filter((h) => h.startsWith("§ ") && !allBlockHeadings.has(h)), []);
+    return [r.availability, [...r.restrictions]];
+  };
+  assert.deepEqual(on("740.9(a)(4)"), ["NotModelled", []]);
+  for (const s of ["740.9", "740.9(a)", "740.9(a)(2)"]) assert.deepEqual(on(s), ["NotAvailable", ["A25"]]);
+  assert.match(E.restrictionsOn({ ...leInput({ destination: "Atlantis" }), provision: X.parseProvision("740.9") }).error, /Atlantis/);
+});
+
 test("License Exceptions: names, labels and paragraphs match the model", () => {
   assert.deepEqual([...E.restrictions].sort(), Object.keys(X.RESTRICTIONS).sort());
   assert.deepEqual([...E.lvsTerms].sort(), Object.keys(X.TERMS.lvs).sort());

@@ -192,12 +192,12 @@ sequenceDiagram
 
 | File | Role |
 |---|---|
-| `engine.js` | The model, compiled. Exposes `EarAla.evaluate`, `EarAla.chart`, `EarAla.generalProhibitions`, `EarAla.factsThatMatter`, `EarAla.lvs`, `EarAla.gbs`, `EarAla.restrictionFactsThatMatter`, `EarAla.exceptionRoutes`, `EarAla.countryGroups` and the constructor lists the form offers (`countries`, `itemKinds`, `exclusions`, `submissionRecipients`, `prepublicationReviews`, `patentDocuments`, `forms`, `encryptionAuthorizations`, `chartColumns`, `activities`, `nsRequirements`, `rsRequirements`, `restrictions`, `lvsTerms`, `gbsTerms`). |
+| `engine.js` | The model, compiled. Exposes `EarAla.evaluate`, `EarAla.chart`, `EarAla.generalProhibitions`, `EarAla.factsThatMatter`, `EarAla.lvs`, `EarAla.gbs`, `EarAla.restrictionsOn`, `EarAla.restrictionFactsThatMatter`, `EarAla.exceptionRoutes`, `EarAla.countryGroups` and the constructor lists the form offers (`countries`, `itemKinds`, `exclusions`, `submissionRecipients`, `prepublicationReviews`, `patentDocuments`, `forms`, `encryptionAuthorizations`, `chartColumns`, `activities`, `nsRequirements`, `rsRequirements`, `restrictions`, `lvsTerms`, `gbsTerms`). |
 | `data/law.js` | `window.EAR_LAW`: `model_commit`, `model_commit_date`, `snapshot_date`, `docs` (per file: headings and paragraph blocks with `cite`, `quote`, `notes`, `code`, `sync`) and `readme_questions`. |
 | `status.js` | The sync status strip. Fetches `sync-status.json` from ear-ala's `status` branch (raw.githubusercontent.com, which allows cross-origin reads) and words it. Anything missing, unreadable or over 15 days old is shown as unknown. It compares the file's `model_commit` with `law.js`: a different commit is said on the page, and a different eCFR date makes the state unknown, because the result is then about other quotes. |
 | `eccn.js` | Parses ECCNs as typed ("3B001.c.1", "EAR99") into the paragraph-path shape the model uses (letters a–z as 1–26), and back. Syntax only: it says nothing about what an ECCN controls. |
 | `gp.js` | The form fields, labels and input conversion for the General Prohibitions. The model has no "unknown", so a blank goes in as "no"; this file lists the blanks and the page shows them. It never says which facts matter for an ECCN. |
-| `exceptions.js` | The same for License Exceptions LVS and GBS and the restrictions of § 740.2. It has words for "not available" and "not determined" only: the engine reports an answer of "available" as an error. |
+| `exceptions.js` | The same for License Exceptions LVS and GBS and the restrictions of § 740.2, and the parser for a provision as typed ("740.9(a)(4)"; syntax only). It has words for "not available" and "not determined" only: the engine reports an answer of "available" as an error. |
 | `trace.js` | Groups the Catala trace by the innermost `#### § <cite>` heading of the code that ran. It knows the heading convention, not the regulation. |
 | `app.js` | The four tabs (Check an item, Read the rules, Questions for legal review, About), the form state, the scenario link (`#s=…`) and the rendering. |
 
@@ -231,7 +231,7 @@ submodule bump.
 
 | ear-ala | Used by | Breaks if |
 |---|---|---|
-| Scopes `S734_3.ItemsSubjectToEar`, `S738_4.CountryChart`, `S736_2.GeneralProhibitions`, `S740_3.LicenseExceptionLvs`, `S740_4.LicenseExceptionGbs`, the two `FactsThatMatter` and their input and output structures | `engine/src/engine.ml` | A field is added, renamed or retyped: the OCaml no longer compiles. |
+| Scopes `S734_3.ItemsSubjectToEar`, `S738_4.CountryChart`, `S736_2.GeneralProhibitions`, `S740_3.LicenseExceptionLvs`, `S740_4.LicenseExceptionGbs`, `S740_2.RestrictionsOnLicenseExceptions`, the two `FactsThatMatter` and their input and output structures | `engine/src/engine.ml` | A field is added, renamed or retyped: the OCaml no longer compiles. |
 | Enumerations listed in `ENUMS` (module and type names) | `tools/gen_enums.py` | An enumeration is renamed or moved to another module. |
 | The `.catala_en` files listed in `ROOTS` | `tools/extract_law.py` | A file is renamed, or a new top-level file is added and not listed (its paragraphs are then missing from the page). |
 | `#### § <cite>` headings, quote as the first paragraph after them | `extract_law.py`, `trace.js` | The heading convention changes. |

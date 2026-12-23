@@ -42,7 +42,10 @@ The page has four tabs:
   For LVS and GBS the answer is "not available, on your answers", with each unmet
   term and each § 740.2 restriction, or "not determined": the model never says
   that a License Exception is available, and neither does the page, which also
-  says that it does not check the others in part 740. An exception does not run
+  says that it does not check the own terms of the others in part 740. If you
+  name another provision, such as § 740.9(a)(4), it checks that one against
+  § 740.2 alone: "barred" or "not determined". It asks for the exact paragraph,
+  because § 740.2 often allows only some. An exception does not run
   until its own questions are answered, because a blank price would be $0.
   A blank answer counts as "no", which can hide a license requirement, so the
   result lists the blanks that can matter for the item. Which ones can is the
@@ -84,8 +87,9 @@ ear-ala/*.catala_en, sync.toml, README  --tools/extract_law.py-->  site/data/law
   by js_of_ocaml. `engine/src/engine.ml` only converts form values to the
   model's types and back, and runs `S734_3.ItemsSubjectToEar`, which calls the
   § 734.4 and § 734.9 scopes, `S738_4.CountryChart` for the chart,
-  `S736_2.GeneralProhibitions`, `S740_3.LicenseExceptionLvs` and
-  `S740_4.LicenseExceptionGbs`. Money is entered in dollars and passed to the
+  `S736_2.GeneralProhibitions`, `S740_3.LicenseExceptionLvs`,
+  `S740_4.LicenseExceptionGbs` and, for any other provision,
+  `S740_2.RestrictionsOnLicenseExceptions`. Money is entered in dollars and passed to the
   model in cents; the model does the de minimis arithmetic.
 * **The trace is Catala's own.** The OCaml is generated with `--trace`, so the
   compiled model records each definition it evaluates with its source
