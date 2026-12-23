@@ -175,7 +175,7 @@ sequenceDiagram
   E-->>A: {outcome, grounds, marked_columns, footnotes_to_check, trace}
   A->>E: generalProhibitions(input), once the kind of transaction is chosen
   E->>M: S736_2.GeneralProhibitions
-  M-->>E: ten answers, § 742.4(a) and § 742.6(a) requirements, trace
+  M-->>E: ten answers, § 742.4(a), § 742.6(a) and § 746.8(a) requirements, trace
   E-->>A: {prohibitions, ns_requirements, rs_requirements, …, trace}
   A->>E: lvs(input) and gbs(input), once their own questions are answered
   E->>M: S740_3.LicenseExceptionLvs, S740_4.LicenseExceptionGbs (both call § 740.2)

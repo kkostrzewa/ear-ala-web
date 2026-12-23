@@ -61,12 +61,14 @@
     TransferInCountry: "A transfer (in-country)",
   };
   const OUTCOMES = { Applies: "Applies", DoesNotApply: "Does not apply, on your answers", NotModelled: "Not modelled" };
-  // The ten answers. Four to Ten have no name here because the model does not quote them yet.
+  // The ten answers. The ones with no name here are those the model does not quote yet.
   const PROHIBITIONS = [
     ["One", "Export and reexport of controlled items to listed countries", "§ 736.2(b)(1)"],
     ["Two", "Reexport of foreign-made items with more than a de minimis amount of controlled U.S. content", "§ 736.2(b)(2)(i)"],
     ["Three", "Foreign-direct product (FDP) rules", "§ 736.2(b)(3)(i)"],
-    ["Four"], ["Five"], ["Six"], ["Seven"], ["Eight"], ["Nine"], ["Ten"],
+    ["Four"], ["Five"],
+    ["Six", "Export, reexport, and transfer (in-country) to embargoed destinations (Embargo)", "§ 736.2(b)(6)(i)"],
+    ["Seven"], ["Eight"], ["Nine"], ["Ten"],
   ];
   // The model's requirement names: the paragraph each comes from, and a label.
   const REQUIREMENTS = {
@@ -93,6 +95,59 @@
     RsShotgunSilencers: ["§ 742.6(a)(14)", "RS, 0A502.f commodities"],
     RsWorldwideWithTransfers: ["§ 742.6(a)(15)", "RS, any destination worldwide, transfers (in-country) included"],
   };
+
+  // § 746.8(a)(1) to (a)(3). These are apart from GROUPS because a blank here cannot
+  // hide a requirement: the model lets the requirement stand, and says when the
+  // country the item is shipped from could change that.
+  const RUSSIA_FIELDS = [
+    { key: "shipped_from", type: "country", label: "For a reexport or an export from abroad: the country the item is shipped from",
+      help: "§ 746.8(a)(12)(iii). Where the shipment leaves from, not where the item was made or where a company is headquartered. This is a reading: question 158 of the questions for legal review." },
+    { key: "civil_end_user", type: "choice", names: "civilEndUsers", label: "The item is for this civil end user", help: "§ 746.8(a)(12)(ii). Used for some mass market encryption items to or within Russia or Belarus. Who owns or is headquartered where is your call." },
+    { key: "classified_in_accordance_with_740_17", type: "bool", label: "It is a 5A992.c or 5D992.c item that has been \"classified in accordance with § 740.17\"",
+      help: "§ 746.8(a)(12)(ii). § 740.17 is not modelled, so this is your call." },
+  ];
+  const CIVIL_END_USERS = {
+    NoneOfThese: "None of these, or not known",
+    WhollyOwnedUs: "(A) A wholly owned U.S. subsidiary, branch, or sales office",
+    JointVentureOfUsCompanies: "(B) A joint venture between two or more U.S. companies, or its wholly owned subsidiary, branch, or sales office",
+    JointVentureUsWithA5OrA6: "(C) A joint venture between U.S. companies and companies headquartered in Country Group A:5 or A:6 countries, or its wholly owned subsidiary, branch, or sales office",
+    WhollyOwnedA5OrA6: "(D) A wholly owned subsidiary, branch, or sales office of a company headquartered in a Country Group A:5 or A:6 country",
+    JointVentureOfA5OrA6Companies: "(E) A joint venture between two or more companies headquartered in Country Group A:5 or A:6, or its wholly owned subsidiary, branch, or sales office",
+    DiplomaticOrConsularA5OrA6: "(F) Official business of a diplomatic or consular mission of the government of a Country Group A:5 or A:6 destination",
+  };
+  const RUSSIA_REQUIREMENTS = {
+    AnyEccn: ["§ 746.8(a)(1)", "Items classified in any ECCN, to or within Russia or Belarus"],
+    RussiaBelarusCrimeaFdp: ["§ 746.8(a)(2)", "Items subject to the EAR under the Russia/Belarus/Temporarily occupied Crimea region of Ukraine FDP rule"],
+    MilitaryEndUserFdp: ["§ 746.8(a)(3)", "Items subject to the EAR under the Russia/Belarus-Military End User and Procurement FDP rule"],
+  };
+  // The paragraph and a label, then the reading the exclusion rests on, if any.
+  const RUSSIA_EXCLUSIONS = {
+    DeemedExportOrReexport: ["§ 746.8(a)(12)(i)", "deemed exports and deemed reexports"],
+    MassMarketEncryption: ["§ 746.8(a)(12)(ii)", "mass market encryption items for listed civil end users",
+      "The text says that these items \"do not require a license\". The model reads that as lifting (a)(1), (a)(2) and (a)(3), even if an entity with a footnote 3 designation is a party. This is question 159."],
+    CoalitionCountry: ["§ 746.8(a)(12)(iii)(A)", "items shipped from, or transferred within, a country in supplement no. 3 to part 746",
+      "\"From\" a listed country is read as where the shipment leaves from. This is question 158."],
+  };
+  const RUSSIA_NOTES = {
+    notDetermined: `<strong>This may depend on where the item is shipped from, which section 8 does not say.</strong> If it leaves from a country
+      in supplement no. 3 to part 746, (a)(2) and (a)(3) would not apply. The model lets them stand.`,
+    a1DespiteCoalition: `<strong>(a)(1) is counted here on a reading that may be wrong.</strong> The item is subject to the EAR only through
+      § 734.9(f) or (g). The exclusion for supplement no. 3 countries lifts (a)(2) and (a)(3) and does not name (a)(1), so the model lets (a)(1)
+      stand. On the other reading, none of (a)(1) to (a)(3) would require a license. This is question 157 of the questions for legal review.`,
+  };
+
+  function blankRussia() {
+    return { shipped_from: "", civil_end_user: "NoneOfThese", classified_in_accordance_with_740_17: false };
+  }
+
+  // Answers read from a link: keeps those the model knows.
+  function readRussia(saved, countries, civilEndUsers) {
+    const s = blankRussia(), v = saved || {};
+    if (countries.includes(v.shipped_from)) s.shipped_from = v.shipped_from;
+    if (civilEndUsers.includes(v.civil_end_user)) s.civil_end_user = v.civil_end_user;
+    s.classified_in_accordance_with_740_17 = v.classified_in_accordance_with_740_17 === true;
+    return s;
+  }
 
   function blankFacts() {
     const s = {};
@@ -165,7 +220,8 @@
     in another way, so the model does not exclude it. On the other reading, the exclusions could cover it. This is question 151 of the
     questions for legal review.`;
 
-  const api = { A8, A8_READING, GROUPS, ACTIVITIES, OUTCOMES, PROHIBITIONS, REQUIREMENTS, blankFacts, readFacts, toFacts, blanks };
+  const api = { A8, A8_READING, GROUPS, ACTIVITIES, OUTCOMES, PROHIBITIONS, REQUIREMENTS, RUSSIA_FIELDS, CIVIL_END_USERS,
+    RUSSIA_REQUIREMENTS, RUSSIA_EXCLUSIONS, RUSSIA_NOTES, blankRussia, readRussia, blankFacts, readFacts, toFacts, blanks };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Prohibitions = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

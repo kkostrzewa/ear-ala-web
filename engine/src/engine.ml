@@ -14,10 +14,13 @@
      trace }. Each ground is { column } or { footnote }.
    - [generalProhibitions(input)]: runs S736_2.GeneralProhibitions (§ 736.2(b))
      on the input of [evaluate] plus { activity, deemed, chart, ns_facts,
-     rs_facts } and returns the ten answers in [prohibitions], what
+     rs_facts, russia_facts } and returns the ten answers in [prohibitions], what
      §§ 742.4(a) and 742.6(a) require in [ns_requirements] and
-     [rs_requirements], the points left open, and [trace]. A place in
-     [rs_facts] is "UnitedStates" or a country's name.
+     [rs_requirements], what § 746.8(a)(1) to (a)(3) require in
+     [russia_requirements], those an exclusion lifted in [russia_excluded] as
+     { requirement, exclusion }, the points left open, and [trace]. A place in
+     [rs_facts] is "UnitedStates" or a country's name. [russia_facts.shipped_from]
+     is a country's name, or "" if it is not stated.
    - [factsThatMatter(input)]: takes { classification, destination, activity,
      deemed } ("yes", "no" or "" for not known) and returns { ns, rs }: the
      fields of [ns_facts] and [rs_facts] that can change an answer of
@@ -49,7 +52,8 @@
      [encryptionAuthorizations], [chartColumns], [activities],
      [a8Statuses],
      [nsRequirements], [rsRequirements], [restrictions], [lvsTerms],
-     [gbsTerms]: the constructor names the form and
+     [gbsTerms], [civilEndUsers], [russiaRequirements], [russiaExclusions]: the
+     constructor names the form and
      the result use.
 
    Nothing here decides anything about the regulation: it only converts
@@ -454,6 +458,17 @@ let rs_facts (v : U.any) : S742_6.RsFacts.t =
     end_users_and_parents_headquarters = places v "end_users_and_parents_headquarters";
   }
 
+let russia_facts (v : U.any) : S746_8.Facts.t =
+  {
+    S746_8.Facts.shipped_from =
+      (match to_str (field v "shipped_from") with
+       | "" -> S746_8.ShippedFrom.NotStated
+       | s -> S746_8.ShippedFrom.Country (E.country_of_string s));
+    civil_end_user = E.civil_end_user_of_string (to_str (field v "civil_end_user"));
+    classified_in_accordance_with_740_17 =
+      bool_f v "classified_in_accordance_with_740_17";
+  }
+
 let general_prohibitions (input : U.any) =
   reset_trace ();
   let chart_v = field input "chart" in
@@ -478,6 +493,7 @@ let general_prohibitions (input : U.any) =
                };
              ns_facts_in = ns_facts (field input "ns_facts");
              rs_facts_in = rs_facts (field input "rs_facts");
+             russia_facts_in = russia_facts (field input "russia_facts");
            })
     with
     | Error (err, _, msg) ->
@@ -492,6 +508,14 @@ let general_prohibitions (input : U.any) =
     let ns a = U.inject (js_strings (Array.map E.ns_requirement_to_string a)) in
     let rs a = U.inject (js_strings (Array.map E.rs_requirement_to_string a)) in
     let flag b = U.inject (Js.bool b) in
+    let russia r = U.inject (Js.string (E.russia_requirement_to_string r)) in
+    let lifted (x : S746_8.ExcludedRequirement.t) =
+      U.obj
+        [|
+          ("requirement", russia x.requirement);
+          ("exclusion", U.inject (Js.string (E.russia_exclusion_to_string x.exclusion)));
+        |]
+    in
     U.obj
       [|
         ( "prohibitions",
@@ -502,6 +526,12 @@ let general_prohibitions (input : U.any) =
         ("subject_to_ear", flag r.subject_to_ear);
         ("ns_requirements", ns r.ns_requirements);
         ("rs_requirements", rs r.rs_requirements);
+        ("russia_requirements", U.inject (Js.array (Array.map russia r.russia_requirements)));
+        ("russia_excluded", U.inject (Js.array (Array.map lifted r.russia_excluded)));
+        ( "russia_coalition_exclusion_not_determined",
+          flag r.russia_coalition_exclusion_not_determined );
+        ( "russia_a_1_despite_coalition_exclusion",
+          flag r.russia_a_1_despite_coalition_exclusion );
         ("ns_hong_kong_not_determined", ns r.ns_hong_kong_not_determined);
         ("rs_hong_kong_not_determined", rs r.rs_hong_kong_not_determined);
         ("general_order_6_to_check", flag r.general_order_6_to_check);
@@ -867,6 +897,9 @@ let () =
          ("a8Statuses", U.inject (js_strings E.a8_status_names));
          ("nsRequirements", U.inject (js_strings E.ns_requirement_names));
          ("rsRequirements", U.inject (js_strings E.rs_requirement_names));
+         ("civilEndUsers", U.inject (js_strings E.civil_end_user_names));
+         ("russiaRequirements", U.inject (js_strings E.russia_requirement_names));
+         ("russiaExclusions", U.inject (js_strings E.russia_exclusion_names));
          ("countryGroups", U.inject (Js.wrap_callback country_groups));
          ("countries", U.inject (js_strings E.country_names));
          ("itemKinds", U.inject (js_strings E.item_kind_names));
