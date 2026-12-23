@@ -353,6 +353,21 @@ test("General Prohibitions: the model works out the ground § 742.6(a)(11) asks 
   assert.deepEqual([[...notice.rs_requirements], notice.prohibitions[2]], [["RsFootnote5Entity"], "Applies"]);
 });
 
+test("General Prohibitions: the model works out the ground §§ 742.4(a)(4)(ii) and 742.6(a)(6)(i)(A)(2) ask about", () => {
+  const b = GP.blankFacts();
+  // "yes" is an answer an old link can still hold: it must change nothing.
+  const equipment = { ...b.equipment, entity_location: "Japan", entity_and_parent_headquarters: ["Japan"], subject_under_734_4_a_8_or_734_9_k: "yes" };
+  const go = (over) => gpRun({ activity: "Reexport", destination: "China", facts: facts(), item: item("3B001.c", { direct_product_of: [usTech("3E992")] }),
+    transaction: { ...nothingKnown, destinations_known: ["China"] }, ...over }, GP.readFacts({ equipment }));
+  const k = go();
+  assert.equal(k.subject_under_734_4_a_8_or_734_9_k, true);
+  assert.deepEqual([[...k.ns_requirements, ...k.rs_requirements], k.prohibitions[2]], [[], "NotModelled"]);
+  const usOrigin = go({ facts: facts({ us_origin: true }) });
+  assert.equal(usOrigin.subject_under_734_4_a_8_or_734_9_k, false);
+  assert.deepEqual([...usOrigin.ns_requirements, ...usOrigin.rs_requirements], ["NsSemiconductorEquipment", "RsSemiconductorEquipment"]);
+  assert.equal(usOrigin.prohibitions[0], "Applies");
+});
+
 test("General Prohibitions: every form field is one the engine reads, and the reverse", () => {
   const src = readFileSync(new URL("../engine/src/engine.ml", import.meta.url), "utf8");
   for (const [to, fn] of [["ns", "ns_facts"], ["rs", "rs_facts"]]) {

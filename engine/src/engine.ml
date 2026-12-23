@@ -397,8 +397,6 @@ let rs_facts (v : U.any) : S742_6.RsFacts.t =
       bool_f v "authorized_under_a_2_iii";
     authorized_under_a_2_v =
       bool_f v "authorized_under_a_2_v";
-    subject_under_734_4_a_8_or_734_9_k =
-      bool_f v "subject_under_734_4_a_8_or_734_9_k";
     entity_in_equivalent_controls_country =
       bool_f v "entity_in_equivalent_controls_country";
     direct_product_of_software_subject_to_ear =
@@ -487,6 +485,8 @@ let general_prohibitions (input : U.any) =
         ("ccl_requirement_not_in_742_6", flag r.ccl_requirement_not_in_742_6);
         ( "subject_under_734_4_a_9_or_734_9_e_3",
           flag r.subject_under_734_4_a_9_or_734_9_e_3 );
+        ( "subject_under_734_4_a_8_or_734_9_k",
+          flag r.subject_under_734_4_a_8_or_734_9_k );
         ("uncoded_chart_footnotes", js_integers r.uncoded_chart_footnotes);
         ("fdp_rules", U.inject (js_strings (Array.map E.fdp_rule_to_string r.fdp_rules)));
         ("trace", U.inject (Js.string trace));
@@ -511,7 +511,6 @@ let rs_fact_field : S742_6.Fact.t -> string = function
   | AuthorizedUnderA2Iii -> "authorized_under_a_2_iii"
   | AuthorizedUnderA2V -> "authorized_under_a_2_v"
   | MilitaryDeployment -> "military_deployment"
-  | SubjectUnder7344A8Or7349K -> "subject_under_734_4_a_8_or_734_9_k"
   | EntityLocation -> "entity_location"
   | EntityInEquivalentControlsCountry -> "entity_in_equivalent_controls_country"
   | EntityAndParentHeadquarters -> "entity_and_parent_headquarters"

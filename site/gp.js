@@ -25,7 +25,6 @@
         label: "Reexported as part of a military deployment by a unit of the government of", help: "§ 742.6(a)(3)." },
     ] },
     { key: "equipment", title: "Semiconductor manufacturing equipment (§§ 742.4(a)(4), 742.6(a)(6)(i)(A))", fields: [
-      { to: "rs", key: "subject_under_734_4_a_8_or_734_9_k", type: "tri", label: "The item is subject to the EAR pursuant to § 734.4(a)(8) or § 734.9(k)", help: "§§ 742.4(a)(4)(ii)(B) and (C), 742.6(a)(6)(i)(A)(2)(ii) and (iii)." },
       { to: "rs", key: "entity_location", type: "place", label: "Where the entity reexporting or exporting from abroad is located", help: "Not where the item is shipped from, and not where the entity is headquartered." },
       { to: "rs", key: "entity_in_equivalent_controls_country", type: "tri", label: "That country has implemented equivalent controls for these items", help: "A judgment: the item is on the country's export control list and the country applies the same license review policy." },
       { to: "rs", key: "entity_and_parent_headquarters", type: "places", label: "Headquarters of that entity and of its ultimate parent company", help: "§§ 742.4(a)(4)(ii), 742.6(a)(6)(i)(A)(2)." },
