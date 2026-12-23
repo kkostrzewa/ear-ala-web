@@ -176,7 +176,6 @@
     { key: "for_advanced_node_ic_production", label: "Equipment destined for \"development\" or \"production\" of \"advanced-node integrated circuits\" (paragraph (1) of the § 772.1 definition)", help: "§ 734.4(a)(3), with an item classified 3B993.f.1." },
     { key: "first_exporting_country_controls_it", label: "The country it was first exported from lists this commodity on its export control list", help: "§ 734.4(a)(3) and its footnote (Japan, the Netherlands)." },
     { key: "military_commodity", label: "A \"military commodity\" (§ 772.1)", help: "§ 734.4(a)(5), with U.S. 0A919.a.1 content." },
-    { key: "excluded_by_742_4a4_or_742_6a6", label: "Excluded from the license requirement in § 742.4(a)(4) or § 742.6(a)(6)", help: "§ 734.4(a)(8)." },
     { key: "to_footnote5_entity", label: "Destined for an entity with a Footnote 5 designation on the Entity List", help: "§ 734.4(a)(9)." },
     { key: "known_advanced_node_logic_or_dram_production", label: "\"Knowledge\" that it will be used in the \"production\" of logic or DRAM \"advanced-node integrated circuits\"", help: "§ 734.4(a)(9), for an end-user \"facility\" in Macau or D:5 (taken to be the destination)." },
   ];
@@ -254,6 +253,8 @@
     FundamentalResearch: "Fundamental research (§ 734.8)",
     PatentInformation: "Patent information (§ 734.10)",
   };
+  // An answer in older links that the model now works out (§ 734.4(a)(8)).
+  const OLD_A8_EXCLUSION = "excluded_by_742_4a4_or_742_6a6";
   const GROUNDS = {
     InUnitedStates: ["§ 734.3(a)(1)", "it is in the United States"],
     UsOrigin: ["§ 734.3(a)(2)", "it is of U.S. origin"],
@@ -295,7 +296,7 @@
   function blankState() {
     const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
-      info: {}, retired: [], beforeEntityList: false,
+      info: {}, retired: [], beforeEntityList: false, beforeA8: false,
       gp: { activity: "", deemed: "", facts: GP.blankFacts() },
       le: X.blankAnswers(),
       dm: { form: "Commodity", total_value: "", us_content: [] },
@@ -868,7 +869,7 @@
   // Variables shown elsewhere in the result, or plumbing.
   const HIDDEN = new Set(["item", "destination", "transaction", "facts", "de_minimis_facts", "grounds",
     "subject_to_ear", "fdp_rules", "no_de_minimis_reasons", "us_content_share", "no_level_reasons",
-    "content_in_scope", "excluded_hidden"]);
+    "content_in_scope", "excluded_hidden", "a8_status", "exclusion_from_742", "reexport_facts"]);
   const labelFor = (name) => STEP_LABELS[name] || (name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, " "));
 
   function valueHtml(v, name) {
@@ -924,7 +925,8 @@
       lastResult = null;
       return;
     }
-    const r = E.evaluate(input);
+    // The same facts as for the General Prohibitions, so the two answers agree.
+    const r = E.evaluate(gp || input);
     if (r.error) {
       out.innerHTML = `<div class="verdict error"><h2>The model could not run</h2><p>${esc(r.error)}</p></div>`;
       return;
@@ -955,6 +957,8 @@
         <p>No ground in § 734.3(a) is met. This does not cover § 734.9(g), which is not modelled yet, or the 50 percent
           ownership sentences of § 734.9(e), which are stayed until January 10, 2027 and not applied here.</p></div>`;
     }
+    // What § 734.4(a)(8) did: the model's own finding.
+    const a8 = GP.A8[r.a8_status] ? `<p class="note">${GP.A8[r.a8_status]} ${chips(["§ 734.4(a)(8)"])}</p>` : "";
     const bundled = r.bundled_software_needs_own_assessment
       ? `<p class="note">The commodity is excluded, but bundled U.S.-origin software that is neither AT-only nor EAR99 must be assessed on its own ${chips(["§ 734.4(c)(1) Note (3)"])}.</p>` : "";
     // "excluded" in § 734.4 means the de minimis rules exclude the reexport.
@@ -972,7 +976,7 @@
         <summary><span class="dot"></span>${esc(y.label || y.title)} <span class="rv">${y.applies ? "applies" : "does not apply"}</span></summary>
         ${stepsHtml(y.steps, false)}
       </details>`).join("");
-    out.innerHTML = retiredHtml() + beforeEntityListHtml() + head + bundled + `
+    out.innerHTML = retiredHtml() + beforeEntityListHtml() + beforeA8Html() + head + a8 + bundled + `
       <h3>General Prohibitions (§ 736.2(b))</h3>${gpResultHtml(input, gr)}
       <h3>License Exceptions (part 740)</h3>${leHtml}
       <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
@@ -1012,12 +1016,15 @@
     const see744 = gr.subject_under_734_4_a_9_or_734_9_e_3
       ? `<p><strong>Check § 744.11 for a license requirement: it is not modelled.</strong> The item is subject to the EAR under § 734.4(a)(9) or
           § 734.9(e)(3), so § 742.6(a)(11) does not apply and refers to § 744.11 instead ${chips(["§ 742.6(a)(11)"])}.</p>` : "";
+    const reading = gr.a_8_ground_but_for_exclusion
+      ? `<p>${GP.A8_READING} ${chips(["§ 742.4(a)(4)(ii)(B)", "§ 742.6(a)(6)(i)(A)(2)(ii)"])}
+          <a href="#" data-tab-link="questions">Questions for legal review</a></p>` : "";
     const box = found.length
       ? `<div class="verdict yes"><h2>§§ 742.4(a) and 742.6(a): license required, unless a License Exception applies</h2>
-          <p>These stand whichever prohibition below applies, and even if none does:</p>${reqs(found)}${see744}</div>`
+          <p>These stand whichever prohibition below applies, and even if none does:</p>${reqs(found)}${see744}${reading}</div>`
       : `<div class="verdict no"><h2>§§ 742.4(a) and 742.6(a): no requirement found on your answers</h2>
           <p>${gr.subject_to_ear ? "" : "They reach only items subject to the EAR. "}That is not the same as "no license required": other reasons
-            for control and other parts of the EAR are outside them.</p>${see744}</div>`;
+            for control and other parts of the EAR are outside them.</p>${see744}${reading}</div>`;
 
     const s = state;
     const blank = [
@@ -1175,6 +1182,17 @@
         The model now also works out whether § 734.4(a)(9) or § 734.9(e)(3) applies, which section 8 used to ask; any answer in the
         link is not used.</p>
       <p><button type="button" class="link" id="entity-list-done">I have answered them</button></p></div>`;
+  }
+
+  // A link made when the form asked whether the item is excluded for § 734.4(a)(8),
+  // and answered "yes".
+  function beforeA8Html() {
+    if (!state.beforeA8) return "";
+    return `<div class="verdict pending" role="alert"><h2>This link needs new answers</h2>
+      <p>It was made with an older version of the form and ticked: <strong>excluded from the license requirement in § 742.4(a)(4) or
+        § 742.6(a)(6)</strong>, for § 734.4(a)(8). The model now works this out from the kind of transaction and the facts about the
+        reexporting entity, so <strong>the result below does not use that answer</strong>. Check those questions in section 8 of the form.</p>
+      <p><button type="button" class="link" id="a8-done">I have checked them</button></p></div>`;
   }
 
   // A footnote's text, as quoted in the generated chart module ("7 Note that ...").
@@ -1379,6 +1397,8 @@
       const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
       next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);
       next.beforeEntityList = Boolean(s.beforeEntityList) || !Object.hasOwn(s.transaction || {}, "known_footnote1_party");
+      next.beforeA8 = Boolean(s.beforeA8) || next.dm[OLD_A8_EXCLUSION] === true;
+      delete next.dm[OLD_A8_EXCLUSION];
       next.origin.exclusions = next.origin.exclusions.filter((k) => !isRetired(k));
       state = next;
       return true;
@@ -1477,10 +1497,11 @@
     });
 
     document.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace, #retired-done, #entity-list-done");
+      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace, #retired-done, #entity-list-done, #a8-done");
       if (!t) return;
       if (t.id === "pop-close") { $("#quote-pop").hidden = true; return; }
       if (t.id === "entity-list-done") { state.beforeEntityList = false; renderResult(); return; }
+      if (t.id === "a8-done") { state.beforeA8 = false; renderResult(); return; }
       if (t.id === "retired-done") { state.retired = []; renderResult(); return; }
       if (t.id === "dl-trace" && lastResult) {
         const blob = new Blob([JSON.stringify({ input: lastResult.input, trace: JSON.parse(lastResult.result.trace),

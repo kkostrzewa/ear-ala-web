@@ -24,10 +24,10 @@
       { to: "rs", key: "military_deployment", type: "place", extra: [["NotADeployment", "No, not part of a military deployment"]],
         label: "Reexported as part of a military deployment by a unit of the government of", help: "§ 742.6(a)(3)." },
     ] },
-    { key: "equipment", title: "Semiconductor manufacturing equipment (§§ 742.4(a)(4), 742.6(a)(6)(i)(A))", fields: [
+    { key: "equipment", title: "Semiconductor manufacturing equipment (§§ 734.4(a)(8), 742.4(a)(4), 742.6(a)(6)(i)(A))", fields: [
       { to: "rs", key: "entity_location", type: "place", label: "Where the entity reexporting or exporting from abroad is located", help: "Not where the item is shipped from, and not where the entity is headquartered." },
       { to: "rs", key: "entity_in_equivalent_controls_country", type: "tri", label: "That country has implemented equivalent controls for these items", help: "A judgment: the item is on the country's export control list and the country applies the same license review policy." },
-      { to: "rs", key: "entity_and_parent_headquarters", type: "places", label: "Headquarters of that entity and of its ultimate parent company", help: "§§ 742.4(a)(4)(ii), 742.6(a)(6)(i)(A)(2)." },
+      { to: "rs", key: "entity_and_parent_headquarters", type: "places", label: "Headquarters of that entity and of its ultimate parent company", help: "§§ 742.4(a)(4)(ii), 742.6(a)(6)(i)(A)(2). § 734.4(a)(8) asks about the same exclusion, so these answers can also decide whether the item is subject to the EAR." },
     ] },
     { key: "abroad", title: "3E001 \"technology\" exported from abroad (§ 742.6(a)(6)(ii))", fields: [
       { to: "rs", key: "exported_from", type: "place", label: "Where the export from abroad originates", help: "Enter an export from abroad as a reexport." },
@@ -144,7 +144,27 @@
     return { groups, others };
   }
 
-  const api = { GROUPS, ACTIVITIES, OUTCOMES, PROHIBITIONS, REQUIREMENTS, blankFacts, readFacts, toFacts, blanks };
+  // What § 734.4(a)(8) did, by the model's own answer (a8_status). Null: nothing to say.
+  const A8 = {
+    NotReached: null,
+    Applies: null,
+    AppliesExclusionNotStated: `<strong>This rests on missing answers.</strong> § 734.4(a)(8) sets no de minimis level for the item
+      unless it is excluded from the license requirement in § 742.4(a)(4) or § 742.6(a)(6). The model takes it as not excluded, because
+      section 8 does not say what kind of transaction this is, or where the entity and its ultimate parent are headquartered.`,
+    AppliesIfHongKongIsChina: `<strong>This depends on Hong Kong.</strong> As written, the item is excluded from the license requirement
+      in § 742.4(a)(4) and § 742.6(a)(6), so § 734.4(a)(8) would not reach it. The model does not rely on that, because the entity or its
+      ultimate parent is headquartered in Hong Kong and the text does not say whether that counts as China: it applies § 734.4(a)(8).`,
+    NotAppliedExcluded: `<strong>This rests on your answers about the reexporting entity.</strong> § 734.4(a)(8) would set no de minimis
+      level for the item, but on your answers in section 8 the item is excluded from the license requirement in § 742.4(a)(4) and
+      § 742.6(a)(6), so it does not apply. If one of those answers is wrong, the item may be subject to the EAR and need a license.`,
+  };
+  // The model's a_8_ground_but_for_exclusion.
+  const A8_READING = `<strong>§§ 742.4(a)(4) and 742.6(a)(6)(i)(A) are not counted here, on a reading that may be wrong.</strong> The model
+    leaves out their license requirement for an item that § 734.4(a)(8) would reach but for the exclusion, even if the item is subject to the
+    EAR in another way. On the other reading, such an item needs a license under
+    both. This is question 151 of the questions for legal review.`;
+
+  const api = { A8, A8_READING, GROUPS, ACTIVITIES, OUTCOMES, PROHIBITIONS, REQUIREMENTS, blankFacts, readFacts, toFacts, blanks };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Prohibitions = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
