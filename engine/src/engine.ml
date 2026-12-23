@@ -507,7 +507,7 @@ let general_prohibitions (input : U.any) =
           flag r.subject_under_734_4_a_9_or_734_9_e_3 );
         ( "subject_under_734_4_a_8_or_734_9_k",
           flag r.subject_under_734_4_a_8_or_734_9_k );
-        ("a_8_ground_but_for_exclusion", flag r.a_8_ground_but_for_exclusion);
+        ("a_8_exclusion_undone_by_other_ground", flag r.a_8_exclusion_undone_by_other_ground);
         ("a8_status", U.inject (Js.string (E.a8_status_to_string r.a8_status)));
         ("uncoded_chart_footnotes", js_integers r.uncoded_chart_footnotes);
         ("fdp_rules", U.inject (js_strings (Array.map E.fdp_rule_to_string r.fdp_rules)));

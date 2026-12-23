@@ -1016,7 +1016,7 @@
     const see744 = gr.subject_under_734_4_a_9_or_734_9_e_3
       ? `<p><strong>Check § 744.11 for a license requirement: it is not modelled.</strong> The item is subject to the EAR under § 734.4(a)(9) or
           § 734.9(e)(3), so § 742.6(a)(11) does not apply and refers to § 744.11 instead ${chips(["§ 742.6(a)(11)"])}.</p>` : "";
-    const reading = gr.a_8_ground_but_for_exclusion
+    const reading = gr.a_8_exclusion_undone_by_other_ground
       ? `<p>${GP.A8_READING} ${chips(["§ 742.4(a)(4)(ii)(B)", "§ 742.6(a)(6)(i)(A)(2)(ii)"])}
           <a href="#" data-tab-link="questions">Questions for legal review</a></p>` : "";
     const box = found.length

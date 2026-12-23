@@ -151,18 +151,19 @@
     AppliesExclusionNotStated: `<strong>This rests on missing answers.</strong> § 734.4(a)(8) sets no de minimis level for the item
       unless it is excluded from the license requirement in § 742.4(a)(4) or § 742.6(a)(6). The model takes it as not excluded, because
       section 8 does not say what kind of transaction this is, or where the entity and its ultimate parent are headquartered.`,
-    AppliesIfHongKongIsChina: `<strong>This depends on Hong Kong.</strong> As written, the item is excluded from the license requirement
-      in § 742.4(a)(4) and § 742.6(a)(6), so § 734.4(a)(8) would not reach it. The model does not rely on that, because the entity or its
+    AppliesIfHongKongIsChina: `<strong>This depends on Hong Kong.</strong> As written, § 734.4(a)(8) would not reach the item, because
+      of the exclusions from the license requirement in § 742.4(a)(4) and § 742.6(a)(6). The model does not rely on that, because the entity or its
       ultimate parent is headquartered in Hong Kong and the text does not say whether that counts as China: it applies § 734.4(a)(8).`,
     NotAppliedExcluded: `<strong>This rests on your answers about the reexporting entity.</strong> § 734.4(a)(8) would set no de minimis
-      level for the item, but on your answers in section 8 the item is excluded from the license requirement in § 742.4(a)(4) and
-      § 742.6(a)(6), so it does not apply. If one of those answers is wrong, the item may be subject to the EAR and need a license.`,
+      level for the item, unless it is excluded from the license requirement in § 742.4(a)(4) or § 742.6(a)(6). On your answers in
+      section 8 it is, so § 734.4(a)(8) does not apply. An item that is subject to the EAR in another way can still need a license under
+      those sections. If one of those answers is wrong, the item may be subject to the EAR and need a license.`,
   };
-  // The model's a_8_ground_but_for_exclusion.
-  const A8_READING = `<strong>§§ 742.4(a)(4) and 742.6(a)(6)(i)(A) are not counted here, on a reading that may be wrong.</strong> The model
-    leaves out their license requirement for an item that § 734.4(a)(8) would reach but for the exclusion, even if the item is subject to the
-    EAR in another way. On the other reading, such an item needs a license under
-    both. This is question 151 of the questions for legal review.`;
+  // The model's a_8_exclusion_undone_by_other_ground.
+  const A8_READING = `<strong>§§ 742.4(a)(4) and 742.6(a)(6)(i)(A) are counted here, on a reading that may be wrong.</strong> On your
+    answers in section 8, their exclusions, as written, would cover the item if § 734.4(a)(8) made it subject to the EAR. The item is subject to the EAR
+    in another way, so the model does not exclude it. On the other reading, the exclusions could cover it. This is question 151 of the
+    questions for legal review.`;
 
   const api = { A8, A8_READING, GROUPS, ACTIVITIES, OUTCOMES, PROHIBITIONS, REQUIREMENTS, blankFacts, readFacts, toFacts, blanks };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
