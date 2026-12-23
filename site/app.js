@@ -140,6 +140,10 @@
         help: "Used by (e)(1)(ii)(A). Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
       { key: "known_footnote1_party", type: "bool", label: "An entity with a footnote 1 designation on the Entity List is known to be a party to any transaction involving the item",
         help: "Used by (e)(1)(ii)(B). For example as purchaser, intermediate or ultimate consignee, or end user. Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_footnote3_incorporation_or_use", type: "bool", label: "Known to be incorporated into, or used in the \"production\" or \"development\" of, a \"part\", \"component\" or \"equipment\" produced, purchased or ordered by an entity with a footnote 3 designation on the Entity List",
+        help: "Used by (g)(2)(i). Only an entity that carries the footnote itself: the sentences of (g) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
+      { key: "known_footnote3_party", type: "bool", label: "An entity with a footnote 3 designation on the Entity List is known to be a party to any transaction involving the item",
+        help: "Used by (g)(2)(ii). For example as purchaser, intermediate or ultimate consignee, or end user. The rule turns on the footnote 3 designation, not on whether the entity is a military end user. Only an entity that carries the footnote itself: the sentences of (g) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
       { key: "known_footnote4_incorporation_or_use", type: "bool", label: "Known to be incorporated into, or used in the \"production\" or \"development\" of, a \"part\", \"component\" or \"equipment\" produced, purchased or ordered by an entity with a footnote 4 designation on the Entity List",
         help: "Used by (e)(2)(ii)(A). Only an entity that carries the footnote itself: the sentences of (e) that extend it to 50 percent owned entities are stayed until January 10, 2027, and not applied here." },
       { key: "known_footnote4_party", type: "bool", label: "An entity with a footnote 4 designation on the Entity List is known to be a party to any transaction involving the item",
@@ -296,7 +300,7 @@
   function blankState() {
     const s = { destination: "OtherCountry", item: {}, lineage: {}, transaction: {},
       origin: { us_origin: false, from_enc_items: false, exclusions: [] },
-      info: {}, retired: [], beforeEntityList: false, beforeA8: false,
+      info: {}, retired: [], beforeEntityList: false, beforeFootnote3: false, beforeA8: false,
       gp: { activity: "", deemed: "", facts: GP.blankFacts() },
       le: X.blankAnswers(),
       dm: { form: "Commodity", total_value: "", us_content: [] },
@@ -954,8 +958,8 @@
         <p>But this exclusion takes it out: ${chips(firedExcl)}</p></div>`;
     } else {
       head = `<div class="verdict no"><h2>Not subject to the EAR under the modelled rules</h2>
-        <p>No ground in § 734.3(a) is met. This does not cover § 734.9(g), which is not modelled yet, or the 50 percent
-          ownership sentences of § 734.9(e), which are stayed until January 10, 2027 and not applied here.</p></div>`;
+        <p>No ground in § 734.3(a) is met. This does not cover the 50 percent ownership sentences
+          of § 734.9(e) and (g), which are stayed until January 10, 2027 and not applied here.</p></div>`;
     }
     // What § 734.4(a)(8) did: the model's own finding.
     const a8 = GP.A8[r.a8_status] ? `<p class="note">${GP.A8[r.a8_status]} ${chips(["§ 734.4(a)(8)"])}</p>` : "";
@@ -976,7 +980,7 @@
         <summary><span class="dot"></span>${esc(y.label || y.title)} <span class="rv">${y.applies ? "applies" : "does not apply"}</span></summary>
         ${stepsHtml(y.steps, false)}
       </details>`).join("");
-    out.innerHTML = retiredHtml() + beforeEntityListHtml() + beforeA8Html() + head + a8 + bundled + `
+    out.innerHTML = retiredHtml() + beforeEntityListHtml() + beforeFootnote3Html() + beforeA8Html() + head + a8 + bundled + `
       <h3>General Prohibitions (§ 736.2(b))</h3>${gpResultHtml(input, gr)}
       <h3>License Exceptions (part 740)</h3>${leHtml}
       <h3>License requirement under the Commerce Country Chart (§ 738.4)</h3>${chartResultHtml(chart, cr, r.subject_to_ear)}
@@ -987,7 +991,7 @@
       <h3>§ 734.4: de minimis</h3>${dmCard}
       <h3>§ 734.9: Foreign-Direct Product rules</h3>${cards}
       <div class="quote-pop" id="quote-pop" hidden></div>
-      <p class="small">Not modelled: § 734.9(g) (Russia/Belarus military end user), the 50 percent ownership sentences of § 734.9(e)
+      <p class="small">Not modelled: the 50 percent ownership sentences of § 734.9(e) and (g)
         (stayed until January 10, 2027),
         and supplement no. 2 to part 734 (how to value content and decide what is "controlled"), which you apply yourself.
         For licensing, this page runs General Prohibitions One to Three, the Commerce Country Chart and the license
@@ -1172,6 +1176,16 @@
       <p><button type="button" class="link" id="retired-done">I have answered them</button></p></div>`;
   }
 
+  // The same for § 734.9(g), which the form asks about since a later version.
+  function beforeFootnote3Html() {
+    if (!state.beforeFootnote3) return "";
+    return `<div class="verdict pending" role="alert"><h2>This link needs new answers</h2>
+      <p>It was made before the form asked about entities with a footnote 3 designation on the Entity List, § 734.9(g).
+        <strong>The result below counts those questions as "no"</strong>, which can hide that the item is subject to the EAR.
+        Answer them in section 5 of the form.</p>
+      <p><button type="button" class="link" id="footnote3-done">I have answered them</button></p></div>`;
+  }
+
   // A link made before the form asked about § 734.9(e). Its answers do not cover
   // that paragraph, so say so until the user has dealt with it.
   function beforeEntityListHtml() {
@@ -1331,7 +1345,7 @@
         the item's Country Chart columns, does the chart require a license to the destination? And do General Prohibitions One
         to Three apply, and do §§ 742.4(a) and 742.6(a) require a license? And does an unmet term or a restriction make LVS or GBS
         unavailable? Of § 734.9,
-        paragraphs (a)(3), (b) to (f) and (h) to (k) are modelled, but not the 50 percent ownership sentences of (e), which are
+        paragraphs (a)(3) and (b) to (k) are modelled, but not the 50 percent ownership sentences of (e) and (g), which are
         stayed until January 10, 2027. The page does not say whether a license is
         needed in the end: General Prohibitions Four to Ten are not modelled. It never says that a License Exception is available,
         and it checks the own terms of no exception but LVS and GBS. Any other
@@ -1397,6 +1411,7 @@
       const isRetired = (k) => Object.hasOwn(RETIRED, k) && !E.exclusions.includes(k);
       next.retired = [...new Set([...(s.retired || []), ...next.origin.exclusions])].filter(isRetired);
       next.beforeEntityList = Boolean(s.beforeEntityList) || !Object.hasOwn(s.transaction || {}, "known_footnote1_party");
+      next.beforeFootnote3 = Boolean(s.beforeFootnote3) || !Object.hasOwn(s.transaction || {}, "known_footnote3_party");
       next.beforeA8 = Boolean(s.beforeA8) || next.dm[OLD_A8_EXCLUSION] === true;
       delete next.dm[OLD_A8_EXCLUSION];
       next.origin.exclusions = next.origin.exclusions.filter((k) => !isRetired(k));
@@ -1497,10 +1512,11 @@
     });
 
     document.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace, #retired-done, #entity-list-done, #a8-done");
+      const t = e.target.closest("[data-para], [data-goto], [data-tab-link], #pop-close, #dl-trace, #retired-done, #entity-list-done, #footnote3-done, #a8-done");
       if (!t) return;
       if (t.id === "pop-close") { $("#quote-pop").hidden = true; return; }
       if (t.id === "entity-list-done") { state.beforeEntityList = false; renderResult(); return; }
+      if (t.id === "footnote3-done") { state.beforeFootnote3 = false; renderResult(); return; }
       if (t.id === "a8-done") { state.beforeA8 = false; renderResult(); return; }
       if (t.id === "retired-done") { state.retired = []; renderResult(); return; }
       if (t.id === "dl-trace" && lastResult) {

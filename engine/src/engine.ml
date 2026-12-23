@@ -148,6 +148,10 @@ let transaction (v : U.any) : S734_9.Transaction.t =
       bool_f v "known_footnote1_incorporation_or_use";
     known_footnote1_party =
       bool_f v "known_footnote1_party";
+    known_footnote3_incorporation_or_use =
+      bool_f v "known_footnote3_incorporation_or_use";
+    known_footnote3_party =
+      bool_f v "known_footnote3_party";
     known_footnote4_incorporation_or_use =
       bool_f v "known_footnote4_incorporation_or_use";
     known_footnote4_party =
