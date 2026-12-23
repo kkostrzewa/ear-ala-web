@@ -38,6 +38,8 @@ const nothingKnown = {
   informed_by_bis_subject_to_ear: false,
   known_footnote1_incorporation_or_use: false,
   known_footnote1_party: false,
+  known_footnote3_incorporation_or_use: false,
+  known_footnote3_party: false,
   known_footnote4_incorporation_or_use: false,
   known_footnote4_party: false,
   known_footnote5_incorporation: false,
@@ -197,7 +199,7 @@ test("a BIS notice is a ground of its own, traced to § 734.9(a)(3)", () => {
   assert.deepEqual(s.paragraphs, ["§ 734.9(a)(3)"]);
 });
 
-test("§ 734.9(e): each Entity List fact reaches the model, traced to its paragraph", () => {
+test("§ 734.9(e) and (g): each Entity List fact reaches the model, traced to its paragraph", () => {
   const rules = (eccn, tech, over) => {
     const r = run({ destination: "Germany", transaction: { ...nothingKnown, ...over }, item: item(eccn, { direct_product_of: [usTech(tech)] }) });
     const applied = explainItem(r.trace, paragraphs).rules.filter((x) => x.applies).map((x) => x.title);
@@ -208,6 +210,9 @@ test("§ 734.9(e): each Entity List fact reaches the model, traced to its paragr
   assert.deepEqual(rules("EAR99", "5E991", {}), [[], []]);
   for (const k of ["known_footnote1_incorporation_or_use", "known_footnote1_party"])
     assert.deepEqual(rules("EAR99", "5E991", { [k]: true }), [["EntityListFootnote1"], [f1]], k);
+  for (const k of ["known_footnote3_incorporation_or_use", "known_footnote3_party"])
+    assert.deepEqual(rules("EAR99", "2E001", { [k]: true }), [["RussiaBelarusMilitary"],
+      ["§ 734.9(g) Russia/Belarus-Military End User and Procurement FDP rule"]], k);
   for (const k of ["known_footnote4_incorporation_or_use", "known_footnote4_party"])
     assert.deepEqual(rules("EAR99", "5E002", { [k]: true }), [["EntityListFootnote4"], [f4]], k);
   for (const k of ["known_footnote5_incorporation", "known_footnote5_party"])
@@ -222,6 +227,17 @@ test("every transaction field the form offers is one the engine reads, and the r
   const form = /\n    transaction: \[([\s\S]*?)\n    \],/.exec(readFileSync(site + "app.js", "utf8"))[1];
   assert.deepEqual([...form.matchAll(/\{ key: "(\w+)"/g)].map((m) => m[1]).sort(), read);
   assert.deepEqual(Object.keys(nothingKnown).sort(), read);
+});
+
+test("every button that closes a notice is one the click handler listens for", () => {
+  const app = readFileSync(site + "app.js", "utf8");
+  const ids = [...app.matchAll(/id="([\w-]+-done)"/g)].map((m) => m[1]);
+  const listened = /e\.target\.closest\("(\[data-para\][^\n]*)"\)/.exec(app)[1].split(", ");
+  assert.ok(ids.length >= 4);
+  for (const id of ids) {
+    assert.ok(listened.includes("#" + id), id);
+    assert.ok(app.includes(`t.id === "${id}"`), id);
+  }
 });
 
 test("enumerations the form offers come from the model", () => {
