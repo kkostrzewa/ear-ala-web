@@ -52,8 +52,7 @@
     ] },
     { key: "other", title: "Space station and Footnote 5 entities (§ 742.6(a)(7) and (11))", fields: [
       { to: "rs", key: "for_international_space_station", type: "tri", label: "It is for use in, with, or for the International Space Station, including launch to it", help: "§ 742.6(a)(7)." },
-      { to: "rs", key: "to_footnote_5_entity", type: "tri", label: "It goes to an entity with a Footnote 5 designation on the Entity List", help: "§ 742.6(a)(11). Section 2 asks the same for § 734.4(a)(9)." },
-      { to: "rs", key: "subject_under_734_4_a_9_or_734_9_e_3", type: "tri", label: "The item is subject to the EAR pursuant to § 734.4(a)(9) or § 734.9(e)(3)", help: "§ 742.6(a)(11). § 744.11 then applies instead, which is not modelled." },
+      { to: "rs", key: "to_footnote_5_entity", type: "tri", label: "It goes to an entity with a Footnote 5 designation on the Entity List", help: "§ 742.6(a)(11). Section 2 asks the same for § 734.4(a)(9), and section 5 asks whether such an entity is a party, for § 734.9(e)(3)." },
     ] },
   ];
 

@@ -143,6 +143,22 @@ let transaction (v : U.any) : S734_9.Transaction.t =
     known_ccl_or_supp6_7_incorporation_locations =
       countries v "known_ccl_or_supp6_7_incorporation_locations";
     informed_by_bis_subject_to_ear = bool_f v "informed_by_bis_subject_to_ear";
+    known_footnote1_incorporation_or_use =
+      bool_f v "known_footnote1_incorporation_or_use";
+    known_footnote1_party =
+      bool_f v "known_footnote1_party";
+    known_footnote4_incorporation_or_use =
+      bool_f v "known_footnote4_incorporation_or_use";
+    known_footnote4_party =
+      bool_f v "known_footnote4_party";
+    known_footnote5_incorporation =
+      bool_f v "known_footnote5_incorporation";
+    known_footnote5_party =
+      bool_f v "known_footnote5_party";
+    known_advanced_node_facility_incorporation_locations =
+      countries v "known_advanced_node_facility_incorporation_locations";
+    known_advanced_node_facility_party_locations =
+      countries v "known_advanced_node_facility_party_locations";
   }
 
 (* Dollars as a JS number -> Catala money, rounded to the cent. *)
@@ -405,8 +421,6 @@ let rs_facts (v : U.any) : S742_6.RsFacts.t =
       bool_f v "prohibited_person_under_part_744";
     to_footnote_5_entity =
       bool_f v "to_footnote_5_entity";
-    subject_under_734_4_a_9_or_734_9_e_3 =
-      bool_f v "subject_under_734_4_a_9_or_734_9_e_3";
     military_deployment = deployment (field v "military_deployment");
     entity_location = place (field v "entity_location");
     entity_and_parent_headquarters = places v "entity_and_parent_headquarters";
@@ -471,6 +485,8 @@ let general_prohibitions (input : U.any) =
         ("general_order_6_to_check", flag r.general_order_6_to_check);
         ("license_to_all_destinations", flag r.license_to_all_destinations);
         ("ccl_requirement_not_in_742_6", flag r.ccl_requirement_not_in_742_6);
+        ( "subject_under_734_4_a_9_or_734_9_e_3",
+          flag r.subject_under_734_4_a_9_or_734_9_e_3 );
         ("uncoded_chart_footnotes", js_integers r.uncoded_chart_footnotes);
         ("fdp_rules", U.inject (js_strings (Array.map E.fdp_rule_to_string r.fdp_rules)));
         ("trace", U.inject (Js.string trace));
@@ -513,7 +529,6 @@ let rs_fact_field : S742_6.Fact.t -> string = function
   | EmployedAsOf20240906 -> "employed_as_of_2024_09_06"
   | ProhibitedPersonUnderPart744 -> "prohibited_person_under_part_744"
   | ToFootnote5Entity -> "to_footnote_5_entity"
-  | SubjectUnder7344A9Or7349E3 -> "subject_under_734_4_a_9_or_734_9_e_3"
 
 let facts_that_matter (input : U.any) =
   let r =

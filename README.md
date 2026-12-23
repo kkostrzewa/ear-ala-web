@@ -28,7 +28,7 @@ The page has four tabs:
 
 * **Check an item.** A form for the facts and judgment calls the model takes
   as inputs (classification, U.S. origin, U.S. content and its value,
-  "direct product" lineage, "knowledge", the destination, the § 734.3(b)
+  "direct product" lineage, "knowledge", Entity List footnotes, the destination, the § 734.3(b)
   exclusions and the facts behind them, the item's Country Chart column
   identifiers, the kind of transaction, and the facts §§ 742.4(a), 742.6(a) and
   740.2 to 740.4 ask about). The result
